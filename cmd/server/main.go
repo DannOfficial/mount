@@ -21,6 +21,7 @@ import (
 	"mountstore/internal/payment"
 	"mountstore/internal/payment/kasera"
 	"mountstore/internal/repository"
+	"mountstore/internal/seed"
 	"mountstore/internal/service"
 	"mountstore/internal/supplier"
 	"mountstore/internal/supplier/digiflazz"
@@ -29,9 +30,17 @@ import (
 )
 
 func main() {
+	applyServerlessDefaults()
+
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("configuration: %v", err)
+	}
+
+	if isServerless() {
+		if _, err := seed.WriteTo(cfg.DBPath); err != nil {
+			log.Fatalf("seed: %v", err)
+		}
 	}
 	db, err := database.Open(cfg.DBPath)
 	if err != nil {
@@ -66,8 +75,6 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// Bot WhatsApp terintegrasi: melihat/mengatur produk & order dari
-	// WhatsApp (role admin) + notifikasi pembayaran berhasil/gagal.
 	botBridge := bot.Start(ctx, bot.OptionsFromEnv(cfg.DBPath))
 	if botBridge != nil {
 		commerce.SetOrderNotifier(botBridge)
@@ -122,13 +129,31 @@ func main() {
 	}
 }
 
-// normalizePath strips trailing slashes (except the root path) BEFORE the
-// request reaches gin. The z.ai preview gateway rewrites bare redirect
-// Locations by appending a trailing slash; combined with gin's
-// RedirectTrailingSlash 301 this produced an infinite
-// /dashboard <-> /dashboard/ redirect loop (ERR_TOO_MANY_REDIRECTS).
-// By accepting ".../" paths directly and serving them without a 301,
-// the app never emits a slash-only redirect, so the loop cannot occur.
+func isServerless() bool {
+	return os.Getenv("VERCEL") != "" || os.Getenv("SERVERLESS") == "1"
+}
+
+func applyServerlessDefaults() {
+	if !isServerless() {
+		return
+	}
+	setDefault := func(key, value string) {
+		if strings.TrimSpace(os.Getenv(key)) == "" {
+			os.Setenv(key, value)
+		}
+	}
+	setDefault("DB_PATH", "/tmp/mountstore/mount_store.db")
+	setDefault("UPLOADS_DIR", "/tmp/mountstore/uploads")
+	setDefault("BOT_DB", "/tmp/mountstore/bot.db")
+	setDefault("BOT_WA_DB", "/tmp/mountstore/whatsapp.db")
+	setDefault("BOT_ENABLED", "false")
+	setDefault("SYNC_INTERVAL_MINUTES", "525600")
+	if os.Getenv("TRUST_PROXY") == "" {
+		os.Setenv("TRUST_PROXY", "true")
+		os.Setenv("TRUSTED_PROXY_CIDRS", "10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16")
+	}
+}
+
 func normalizePath(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if path := r.URL.Path; len(path) > 1 && strings.HasSuffix(path, "/") {
