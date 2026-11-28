@@ -15,6 +15,27 @@
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/center.css">
   <link rel="stylesheet" href="/static/css/wt.css">
+  {{if eq .PageClass "admin-page"}}<style>
+  /* Penyesuaian tampilan admin untuk layar kecil (mobile view). */
+  @media (max-width:680px){
+    .admin-page .site-header .mobile-actions{gap:8px}
+    .admin-page .dashboard-heading{flex-wrap:wrap;gap:12px;padding:28px 18px 20px}
+    .admin-page .dashboard-heading h1{font-size:26px}
+    .admin-page .dashboard-heading .button{width:100%;justify-content:center;text-align:center}
+    .admin-page .filter-bar{flex-wrap:wrap;gap:9px;padding:14px 16px}
+    .admin-page .filter-bar input,.admin-page .filter-bar select{max-width:none;flex:1 1 145px}
+    .admin-page .filter-bar .button,.admin-page .filter-bar .text-button{flex:0 0 auto}
+    .admin-page .detail-grid{grid-template-columns:1fr}
+    .admin-page .method-admin-row{flex-wrap:wrap}
+    .admin-page .method-admin-actions{margin-left:auto}
+    .admin-page .table-card{margin-left:0;margin-right:0}
+    .admin-page .admin-form,.admin-page .settings-form{padding:20px 16px 34px}
+    .admin-page .stat-grid{gap:10px}
+    .admin-page .card-heading{padding:16px;flex-wrap:wrap;gap:8px}
+    .admin-page .admin-footer{padding:16px;flex-wrap:wrap;gap:8px}
+    .admin-page .pagination{gap:14px;flex-wrap:wrap}
+  }
+  </style>{{end}}
 </head>
 <body class="{{.PageClass}}">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -35,6 +56,10 @@
         <a href="/" class="nav-link-icon">Lihat Toko</a>
       </nav>
       <div class="nav-actions">
+        <div class="mobile-actions">
+          <a class="text-button" href="/admin">Control Center</a>
+          <a class="text-button" href="/">Toko</a>
+        </div>
         {{if .User}}
         <div class="nav-account">
           <a class="account-chip" href="/dashboard"><span class="account-avatar"><img src="/static/images/ant-happy.svg" alt=""></span><span class="account-name">{{.User.Name}}</span></a>
@@ -44,6 +69,7 @@
       </div>
     {{else}}
       <nav class="main-nav" aria-label="Navigasi utama">
+        {{if and .User (eq .User.Role "admin")}}<a href="/admin" class="nav-link-icon">Control Center</a>{{end}}
         <a href="/faq" class="nav-link-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 2.9-1 4.4-2 5.5-.6.6-.2 1.5.7 1.5h16.6c.9 0 1.3-.9.7-1.5-1-1.1-2-2.6-2-5.5a7 7 0 0 0-7-7Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>Bantuan</a>
         <a href="/contact" class="nav-link-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5Z"/></svg>Kontak</a>
         {{if .User}}<a href="/notifications" class="nav-link-icon nav-bell" aria-label="Notifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.5-.8 3.8-1.7 4.7-.5.6-.1 1.3.6 1.3h14.2c.7 0 1.1-.7.6-1.3-.9-.9-1.7-2.2-1.7-4.7a6 6 0 0 0-6-6Z"/><path d="M9.8 18.5a2.4 2.4 0 0 0 4.4 0"/></svg>Notifikasi{{if .Unread}}<span class="bell-badge">{{.Unread}}</span>{{end}}</a>{{end}}
@@ -58,6 +84,26 @@
       </div>
     {{end}}
   </header>
+  {{if eq .PageClass "admin-page"}}
+  <nav class="admin-mobile-nav" aria-label="Menu admin">
+    <a href="/admin">Ringkasan</a>
+    <a href="/admin/products">Produk</a>
+    <a href="/admin/categories">Kategori</a>
+    <a href="/admin/suppliers">Supplier</a>
+    <a href="/admin/orders">Pesanan</a>
+    <a href="/admin/customers">Pelanggan</a>
+    <a href="/admin/payments">Pembayaran</a>
+    <a href="/admin/vouchers">Voucher</a>
+    <a href="/admin/wallet">Saldo</a>
+    <a href="/admin/broadcasts">Broadcast</a>
+    <a href="/admin/bot">Bot WA</a>
+    <a href="/admin/email-templates">Email</a>
+    <a href="/admin/settings">Pengaturan</a>
+    <a href="/admin/database">Database</a>
+    <a href="/admin/logs">Log</a>
+    <a href="/">Lihat Toko</a>
+  </nav>
+  {{end}}
   <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
   <aside class="side-drawer" id="sideDrawer" aria-label="Menu navigasi" aria-hidden="true">
     <div class="drawer-head">
@@ -106,6 +152,7 @@
       <a href="/contact"><span class="drawer-ico">✆</span>Kontak</a>
       <p class="drawer-label">Akun</p>
       {{if .User}}
+      {{if eq .User.Role "admin"}}<a href="/admin"><span class="drawer-ico">◈</span>Control Center</a>{{end}}
       <a href="/dashboard"><span class="drawer-ico">◈</span>Dashboard</a>
       {{if eq .User.Role "admin"}}<a href="/wallet"><span class="drawer-ico">◉</span>Saldo</a>{{end}}
       <a href="/profile"><span class="drawer-ico">♟</span>Profil</a>
