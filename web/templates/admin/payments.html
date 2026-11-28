@@ -3,6 +3,19 @@
 
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
+<div class="glass-card form-card kasera-config">
+  <h2>Payment Gateway Kasera — checkout otomatis</h2>
+  <p>Status gateway: {{if index .Settings "payment_configured"}}<strong style="color:var(--success)">AKTIF — invoice Kasera dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — pesanan dialihkan ke metode manual di bawah</strong>{{end}}</p>
+  <p class="microcopy">Aturan Kasera <strong>tidak dikelola dari halaman ini</strong> — kredensialnya dibaca langsung dari environment server (file <code>.env</code> / Environment Variables Vercel), bukan dari database admin:</p>
+  <dl class="definition-list">
+    <div><dt>PAYMENT_MODE</dt><dd>disabled / test / live — test wajib key <code>kp_test_…</code>, live wajib <code>kp_live_…</code></dd></div>
+    <div><dt>KASERA_API_KEY</dt><dd>API key merchant dari dashboard Kasera</dd></div>
+    <div><dt>KASERA_BASE_URL</dt><dd>default <code>https://pay.kasera.id/v1</code> (kosongkan bila tidak diubah)</dd></div>
+    <div><dt>KASERA_WEBHOOK_SECRET</dt><dd>wajib diisi agar status "sudah dibayar" masuk otomatis tanpa dicek manual</dd></div>
+  </dl>
+  <p class="microcopy">Webhook Kasera: daftarkan endpoint <code>/webhooks/kasera</code> (contoh: <code>https://mountstore.my.id/webhooks/kasera</code>) di dashboard Kasera. Jika akun Kasera belum terverifikasi (429 <code>unverified_count_cap</code>), pesanan otomatis dialihkan ke metode lokal (QRIS / e-wallet / bank) yang dikelola di bawah — karena itu bagian metode manual tetap berguna sebagai cadangan.</p>
+</div>
+
 <div class="glass-card form-card qris-config">
   <h2>QRIS v2 — string QRIS merchant</h2>
   <p class="microcopy">Tempel string QRIS (payload EMV) dari QR statis merchant kamu. Sistem otomatis menyuntikkan nominal invoice (harga produk + biaya metode) dan menghitung ulang CRC saat pembeli membuka QR. Simpan lewat form mana pun di bawah ini.</p>
