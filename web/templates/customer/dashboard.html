@@ -1,5 +1,5 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">AKUN PELANGGAN</span><h1>Halo, {{.User.Name}}.</h1><p>{{if .Welcome}}Akun berhasil dibuat. Selamat datang di MOUNT STORE.{{else}}Berikut ringkasan aktivitas akun Anda.{{end}}</p></div><a class="button button-primary" href="/products">Beli Produk ↗</a></section>
+<section class="dashboard-heading"><div><span class="eyebrow">AKUN PELANGGAN</span><h1>Halo, {{.User.Name}}.</h1><p>{{if .Welcome}}Akun berhasil dibuat. Selamat datang di MOUNT STORE.{{else}}Berikut ringkasan aktivitas akun Anda.{{end}}</p></div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">{{if and .User (eq .User.Role "admin")}}<a class="button button-ghost" href="/admin">Control Center</a>{{end}}<a class="button button-primary" href="/products">Beli Produk ↗</a></div></section>
 {{if and .User (eq .User.Role "admin")}}<div class="balance-strip">
   <div><span class="eyebrow">SALDO MOUNT STORE</span><div class="wallet-balance">{{money .Balance}}</div></div>
   <div class="balance-strip-actions">
