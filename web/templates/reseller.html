@@ -1,0 +1,45 @@
+{{define "content"}}
+<section class="narrow-section section-pad">
+  <span class="eyebrow">PROGRAM RESELLER</span>
+  <h1>Join Reseller MOUNT STORE.</h1>
+  <p class="page-sub">Beli paket reseller sekali, dapat harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
+
+  {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+  {{if .IsReseller}}
+  <div class="glass-card reseller-active-card">
+    <div class="reseller-active-head"><img src="/static/images/ant-happy.svg" alt="" width="64" height="64"><div><strong>Reseller aktif</strong><small>diskon {{.Discount}}% otomatis di semua produk</small></div></div>
+    <dl class="definition-list">
+      <div><dt>Berlaku sampai</dt><dd>{{if .ResellerUntil}}{{datetime .ResellerUntil}}{{else}}-{{end}}</dd></div>
+      <div><dt>Diskon harga</dt><dd>{{.Discount}}% dari harga normal</dd></div>
+    </dl>
+    <a class="button button-primary full-width" href="/products">Belanja harga reseller <span>↗</span></a>
+    <p class="microcopy">Perpanjang otomatis membeli paket lagi — masa aktif ditambah dari sisa waktu.</p>
+  </div>
+  {{else if .Enabled}}
+  <div class="reseller-benefits">
+    <div class="glass-card benefit-card"><strong>{{.Discount}}%</strong><p>Diskon langsung dari harga normal semua produk.</p></div>
+    <div class="glass-card benefit-card"><strong>Hari {{.Days}}</strong><p>Masa aktif keanggotaan reseller.</p></div>
+    <div class="glass-card benefit-card"><strong>Unlimited</strong><p>Jual kembali tanpa batas jumlah transaksi.</p></div>
+    <div class="glass-card benefit-card"><strong>Prioritas</strong><p>Dukungan dan proses pesanan prioritas.</p></div>
+  </div>
+
+  <div class="glass-card reseller-join-card">
+    <div class="reseller-price"><small>Biaya aktivasi sekali bayar</small><strong>{{money .PlanPrice}}</strong><small>{{.Days}} hari · saldo akun: {{money .Balance}}</small></div>
+    <form method="post" action="/reseller/join">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <div class="pay-method-grid">
+        <label class="pay-method"><input type="radio" name="pay_method_choice" value="invoice" checked><span>Bayar via Invoice<small>QRIS · e-wallet · transfer bank</small></span></label>
+        {{if ge .Balance .PlanPrice}}<label class="pay-method"><input type="radio" name="pay_method_choice" value="wallet"><span>Bayar dengan Saldo<small>Saldo: {{money .Balance}}</small></span></label>{{end}}
+      </div>
+      {{if .HasPIN}}<label class="pin-input">PIN transaksi<input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off"></label>{{end}}
+      <button class="button button-primary button-large full-width" type="submit">Beli Paket Reseller <span>↗</span></button>
+    </form>
+    <p class="microcopy">Setelah pembayaran diverifikasi, keanggotaan reseller langsung aktif dan harga khusus otomatis terpasang di seluruh katalog.</p>
+  </div>
+  {{else}}
+  <div class="alert alert-warning">Program reseller sedang ditutup sementara. Pantau halaman ini atau hubungi CS.</div>
+  {{end}}
+</section>
+{{end}}
+{{template "base" .}}

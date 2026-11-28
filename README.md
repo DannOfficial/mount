@@ -1,0 +1,110 @@
+# MOUNT STORE
+
+Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTML/CSS/JavaScript yang di-embed dalam binary. Proyek ini dirancang untuk transaksi nyata: data katalog, pengguna, pesanan, pembayaran, notifikasi, broadcast, job, dan statistik berasal dari SQLite atau respons provider resmi.
+
+## Status implementasi
+
+- Backend, database persisten, migrasi, autentikasi email/password, Google OAuth, SMTP, dashboard pelanggan/admin, katalog, checkout, supplier adapter, pembayaran, webhook, worker, SSE, broadcast, marquee, backup/restore, dan audit sudah diimplementasikan.
+- Kredensial resmi sudah dikonfigurasi lokal. Sinkronisasi katalog Digiflazz `/price-list` telah diverifikasi read-only; transaksi supplier, invoice, pembayaran, dan refund live belum dijalankan.
+- Tidak ada data dummy produksi, saldo simulasi, respons supplier palsu, atau status pembayaran palsu. Katalog publik berasal dari daftar harga resmi Digiflazz.
+- `PAYMENT_MODE=test` memakai API key resmi `kp_test_` dan sandbox resmi Kasera tanpa perpindahan uang, tetapi tetap memanggil API dan webhook nyata; gunakan `disabled` sampai konfigurasi resmi disetujui.
+- Status pengujian terperinci dan batas verifikasi ada di [docs/testing.md](docs/testing.md).
+
+## Teknologi utama
+
+| Area | Implementasi |
+|---|---|
+| Backend | Go 1.26+, Gin, REST API |
+| Database | SQLite3 CGO, `github.com/mattn/go-sqlite3`, GORM |
+| Migrasi | SQL ter-embed, checksum SHA-256, transaksi dan ledger |
+| Frontend | Template Go, CSS responsif, JavaScript, SVG maskot semut |
+| Auth | Argon2id, session opaque di database, CSRF, RBAC |
+| Realtime | Server-Sent Events untuk notifikasi pengguna |
+| Supplier | Adapter Digiflazz dan Miracle Gaming |
+| Pembayaran | Adapter Kasera, webhook bertanda tangan, rekonsiliasi |
+| Email | SMTP STARTTLS, antrean dan retry |
+| Deployment | Binary Go, Docker, Nginx reverse proxy |
+
+## Menjalankan lokal
+
+Prasyarat: Go 1.26 atau lebih baru, CGO aktif, dan compiler C (MinGW-w64 di Windows atau GCC di Linux).
+
+```bash
+cp .env.example .env
+# Isi APP_SECRET untuk production; untuk development boleh kosong.
+# Isi ADMIN_EMAIL dan ADMIN_PASSWORD hanya jika ingin bootstrap admin pertama.
+
+go run ./cmd/server
+```
+
+Buka `http://localhost:8080`. Database dibuat otomatis di `./storage/mount_store.db`, dan seluruh migrasi diterapkan saat startup.
+
+Bootstrap admin hanya berjalan jika email belum terdaftar. Variabel bootstrap tidak mengubah password atau role akun yang sudah ada; hapus password bootstrap dari environment setelah penggunaan.
+
+Panduan lengkap: [docs/installation.md](docs/installation.md).
+
+## Konfigurasi
+
+Salin `.env.example`, lalu isi hanya nilai yang diperlukan. Secret tidak boleh dimasukkan ke source code, frontend, log, atau repository.
+
+Variabel penting:
+
+```env
+APP_ENV=development
+APP_URL=http://localhost:8080
+APP_SECRET=
+PORT=8080
+DB_PATH=./storage/mount_store.db
+
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+
+PAYMENT_MODE=disabled
+KASERA_API_KEY=
+KASERA_BASE_URL=
+KASERA_WEBHOOK_SECRET=
+
+DIGIFLAZZ_USERNAME=
+DIGIFLAZZ_API_KEY=
+DIGIFLAZZ_BASE_URL=https://api.digiflazz.com/v1
+DIGIFLAZZ_WEBHOOK_SECRET=
+
+MIRACLE_GAMING_API_KEY=
+MIRACLE_GAMING_BASE_URL=
+```
+
+Daftar lengkap dan aturan production: [docs/configuration.md](docs/configuration.md).
+
+## Verifikasi
+
+```bash
+go fmt ./...
+go vet ./...
+go build ./...
+```
+
+File `_test.go` telah dihapus atas permintaan pemilik proyek, sehingga suite unit/integration dan race detector tidak lagi tersedia. Verifikasi runtime dilakukan melalui build, static analysis, smoke test, browser test, dan sync katalog read-only; transaksi provider live tetap memerlukan persetujuan eksplisit.
+
+## Dokumentasi
+
+- [Instalasi dan database](docs/installation.md)
+- [Konfigurasi environment](docs/configuration.md)
+- [Arsitektur dan model data](docs/architecture.md)
+- [Referensi API](docs/api.md)
+- [Integrasi supplier dan Kasera](docs/providers.md)
+- [Deployment Docker/Nginx](docs/deployment.md)
+- [Pengujian dan status verifikasi](docs/testing.md)
+
+## Aturan transaksi yang dipertahankan
+
+1. Pembayaran hanya dianggap berhasil setelah webhook resmi terverifikasi atau status resmi hasil rekonsiliasi.
+2. Redirect pembayaran dan respons create invoice tidak pernah menjadi bukti pembayaran.
+3. Webhook diverifikasi, dicatat, diproses idempoten, dan dilindungi replay.
+4. Attempt supplier disimpan sebelum request jaringan; request tidak diulang ketika status belum diketahui.
+5. Tidak ada fallback supplier setelah attempt dibuat.
+6. Efek sukses dan kegagalan supplier diterapkan atomik bersama perubahan order.
+7. Harga modal, ID supplier, SKU internal, referensi provider, dan secret tidak diekspos ke API pelanggan.
+
+## Lisensi dan konfigurasi rahasia
+
+Belum ada lisensi yang ditetapkan. Jangan commit `.env`, database runtime, backup, log, password uji, atau kredensial provider. Operasi restore dan backup harus dilakukan dengan konfirmasi serta verifikasi integritas.

@@ -1,0 +1,4 @@
+{{define "content"}}
+<section class="centered-auth section-pad"><form class="auth-card glass-card" method="post"><img class="auth-mini-mascot" src="/static/images/ant-loading.svg" alt=""><span class="eyebrow">PEMULIHAN AKUN</span><h2>Lupa password?</h2><p>Masukkan email terdaftar. Jika ditemukan, tautan reset akan dikirim melalui layanan email.</p><label>Email<input type="email" name="email" value="{{.Email}}" minlength="8" maxlength="190" pattern="(?=.{8,190}$)[^@\s]+@[^@\s]+\.[^@\s]+" required autocomplete="email"></label>{{if .TurnstileRequired}}<div class="turnstile-field"><div class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="forgot" data-theme="dark"></div><small class="form-hint">Verifikasi Cloudflare khusus pemulihan akun.</small></div>{{end}}<button class="button button-primary full-width">Kirim Tautan Reset</button><a class="text-link" href="/login">← Kembali ke login</a></form></section>
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,4 @@
+{{define "content"}}
+<section class="auth-shell"><section class="glass-card form-card narrow-form"><span class="eyebrow">PREFERENSI KOMUNIKASI</span><h1>{{if .Done}}Email promosi dinonaktifkan{{else}}Berhenti menerima email promosi?{{end}}</h1>{{if .Done}}<p>Preferensi akun sudah disimpan. Email transaksi dan keamanan tetap berjalan.</p><a class="button button-primary" href="/">Kembali ke MOUNT STORE</a>{{else}}<p>Anda dapat mengaktifkan kembali email promosi kapan saja melalui halaman profil.</p><form method="post" action="/unsubscribe"><input type="hidden" name="token" value="{{.Token}}"><button class="button button-danger">Nonaktifkan Email Promosi</button></form>{{end}}</section></section>
+{{end}}
+{{template "base" .}}

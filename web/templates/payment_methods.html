@@ -1,0 +1,38 @@
+{{define "content"}}
+<section class="narrow-section section-pad">
+  <span class="eyebrow">METODE PEMBAYARAN</span>
+  <h1>Bayar dengan cara favoritmu.</h1>
+  <p class="page-sub">Semua metode dikelola langsung oleh admin MOUNT STORE — nomor rekening, e-wallet, dan QRIS selalu data resmi terbaru.</p>
+
+  {{if .Methods}}
+  <div class="method-list">
+    {{range .Methods}}
+    <div class="method-card glass-card">
+      <div class="method-card-head">
+        {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
+        <div><strong>{{.Name}}</strong><small>{{.TypeLabel}}</small></div>
+        <span class="method-fee">{{if gt .FeePercent 0.0}}+ {{printf "%.2f" .FeePercent}}%{{else if gt .FeeFlat 0}}+ {{money .FeeFlat}}{{else}}Tanpa biaya{{end}}</span>
+      </div>
+      <dl class="method-card-body">
+        {{if .AccountNumber}}<div><dt>Nomor</dt><dd><strong>{{.AccountNumber}}</strong></dd></div>{{end}}
+        {{if .AccountName}}<div><dt>Atas nama</dt><dd>{{.AccountName}}</dd></div>{{end}}
+        {{if .MinAmount}}<div><dt>Minimal transaksi</dt><dd>{{money .MinAmount}}</dd></div>{{end}}
+        {{if .Instructions}}<div class="method-instruction"><dt>Catatan</dt><dd>{{.Instructions}}</dd></div>{{end}}
+      </dl>
+    </div>
+    {{end}}
+  </div>
+  {{if .QRISConfigured}}
+  <div class="alert alert-info">QRIS aktif: satu QR untuk semua aplikasi bank dan e-wallet.{{if .QRISMerchant}} Merchant terdaftar: <strong>{{.QRISMerchant}}</strong>.{{end}}</div>
+  {{end}}
+  {{else}}
+  <div class="alert alert-warning">Metode pembayaran sedang disiapkan admin. Silakan kembali beberapa saat lagi.</div>
+  {{end}}
+
+  <div class="method-cta">
+    <a class="button button-primary button-large" href="/products">Pilih Produk <span>↗</span></a>
+    <a class="button button-ghost" href="/faq">Butuh bantuan?</a>
+  </div>
+</section>
+{{end}}
+{{template "base" .}}

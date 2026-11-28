@@ -1,0 +1,159 @@
+{{define "content"}}
+<div class="wt-container wt-page">
+<div style="padding:24px 0 8px">
+  <h1 style="margin:0;font-size:22px;color:var(--wt-foreground)">Detail Transaksi {{.Order.OrderNumber}}</h1>
+  <p style="margin:4px 0 0;font-size:13px;color:var(--wt-muted)">Informasi lengkap pesanan kamu — pantau status pembayaran di halaman ini.</p>
+</div>
+<div class="wt-invoice-grid">
+
+  <!-- LEFT: Order Details -->
+  <div class="wt-card" style="padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h2 style="margin:0;font-size:15px;color:var(--wt-foreground)">Detail Pesanan</h2>
+      {{template "badge" .Order.PaymentStatus}}
+    </div>
+    <dl style="margin:0">
+      <div class="wt-order-row"><dt>No. Invoice</dt><dd>{{.Order.OrderNumber}}</dd></div>
+      <div class="wt-order-row"><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div>
+      {{if .Order.Destination}}<div class="wt-order-row"><dt>Tujuan</dt><dd>{{.Order.Destination}}</dd></div>{{end}}
+      <div class="wt-order-row"><dt>Subtotal</dt><dd>{{money .Order.Total}}</dd></div>
+      {{if .Chosen}}<div class="wt-order-row"><dt>Biaya metode ({{.Chosen.Name}})</dt><dd>{{money .Fee}}</dd></div>{{end}}
+      {{if .Order.DiscountAmount}}<div class="wt-order-row"><dt>Diskon</dt><dd>-{{money .Order.DiscountAmount}}</dd></div>{{end}}
+      <div class="wt-order-row"><dt>Kedaluwarsa</dt><dd>{{if .Order.ExpiresAt}}{{datetime .Order.ExpiresAt}}{{else}}-{{end}}</dd></div>
+      {{if and .Order.ExpiresAt (eq .Order.PaymentStatus "pending")}}
+      <div class="wt-order-row" style="border-bottom:none"><dt>Sisa waktu</dt><dd><span class="wt-countdown" data-expires="{{datetime .Order.ExpiresAt}}" id="payCountdown">--:--</span></dd></div>
+      {{end}}
+      <div class="wt-order-row" style="border-bottom:none"><dt>Total Pembayaran</dt><dd style="color:var(--wt-primary);font-size:16px;font-weight:800">{{money .AmountDue}}</dd></div>
+    </dl>
+    {{if eq .Order.PaymentStatus "pending"}}
+    <p style="margin:14px 0 0;font-size:12px;color:var(--wt-muted);display:flex;gap:6px;align-items:center"><span class="wt-status-dot" style="color:var(--wt-warning)"></span>Menunggu pembayaran — invoice aktif sampai waktu kedaluwarsa.</p>
+    {{end}}
+  </div>
+
+  <!-- RIGHT: Payment Instructions -->
+  <div class="wt-card" style="padding:18px">
+    <h2 style="margin:0 0 12px;font-size:15px;color:var(--wt-foreground)">Instruksi Pembayaran</h2>
+
+    {{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+    {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}
+    {{if eq .Notice "declared"}}<div class="alert alert-info">Terima kasih! Pembayaran sedang diverifikasi admin. Pantau status di halaman ini.</div>{{end}}
+    {{if eq .Notice "method-selected"}}<div class="alert alert-success">Metode pembayaran dipilih. Selesaikan transfer sesuai instruksi di bawah.</div>{{end}}
+
+    {{if eq .Order.PaymentStatus "paid"}}
+      <div class="alert alert-success">Pembayaran sudah diverifikasi. Produk sedang diproses / selesai.</div>
+      <a href="/orders/{{.Order.ID}}" class="wt-btn wt-btn-primary" style="width:100%">Lihat Detail Pesanan</a>
+    {{else if eq .Payment.Provider "wallet"}}
+      <div class="alert alert-success">Pesanan dibayar dengan saldo MOUNT STORE. Tidak perlu transfer.</div>
+      <a href="/orders/{{.Order.ID}}" class="wt-btn wt-btn-primary" style="width:100%">Lihat Detail Pesanan</a>
+    {{else if eq .Payment.Provider "kasera"}}
+      <div class="wt-method-row is-selected" style="margin-bottom:14px">
+        <img src="/static/images/payments/qris.png" alt="QRIS">
+        <div class="wt-method-body">
+          <span class="wt-method-name">QRIS &amp; Metode Pembayaran Otomatis</span>
+          <span class="wt-method-desc">QRIS · DANA · GoPay · OVO · ShopeePay · Virtual Account · Alfamart</span>
+        </div>
+        <span class="wt-method-fee">{{money .AmountDue}}</span>
+      </div>
+      {{if eq .Payment.Status "disabled"}}
+        <div class="alert alert-warning">Invoice pembayaran belum bisa dibuat. Coba lagi sebentar atau hubungi CS.</div>
+        <form method="post" action="/orders/{{.Order.ID}}/pay">
+          <input type="hidden" name="_csrf" value="{{.CSRF}}">
+          <button class="wt-btn wt-btn-primary" type="submit" style="width:100%">Coba Buat Invoice Lagi</button>
+        </form>
+      {{else if .Payment.InvoiceURL}}
+        <a class="wt-btn wt-btn-primary" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer" style="width:100%;text-align:center">Bayar Sekarang ↗</a>
+        <p style="font-size:11.5px;color:var(--wt-muted);margin:10px 0 14px;text-align:center">Klik tombol di atas, pilih metode pembayaran (QRIS semua bank/e-wallet, DANA, GoPay, OVO, ShopeePay, VA bank, Alfamart), lalu selesaikan pembayaran. Status pesanan diperbarui otomatis setelah bayar.</p>
+      {{else}}
+        <form method="post" action="/orders/{{.Order.ID}}/pay">
+          <input type="hidden" name="_csrf" value="{{.CSRF}}">
+          <button class="wt-btn wt-btn-primary" type="submit" style="width:100%">Buat Invoice Pembayaran</button>
+        </form>
+        <p style="font-size:11.5px;color:var(--wt-muted);margin:10px 0 0;text-align:center">Invoice pembayaran dibuat untuk pesanan ini.</p>
+      {{end}}
+    {{else if .Chosen}}
+      <div class="wt-method-row is-selected" style="margin-bottom:14px">
+        {{if .Chosen.Logo}}<img src="{{safeURL .Chosen.Logo}}" alt="{{.Chosen.Name}}">{{end}}
+        <div class="wt-method-body">
+          <span class="wt-method-name">{{.Chosen.Name}}</span>
+          <span class="wt-method-desc">{{.Chosen.TypeLabel}}</span>
+        </div>
+        <span class="wt-method-fee">{{money .AmountDue}}</span>
+      </div>
+
+      {{if eq .Chosen.Type "qris"}}
+        {{if .QRISConfigured}}
+        <div class="wt-qr-panel">
+          <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="260" height="260" loading="lazy">
+          <p class="wt-qr-amount">{{money .AmountDue}}</p>
+          {{if .QRISMerchant}}<p class="wt-qr-merchant">a.n. {{.QRISMerchant}}</p>{{end}}
+          <p style="font-size:11.5px;color:var(--wt-muted);margin:8px auto 0;max-width:340px">Scan dengan aplikasi bank/e-wallet apa pun (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay, dll). Nominal sudah tertanam otomatis di QR.</p>
+        </div>
+        {{else}}<div class="alert alert-warning">QRIS belum dikonfigurasi admin — pilih metode lain atau hubungi CS.</div>{{end}}
+      {{else}}
+        <div style="background:#0d1320;border:1px solid var(--wt-border);border-radius:10px;padding:14px;margin-bottom:14px">
+          <small style="color:var(--wt-muted);font-size:11px">{{.Chosen.TypeLabel}} — nomor tujuan</small>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <strong id="payAccountNumber" style="font-size:18px;color:var(--wt-foreground);letter-spacing:.5px">{{.Chosen.AccountNumber}}</strong>
+            <button type="button" class="wt-copy-btn copy-button" data-copy="{{.Chosen.AccountNumber}}" data-label="Salin">Salin</button>
+          </div>
+          {{if .Chosen.AccountName}}<small style="color:var(--wt-muted)">a.n. {{.Chosen.AccountName}}</small>{{end}}
+        </div>
+      {{end}}
+
+      {{if .Payment.Instructions}}<div class="pay-instructions" style="font-size:12px;color:var(--wt-muted);margin-bottom:14px"><strong style="color:var(--wt-foreground)">Instruksi:</strong>{{range (splitLines .Payment.Instructions)}}<p style="margin:2px 0">{{.}}</p>{{end}}</div>{{end}}
+
+      <form method="post" action="/orders/{{.Order.ID}}/declared">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <button class="wt-btn wt-btn-primary" type="submit" style="width:100%">Saya Sudah Bayar ✓</button>
+      </form>
+      <p style="font-size:11px;color:var(--wt-muted);margin:8px 0 14px;text-align:center">Setelah transfer, tekan tombol di atas agar admin segera memverifikasi pesananmu.</p>
+
+      <details class="wt-collapse" style="margin-top:6px">
+        <summary class="wt-collapse-head" style="list-style:none">Ganti metode pembayaran</summary>
+        <div style="padding:10px 0">
+          {{range .Methods}}
+          <form method="post" action="/orders/{{$.Order.ID}}/pay">
+            <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+            <input type="hidden" name="method" value="{{.Code}}">
+            <button type="submit" class="wt-method-row{{if and $.Chosen (eq .Code $.Chosen.Code)}} is-selected{{end}}" style="margin-bottom:8px">
+              {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
+              <div class="wt-method-body"><span class="wt-method-name">{{.Name}}</span>
+              <span class="wt-method-desc">{{if gt .Fee 0}}biaya {{money .Fee}}{{else}}tanpa biaya{{end}}</span></div>
+              <span class="wt-method-fee">{{money .Total}}</span>
+            </button>
+          </form>
+          {{end}}
+        </div>
+      </details>
+    {{else}}
+      {{if .Methods}}
+      <p style="font-size:13px;color:var(--wt-muted);margin:0 0 10px">Pilih metode pembayaran untuk melanjutkan:</p>
+      {{range .Methods}}
+      <form method="post" action="/orders/{{$.Order.ID}}/pay">
+        <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+        <input type="hidden" name="method" value="{{.Code}}">
+        <button type="submit" class="wt-method-row">
+          {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
+          <div class="wt-method-body"><span class="wt-method-name">{{.Name}}</span>
+          <span class="wt-method-desc">{{.TypeLabel}}{{if gt .Fee 0}} · biaya {{money .Fee}}{{else}} · tanpa biaya{{end}}</span></div>
+          <span class="wt-method-fee">{{money .Total}}</span>
+        </button>
+      </form>
+      {{end}}
+      {{else}}
+      <div class="alert alert-warning">Metode pembayaran untuk pesanan ini belum tersedia. Hubungi CS atau buat pesanan baru.</div>
+      {{end}}
+    {{end}}
+
+    <div style="margin-top:16px;padding:12px;border:1px solid var(--wt-border);border-radius:10px;font-size:12px;color:var(--wt-muted)">
+      💬 Butuh bantuan? Hubungi CS kami lewat tombol chat di pojok bawah, atau halaman <a href="/contact" style="color:var(--wt-primary)">Kontak</a>.
+    </div>
+    <a href="/orders/{{.Order.ID}}" class="wt-btn wt-btn-outline" style="width:100%;margin-top:12px">Lihat detail pesanan →</a>
+  </div>
+
+</div>
+</div>
+<script src="/static/js/payment.js" defer></script>
+
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,9 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">MANAJEMEN PENGGUNA</span><h1>Pelanggan</h1><p>{{.Total}} akun cocok dengan filter.</p></div></section>
+<section class="glass-card table-card">
+  <form class="filter-bar" method="get"><input type="search" name="q" value="{{.Search}}" placeholder="Cari nama atau email..."><select name="role"><option value="">Semua peran</option><option value="customer" {{if eq .Role "customer"}}selected{{end}}>Customer</option><option value="admin" {{if eq .Role "admin"}}selected{{end}}>Admin</option></select><select name="status"><option value="">Semua status</option><option value="active" {{if eq .UserStatus "active"}}selected{{end}}>Aktif</option><option value="suspended" {{if eq .UserStatus "suspended"}}selected{{end}}>Ditangguhkan</option></select><button class="button button-ghost">Cari</button><a class="button button-ghost" href="/admin/customers">Reset</a></form>
+  <div class="responsive-table"><table><thead><tr><th>Nama</th><th>Email</th><th>Telepon</th><th>Peran</th><th>Status</th><th>Login terakhir</th></tr></thead><tbody>{{range .Users}}<tr><td><a href="/admin/customers/{{.ID}}">{{.Name}}</a></td><td>{{.Email}}</td><td>{{if .Phone}}{{.Phone}}{{else}}-{{end}}</td><td>{{.Role}}</td><td>{{template "badge" .Status}}</td><td>{{if .LastLoginAt}}{{datetime .LastLoginAt}}{{else}}-{{end}}</td></tr>{{else}}<tr><td colspan="6">Tidak ada pengguna yang cocok.</td></tr>{{end}}</tbody></table></div>
+  {{template "pagination" .}}
+</section>
+{{end}}
+{{template "base" .}}

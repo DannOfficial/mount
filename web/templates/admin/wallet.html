@@ -1,0 +1,36 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">SALDO MOUNT STORE</span><h1>Saldo & mutasi pelanggan</h1><p>Kirim saldo, pantau top up, dan audit seluruh mutasi.</p></div></section>
+
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+<div class="wallet-hero">
+  <article class="stat-card glass-card"><span>Total saldo beredar</span><strong class="money">{{money .Outstanding}}</strong><small>Sum saldo seluruh pelanggan</small></article>
+  <article class="stat-card glass-card"><span>Invoice top up</span><strong>{{.Topups}}</strong><small>Termasuk pending</small></article>
+  <form class="glass-card form-card" method="post" action="/admin/wallet/send" style="padding:16px">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <h2 style="margin:0 0 8px">Kirim saldo</h2>
+    <div class="form-grid">
+      <label>Email pelanggan<input type="email" name="email" required placeholder="pelanggan@email.com"></label>
+      <label>Nominal (Rp)<input type="number" name="amount" min="1" required inputmode="numeric"></label>
+    </div>
+    <label>Catatan<input name="note" maxlength="300" placeholder="Bonus promo, kompensasi, dll"></label>
+    <button class="button button-primary">Kirim Saldo</button>
+  </form>
+</div>
+
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Mutasi terbaru</h2><small>{{len .Transactions}} baris terakhir</small></div>
+  {{if .Transactions}}
+  <div class="mutation-list">
+    {{range .Transactions}}
+    <div class="mutation-row">
+      <span class="mutation-kind {{.Kind}}">{{if eq .Kind "topup"}}TOP UP{{else if eq .Kind "purchase"}}BELANJA{{else if eq .Kind "refund"}}REFUND{{else if eq .Kind "referral"}}REFERRAL{{else if eq .Kind "admin_send"}}ADMIN{{else}}ADJUST{{end}}</span>
+      <span><span class="mutation-note">{{.Note}}</span><span class="mutation-date">{{datetime .CreatedAt}} · {{(index $.Users .UserID).Name}} ({{(index $.Users .UserID).Email}}){{if .Reference}} · ref {{.Reference}}{{end}}</span></span>
+      <span><span class="mutation-amount {{if ge .Amount 0}}plus{{else}}minus{{end}}">{{money .Amount}}</span><span class="mutation-balance">saldo: {{money .BalanceAfter}}</span></span>
+    </div>
+    {{end}}
+  </div>
+  {{else}}<p class="form-hint">Belum ada mutasi saldo.</p>{{end}}
+</section>
+{{end}}
+{{template "base" .}}

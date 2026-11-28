@@ -1,0 +1,46 @@
+{{define "content"}}
+<section class="auth-layout section-pad">
+  <div class="auth-visual">
+    <img src="/static/images/ant-greeting.svg" alt="Semut MOUNT STORE">
+    <div><span class="eyebrow">SELAMAT DATANG KEMBALI</span><h1>Satu akun.<br>Kendali penuh.</h1><p>Kelola pesanan, pembayaran, dan notifikasi Anda dalam satu dashboard.</p></div>
+  </div>
+  <form class="auth-card glass-card" method="post" action="/login" id="loginForm">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <span class="eyebrow">MOUNT STORE</span>
+    <h2>Masuk ke akun</h2>
+    <p>Gunakan email dan password terdaftar.</p>
+    <label>Email<input type="email" name="email" value="{{.Email}}" minlength="8" maxlength="190" pattern="(?=.{8,190}$)[^@\s]+@[^@\s]+\.[^@\s]+" autocomplete="email" required></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <div class="form-between"><a href="/forgot-password">Lupa password?</a></div>
+    {{if .PinRequired}}<div class="alert alert-info" style="border:1px solid rgba(53,124,255,.4)">Password benar. Lanjutkan dengan PIN 2FA kamu.</div>{{end}}
+    {{if .TurnstileRequired}}<div class="turnstile-field"><div class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="login" data-theme="dark"></div><small class="form-hint">Verifikasi Cloudflare khusus form masuk.</small></div>{{end}}
+    <button class="button button-primary full-width">Masuk</button>
+    {{if .Settings.google_login_available}}<div class="divider">atau</div><a class="button button-ghost full-width" href="/auth/google">Lanjutkan dengan Google</a>{{end}}
+    <p class="auth-switch">Belum punya akun? <a href="/register{{if ne .Next "/dashboard"}}?next={{urlquery .Next}}{{end}}">Daftar sekarang</a></p>
+  </form>
+</section>
+
+<div class="modal-backdrop" id="pinLoginModal" {{if .PinRequired}}{{else}}hidden{{end}}>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="Verifikasi PIN 2FA">
+    <div class="modal-head"><img src="/static/images/ant-happy.svg" alt="" width="72" height="72"><div><span class="eyebrow">2FA — VERIFIKASI</span><h3>Masukkan PIN kamu</h3></div></div>
+    <p class="microcopy">Password terverifikasi. PIN 6 digit mengamankan login ini.</p>
+    <form method="post" action="/login" id="pinForm">
+      <input type="hidden" name="email" value="{{.Email}}">
+      <input type="hidden" name="next" value="{{.Next}}">
+      <input type="hidden" name="pin_stage" value="{{.PinStage}}">
+      <div class="pin-modal-otp pin-otp">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 1">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 2">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 3">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 4">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 5">
+        <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN 6">
+      </div>
+      <input type="hidden" name="pin" id="pinValue">
+      <button class="button button-primary full-width" type="submit">Verifikasi & Masuk</button>
+    </form>
+  </div>
+</div>
+<script src="/static/js/login-pin.js" defer></script>
+{{end}}
+{{template "base" .}}

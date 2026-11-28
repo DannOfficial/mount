@@ -1,0 +1,51 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KONFIGURASI LAYANAN</span><h1>Pengaturan</h1><p>Kelola seluruh UI/UX, kontak, tema, promo, dan bisnis dari satu halaman.</p></div></section>
+
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+<form class="glass-card settings-form" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Layanan Pelanggan (CS) — widget mengambang</h2>
+  <p class="microcopy">Kontak yang tampil di tombol CS mengambang (bisa digeser pengunjung) &amp; footer. Isi <strong>nomor</strong> (WhatsApp), <strong>username</strong> (Telegram/Instagram), atau <strong>link lengkap</strong> (https://…). Kosongkan untuk menyembunyikan tombolnya.</p>
+  <div class="form-grid">
+    <label><span>WhatsApp (nomor / link)</span><input name="contact_whatsapp" value="{{settingValue (index .Settings "contact_whatsapp")}}" placeholder="6281234567890 atau https://wa.me/6281234567890" maxlength="160"></label>
+    <label><span>Telegram (username / link)</span><input name="contact_telegram" value="{{settingValue (index .Settings "contact_telegram")}}" placeholder="@mountstorecs atau https://t.me/mountstorecs" maxlength="160"></label>
+    <label><span>Instagram (username / link)</span><input name="social_instagram" value="{{settingValue (index .Settings "social_instagram")}}" placeholder="@mountstore.id atau https://instagram.com/mountstore.id" maxlength="160"></label>
+    <label><span>Email CS</span><input name="contact_email" value="{{settingValue (index .Settings "contact_email")}}" placeholder="cs@mountstore.id" maxlength="160"></label>
+    <label><span>Teks sapaan widget CS</span><input name="cs_widget_text" value="{{settingValue (index .Settings "cs_widget_text")}}" placeholder="Butuh bantuan? Chat CS kami sekarang" maxlength="80"></label>
+  </div>
+  <button class="button button-primary">Simpan Kontak CS</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings/logo" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Logo toko (import gambar)</h2>
+  <p class="microcopy">Unggah logo (jpg/png/webp/gif maks 2MB) — langsung dipakai di header situs. Logo saat ini: {{if (settingValue (index .Settings "site_logo_url"))}}aktif{{else}}default semut{{end}}.</p>
+  <div class="form-grid">
+    <label class="upload-label">File logo<input type="file" name="logo_upload" accept="image/*" required></label>
+  </div>
+  <button class="button button-primary">Simpan Logo</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings/quickbuttons">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Tombol cepat halaman depan (gaya Weekly Diamond Pass)</h2>
+  <p class="microcopy">Sampai 5 tombol. Kolom link memakai path internal, contoh: /products?q=Free+Fire. Kolom gambar boleh pakai ikon internal (/static/images/...) atau URL https.</p>
+  <div class="form-grid">
+    {{range $i, $n := slice "1" "2" "3" "4" "5"}}
+    <div class="quick-button-edit">
+      <small>Tombol {{add $i 1}}</small>
+      <input name="label{{add $i 1}}" value="{{index $.QuickButtons $i "label"}}" placeholder="Label" maxlength="40">
+      <input name="sub{{add $i 1}}" value="{{index $.QuickButtons $i "sub"}}" placeholder="Sub label" maxlength="40">
+      <input name="badge{{add $i 1}}" value="{{index $.QuickButtons $i "badge"}}" placeholder="Badge (opsional)" maxlength="16">
+      <input name="image{{add $i 1}}" value="{{index $.QuickButtons $i "image"}}" placeholder="/static/images/games/free-fire.png" maxlength="300">
+      <input name="link{{add $i 1}}" value="{{index $.QuickButtons $i "link"}}" placeholder="/products?q=..." maxlength="300">
+    </div>
+    {{end}}
+  </div>
+  <button class="button button-primary">Simpan Tombol Cepat</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="{{.CSRF}}"><div class="settings-grid">{{range .AdminSettings}}<label><span>{{.Key}}</span><small>{{.Category}}</small>{{if or (eq .Value "true") (eq .Value "false")}}<select name="{{.Key}}"><option value="true" {{if eq .Value "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Value "false"}}selected{{end}}>Nonaktif</option></select>{{else}}<input name="{{.Key}}" value="{{settingValue .Value}}">{{end}}</label>{{end}}</div><button class="button button-primary">Simpan Pengaturan</button></form>
+{{end}}
+{{template "base" .}}

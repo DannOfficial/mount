@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none" font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <linearGradient id="icon-pulsa-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#1769E8"/>
+    </linearGradient>
+    <linearGradient id="icon-game-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8B7BFF"/>
+      <stop offset="1" stop-color="#3547D8"/>
+    </linearGradient>
+    <linearGradient id="brand-telkomsel-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF394B"/>
+      <stop offset="1" stop-color="#C80818"/>
+    </linearGradient>
+    <linearGradient id="brand-axis-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9652D0"/>
+      <stop offset="1" stop-color="#512185"/>
+    </linearGradient>
+    <linearGradient id="brand-three-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A72CC6"/>
+      <stop offset="1" stop-color="#5D1D8E"/>
+    </linearGradient>
+    <linearGradient id="brand-indosat-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1485DF"/>
+      <stop offset="1" stop-color="#074586"/>
+    </linearGradient>
+    <linearGradient id="brand-xl-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2A80EE"/>
+      <stop offset="1" stop-color="#08459E"/>
+    </linearGradient>
+    <linearGradient id="brand-smartfren-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#20BE63"/>
+      <stop offset="1" stop-color="#00773E"/>
+    </linearGradient>
+    <linearGradient id="brand-byu-badge" x1="12" y1="86" x2="84" y2="10" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16C6E8"/>
+      <stop offset="0.52" stop-color="#4D78F2"/>
+      <stop offset="1" stop-color="#A13DE0"/>
+    </linearGradient>
+    <linearGradient id="brand-mobile-legends-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#213B67"/>
+      <stop offset="1" stop-color="#08182D"/>
+    </linearGradient>
+    <linearGradient id="brand-free-fire-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFC52B"/>
+      <stop offset="1" stop-color="#F05A18"/>
+    </linearGradient>
+    <linearGradient id="brand-pubg-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3B3F46"/>
+      <stop offset="1" stop-color="#111418"/>
+    </linearGradient>
+    <linearGradient id="brand-genshin-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5BCBF0"/>
+      <stop offset="1" stop-color="#285FA3"/>
+    </linearGradient>
+    <linearGradient id="brand-valorant-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2B3B4D"/>
+      <stop offset="1" stop-color="#0F1923"/>
+    </linearGradient>
+    <linearGradient id="brand-dana-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#118EEE"/>
+      <stop offset="1" stop-color="#0A5CB0"/>
+    </linearGradient>
+    <linearGradient id="brand-ovo-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7A4DE0"/>
+      <stop offset="1" stop-color="#4C3494"/>
+    </linearGradient>
+    <linearGradient id="brand-gopay-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00C4B4"/>
+      <stop offset="1" stop-color="#007A6E"/>
+    </linearGradient>
+    <linearGradient id="brand-shopeepay-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF6B35"/>
+      <stop offset="1" stop-color="#D64100"/>
+    </linearGradient>
+    <linearGradient id="brand-pln-badge" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F03A3A"/>
+      <stop offset="1" stop-color="#8E0E0E"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="icon-pulsa" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="22" fill="url(#icon-pulsa-badge)"/>
+    <circle cx="76" cy="21" r="25" fill="#FFFFFF" opacity="0.08"/>
+    <path d="M68 28c3 2.6 4.7 5.4 4.7 8.7M72 24.5c4.2 3.2 6.4 7 6.4 11.7" stroke="#D9F7FF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="63.5" cy="37" r="2.6" fill="#FFFFFF"/>
+    <rect x="26" y="21" width="32" height="45" rx="6" fill="#F8FBFF"/>
+    <rect x="29" y="25" width="26" height="31" rx="3" fill="#1477D4"/>
+    <rect x="37" y="27" width="10" height="2.5" rx="1.25" fill="#BFE9FF"/>
+    <path d="m33 41 5-5 5 10 5-7" stroke="#9EE7FF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="42" cy="60" r="2.8" fill="#1477D4"/>
+    <path d="M57 43h17a4 4 0 0 1 4 4v25a4 4 0 0 1-4 4H57a4 4 0 0 1-4-4V47a4 4 0 0 1 4-4Z" fill="#FFFFFF"/>
+    <rect x="60" y="51" width="13" height="11" rx="2" fill="#FFCA5C"/>
+    <path d="M66.5 51v11M60 56.5h13" stroke="#C98217" stroke-width="1.2"/>
+  </symbol>
+
+  <symbol id="icon-game" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="24" fill="url(#icon-game-badge)"/>
+    <path d="M10 63c8-16 23-27 42-29 13-1.4 25 1.2 34 7v12c-10-5-22-7-35-6-21 1.3-34 8-41 17Z" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M29 31h38c6.8 0 11.8 4.3 13.6 10.8l3.6 16.7c1.6 7.4-4.8 12.1-10.2 8.2L66.7 60H29.3l-7.3 6.7c-5.4 3.9-11.8-.8-10.2-8.2l3.6-16.7C17.2 35.3 22.2 31 29 31Z" fill="#F8FAFF"/>
+    <path d="M31 43h7v6h6v7h-6v6h-7v-6h-6v-7h6Z" fill="#3448C8"/>
+    <circle cx="62" cy="44" r="4.2" fill="#3448C8"/>
+    <circle cx="69.5" cy="51.5" r="4.2" fill="#3448C8"/>
+    <path d="m48 47 2.4 2.4L48 51.8l-2.4-2.4Z" fill="#AAB5F8"/>
+  </symbol>
+
+  <symbol id="brand-telkomsel" viewBox="0 0 96 96">
+    <rect x="12" y="12" width="72" height="72" rx="20" fill="url(#brand-telkomsel-badge)"/>
+    <path d="M12 62c19-17 43-23 72-19v13c-29-4-52 2-72 18Z" fill="#FFFFFF" opacity="0.09"/>
+    <path d="M37 24h22a3 3 0 0 1 3 3v30a3 3 0 0 1-3 3H37a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3ZM26 28a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v8H26Z" fill="#FFFFFF"/>
+    <text x="48" y="73" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="0.7" text-anchor="middle">TELKOMSEL</text>
+  </symbol>
+
+  <symbol id="brand-axis" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-axis-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 66h76v10c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#DBEB43"/>
+    <text x="48" y="55" fill="#FFFFFF" font-size="28" font-weight="900" letter-spacing="-0.8" text-anchor="middle">AXIS</text>
+    <text x="48" y="79" fill="#512185" font-size="12" font-weight="900" letter-spacing="1" text-anchor="middle">4G</text>
+  </symbol>
+
+  <symbol id="brand-three" viewBox="0 0 96 96">
+    <rect x="12" y="12" width="72" height="72" rx="20" fill="url(#brand-three-badge)"/>
+    <path d="M12 55c20-16 41-21 72-21v13c-29 0-50 5-72 19Z" fill="#48157A" opacity="0.38"/>
+    <text x="48" y="65" fill="#FFFFFF" font-size="58" font-weight="900" letter-spacing="-3" text-anchor="middle">3</text>
+    <text x="48" y="79" fill="#FFFFFF" font-size="11.5" font-weight="700" letter-spacing="0.6" text-anchor="middle">three</text>
+  </symbol>
+
+  <symbol id="brand-indosat" viewBox="0 0 96 96">
+    <rect x="12" y="12" width="72" height="72" rx="20" fill="url(#brand-indosat-badge)"/>
+    <path d="M12 29C32 12 57 12 84 27v11C58 23 34 24 12 39Z" fill="#FF8A24"/>
+    <path d="M12 67c21-10 41-12 72-7v5c-29-4-50-2-72 7Z" fill="#FFFFFF" opacity="0.09"/>
+    <text x="48" y="55" fill="#FFFFFF" font-size="28" font-weight="900" letter-spacing="-0.7" text-anchor="middle">IM3</text>
+    <text x="48" y="73" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="1.4" text-anchor="middle">INDOSAT</text>
+  </symbol>
+
+  <symbol id="brand-xl" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-xl-badge)"/>
+    <path d="M10 59c14-9 28-11 42-5 12 5 24 6 34 4v18c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FF5A4E"/>
+    <path d="M20 21h20" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.14"/>
+    <text x="48" y="55" fill="#FFFFFF" font-size="34" font-weight="900" font-style="italic" letter-spacing="-1.5" text-anchor="middle">XL</text>
+    <text x="48" y="73" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="1.7" text-anchor="middle">AXIATA</text>
+  </symbol>
+
+  <symbol id="brand-smartfren" viewBox="0 0 96 96">
+    <rect x="12" y="12" width="72" height="72" rx="20" fill="url(#brand-smartfren-badge)"/>
+    <path d="M12 36c17-20 42-26 72-17v13C52 20 31 25 12 42Z" fill="#A8E52F"/>
+    <circle cx="73" cy="67" r="7" fill="#FFFFFF" opacity="0.08"/>
+    <text x="48" y="56" fill="#FFFFFF" font-size="34" font-weight="900" letter-spacing="-1" text-anchor="middle">SF</text>
+    <text x="48" y="74" fill="#FFFFFF" font-size="13" font-weight="700" letter-spacing="0.2" text-anchor="middle">smartfren</text>
+  </symbol>
+
+  <symbol id="brand-byu" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="22" fill="url(#brand-byu-badge)"/>
+    <circle cx="20" cy="22" r="25" fill="#FFFFFF" opacity="0.07"/>
+    <circle cx="82" cy="76" r="22" fill="#FF70C8" opacity="0.16"/>
+    <path d="m76 17 2.5 5.5L84 25l-5.5 2.5L76 33l-2.5-5.5L68 25l5.5-2.5Z" fill="#FFD666"/>
+    <text x="48" y="56" fill="#FFFFFF" font-size="30" font-weight="800" letter-spacing="-1" text-anchor="middle">by.U</text>
+    <text x="48" y="74" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="2.4" text-anchor="middle">DIGITAL</text>
+  </symbol>
+
+  <symbol id="brand-mobile-legends" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="18" fill="url(#brand-mobile-legends-badge)"/>
+    <path d="m63 10 23 23v11L64 22 53 10Z" fill="#39D7FF"/>
+    <path d="m10 75 23-23h11L21 86H10Z" fill="#FFD15C"/>
+    <path d="M20 38h56" stroke="#FFFFFF" stroke-width="1.5" opacity="0.08"/>
+    <text x="48" y="58" fill="#FFFFFF" font-size="36" font-weight="900" font-style="italic" letter-spacing="-1.5" text-anchor="middle">ML</text>
+    <text x="48" y="74" fill="#FFD15C" font-size="11.5" font-weight="900" letter-spacing="2.5" text-anchor="middle">MLBB</text>
+  </symbol>
+
+  <symbol id="brand-free-fire" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-free-fire-badge)"/>
+    <path d="m10 26 24-16h9L19 26Z" fill="#17191D"/>
+    <path d="m10 70 24 16h9L19 70Z" fill="#17191D"/>
+    <path d="m77 23 2.2 4.8L84 30l-4.8 2.2L77 37l-2.2-4.8L70 30l4.8-2.2Z" fill="#FFFFFF" opacity="0.85"/>
+    <text x="48" y="59" fill="#17191D" font-size="37" font-weight="900" font-style="italic" letter-spacing="-2" text-anchor="middle">FF</text>
+    <text x="48" y="75" fill="#17191D" font-size="10.5" font-weight="900" letter-spacing="0.7" text-anchor="middle">FREE FIRE</text>
+  </symbol>
+
+  <symbol id="brand-pubg" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-pubg-badge)"/>
+    <path d="M23 20h50l9 9v38l-9 9H23l-9-9V29Z" stroke="#F2C94C" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="m48 23 2.8 5.2L56 31l-5.2 2.8L48 39l-2.8-5.2L40 31l5.2-2.8Z" fill="#F2C94C"/>
+    <path d="M31 45h34" stroke="#F2C94C" stroke-width="1.5" opacity="0.32"/>
+    <text x="48" y="64" fill="#F2C94C" font-size="26" font-weight="900" letter-spacing="0.8" text-anchor="middle">PUBG</text>
+    <path d="M34 73h28" stroke="#F2C94C" stroke-width="2" stroke-linecap="round" opacity="0.55"/>
+  </symbol>
+
+  <symbol id="brand-genshin" viewBox="0 0 96 96">
+    <rect x="12" y="12" width="72" height="72" rx="20" fill="url(#brand-genshin-badge)"/>
+    <circle cx="26" cy="29" r="22" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M12 70c19-14 39-18 72-15v7c-31-3-52 1-72 13Z" fill="#FFFFFF" opacity="0.08"/>
+    <path d="m72 19 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#FFDB83"/>
+    <path d="m27 43 2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2Z" fill="#FFDB83"/>
+    <text x="48" y="59" fill="#FFFFFF" font-size="33" font-weight="800" letter-spacing="-1" text-anchor="middle">GI</text>
+    <text x="48" y="75" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="2" text-anchor="middle">GENSHIN</text>
+  </symbol>
+
+  <symbol id="brand-valorant" viewBox="0 0 96 96">
+    <path d="M16 10h64l6 6v64l-6 6H16l-6-6V16Z" fill="url(#brand-valorant-badge)"/>
+    <path d="M10 35 20 10h11L10 49Z" fill="#FF4655" opacity="0.45"/>
+    <path d="m86 35-10-25H65l21 39Z" fill="#FF4655" opacity="0.45"/>
+    <path d="M24 20h13l11 27 11-27h13L48 66Z" fill="#FF4655"/>
+    <text x="48" y="79" fill="#FFFFFF" font-size="10.5" font-weight="800" letter-spacing="1.2" text-anchor="middle">VALORANT</text>
+  </symbol>
+  <symbol id="brand-dana" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-dana-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 62c22 10 54 10 76 0v14c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FFFFFF" opacity="0.14"/>
+    <text x="48" y="56" fill="#FFFFFF" font-size="25" font-weight="900" letter-spacing="1.5" text-anchor="middle">DANA</text>
+    <text x="48" y="76" fill="#FFFFFF" opacity="0.75" font-size="9" font-weight="700" letter-spacing="2" text-anchor="middle">E-WALLET</text>
+  </symbol>
+  <symbol id="brand-ovo" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-ovo-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 62c22 10 54 10 76 0v14c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FFFFFF" opacity="0.12"/>
+    <text x="48" y="58" fill="#FFFFFF" font-size="26" font-weight="900" letter-spacing="1" text-anchor="middle">OVO</text>
+    <text x="48" y="76" fill="#FFFFFF" opacity="0.75" font-size="9" font-weight="700" letter-spacing="2" text-anchor="middle">E-WALLET</text>
+  </symbol>
+  <symbol id="brand-gopay" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-gopay-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 62c22 10 54 10 76 0v14c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FFFFFF" opacity="0.12"/>
+    <text x="48" y="54" fill="#FFFFFF" font-size="21" font-weight="900" letter-spacing="0.5" text-anchor="middle">GOPAY</text>
+    <text x="48" y="76" fill="#FFFFFF" opacity="0.75" font-size="9" font-weight="700" letter-spacing="2" text-anchor="middle">E-WALLET</text>
+  </symbol>
+  <symbol id="brand-shopeepay" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-shopeepay-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 62c22 10 54 10 76 0v14c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FFFFFF" opacity="0.12"/>
+    <text x="48" y="52" fill="#FFFFFF" font-size="15" font-weight="900" letter-spacing="0.5" text-anchor="middle">SHOPEE</text>
+    <text x="48" y="68" fill="#FFFFFF" font-size="15" font-weight="900" letter-spacing="2" text-anchor="middle">PAY</text>
+  </symbol>
+  <symbol id="brand-pln" viewBox="0 0 96 96">
+    <rect x="10" y="10" width="76" height="76" rx="20" fill="url(#brand-pln-badge)"/>
+    <circle cx="74" cy="25" r="12" fill="#FFFFFF" opacity="0.07"/>
+    <path d="M10 62c22 10 54 10 76 0v14c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10Z" fill="#FFFFFF" opacity="0.12"/>
+    <path d="M54 12 30 52h13l-6 32 25-40H49l9-32Z" fill="#FFD84D"/>
+    <text x="48" y="84" fill="#FFFFFF" font-size="11" font-weight="900" letter-spacing="1.5" text-anchor="middle">PLN</text>
+  </symbol>
+</svg>

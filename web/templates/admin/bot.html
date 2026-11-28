@@ -1,0 +1,57 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">WHATSAPP BOT</span><h1>Bot WhatsApp Terintegrasi</h1><p>Kontrol store langsung dari WhatsApp: lihat produk, kelola order, notifikasi pembayaran.</p></div><a href="/admin/logs" class="button button-ghost">Log &amp; Audit</a></section>
+
+{{$s := .Status}}
+<div class="stat-grid admin-stats">
+  <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if $s.Connected}}Terhubung{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
+  <article class="stat-card glass-card"><span>Perintah aktif</span><strong>{{$s.Commands}}</strong><small>Prefix: {{$s.Prefix}}</small></article>
+  <article class="stat-card glass-card"><span>Notifikasi order</span><strong>{{if .Notifications}}Aktif{{else}}Mati{{end}}</strong><small>Ke {{.AdminNumbers}}</small></article>
+  <article class="stat-card glass-card"><span>Mode autentikasi</span><strong>{{$s.AuthMode}}</strong><small>{{$s.Timezone}}</small></article>
+</div>
+
+<div class="dashboard-grid">
+  <section class="glass-card content-card">
+    <h2>Status koneksi</h2>
+    {{if not $s.Enabled}}<p>Bot dinonaktifkan (BOT_ENABLED=false di .env). Aktifkan lalu restart server.</p>{{end}}
+    {{if $s.LastError}}<p class="notice notice-error">Error terakhir: {{$s.LastError}}</p>{{end}}
+    {{if $s.PairingCode}}
+      <div class="notice notice-info">
+        <p><strong>Kode pairing WhatsApp aktif:</strong></p>
+        <p style="font-size:1.6em;letter-spacing:0.25em;font-weight:700">{{$s.PairingCode}}</p>
+        <p>Buka WhatsApp di HP → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon → masukkan kode di atas. Kode berlaku beberapa menit; restart server untuk kode baru.</p>
+      </div>
+    {{else if not $s.Connected}}
+      <p>Bot belum terhubung. {{if eq $s.AuthMode "pairing"}}Isi <code>BOT_PHONE_NUMBER</code> di <code>.env</code> lalu restart server agar kode pairing muncul di sini.{{else}}Kode QR muncul di log server saat mode qr.{{end}}</p>
+    {{end}}
+    {{if .StartedAtText}}<p>Aktif sejak: {{.StartedAtText}} WIB</p>{{end}}
+    {{if .LastCheckedText}}<p>Pemeriksaan terakhir: {{.LastCheckedText}} WIB</p>{{end}}
+
+    <h2 style="margin-top:1.5rem">Pengaturan bot</h2>
+    {{if .Success}}<p class="notice notice-success">Pengaturan bot tersimpan.</p>{{end}}
+    <form method="post" action="/admin/bot">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <label for="bot_admin_numbers">Nomor WhatsApp admin (penerima notifikasi + aksi admin bot)</label>
+      <input type="text" id="bot_admin_numbers" name="bot_admin_numbers" placeholder="6281234567890,6289876543210" value="{{.AdminNumbers}}">
+      <small>Format internasional tanpa +, dipisah koma. Nomor ini bisa menjalankan perintah admin lewat bot.</small>
+      <label class="check-row" style="margin-top:0.8rem"><input type="checkbox" name="bot_notifications" {{if .Notifications}}checked{{end}}> Kirim notifikasi WhatsApp saat pembayaran berhasil/gagal &amp; pesanan baru</label>
+      <button type="submit" class="button button-primary">Simpan</button>
+    </form>
+
+    <h2 style="margin-top:1.5rem">Kirim pesan uji</h2>
+    <form method="post" action="/admin/bot/test" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <input type="text" name="number" placeholder="6281234567890" required>
+      <button type="submit" class="button button-ghost">Kirim</button>
+    </form>
+  </section>
+
+  <aside class="glass-card table-card">
+    <div class="card-heading"><h2>Perintah bot store</h2><span class="eyebrow">PREFIX . / ! ?</span></div>
+    <div class="responsive-table"><table><thead><tr><th>Perintah</th><th>Fungsi</th><th>Akses</th></tr></thead><tbody>
+      {{range .Commands}}<tr><td><code>{{.Name}}</code></td><td>{{.Description}}</td><td>{{if .AdminOnly}}Admin{{else}}Publik{{end}}</td></tr>
+    {{end}}</tbody></table></div>
+    <p style="margin-top:0.8rem"><small>Contoh: <code>.produk mobile legends</code> · <code>.setstok ff-70-diamond 50</code> · <code>.konfirmasi MST-XXXX</code></small></p>
+  </aside>
+</div>
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,21 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">TRANSAKSI</span><h1>Pesanan</h1><p>{{.Total}} transaksi cocok dengan filter.</p></div><a class="button button-primary" href="{{.ExportURL}}">Ekspor CSV</a></section>
+<section class="glass-card table-card">
+  <div class="filter-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <a class="button {{if not .JokiFilter}}button-primary{{else}}button-ghost{{end}}" href="/admin/orders">Semua Pesanan</a>
+    <a class="button {{if .JokiFilter}}button-primary{{else}}button-ghost{{end}}" href="/admin/orders?joki=1">Joki Akun</a>
+  </div>
+  <form class="filter-bar" method="get">
+    <input type="search" name="q" value="{{.Search}}" placeholder="Nomor, pelanggan, email, atau produk...">
+    <select name="status"><option value="">Semua status pesanan</option>{{range $s := (slice "pending_payment" "paid" "processing" "completed" "failed" "cancelled" "expired")}}<option value="{{$s}}" {{if eq $.Status $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
+    <select name="payment_status"><option value="">Semua pembayaran</option>{{range $s := (slice "pending" "paid" "expired" "failed" "cancelled" "refunded" "disabled")}}<option value="{{$s}}" {{if eq $.PaymentStatus $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
+    <input type="date" name="created_from" value="{{.CreatedFrom}}" aria-label="Tanggal awal">
+    <input type="date" name="created_to" value="{{.CreatedTo}}" aria-label="Tanggal akhir">
+    {{if .JokiFilter}}<input type="hidden" name="joki" value="1">{{end}}
+    <button class="button button-ghost">Filter</button><a class="button button-ghost" href="/admin/orders">Reset</a>
+  </form>
+  <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Produk</th><th>Pelanggan</th><th>Total</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a><small>{{datetime .CreatedAt}}</small></td><td>{{.ProductName}}</td><td>{{if .UserName}}{{.UserName}}{{else}}{{.UserID}}{{end}}</td><td>{{money .Total}}</td><td>{{template "badge" .PaymentStatus}}</td><td>{{template "badge" .Status}}</td></tr>{{else}}<tr><td colspan="6">Tidak ada transaksi yang cocok.</td></tr>{{end}}</tbody></table></div>
+  {{template "pagination" .}}
+</section>
+{{end}}
+{{template "base" .}}

@@ -1,0 +1,5 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">PUSAT UPDATE</span><h1>Notifikasi</h1><p>Pembaruan akun, pembayaran, dan pemrosesan pesanan.</p></div><form method="post" action="/notifications/read-all"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="button button-ghost">Tandai semua dibaca</button></form></section>
+<section class="glass-card content-card notification-list">{{if .Notifications}}{{range .Notifications}}<article class="notification-item {{if .ReadAt}}read{{end}}" data-notification="{{.ID}}"><div><strong>{{.Title}}</strong><p>{{.Message}}</p><small>{{datetime .CreatedAt}}</small></div>{{if not .ReadAt}}<form method="post" action="/notifications/{{.ID}}/read"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="text-button">Tandai dibaca</button></form>{{end}}</article>{{end}}{{else}}{{template "emptyState" "Belum ada notifikasi untuk akun Anda."}}{{end}}</section>
+{{end}}
+{{template "base" .}}

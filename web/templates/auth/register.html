@@ -1,0 +1,25 @@
+{{define "content"}}
+<section class="auth-layout section-pad">
+  <div class="auth-visual">
+    <img src="/static/images/ant-happy.svg" alt="Semut MOUNT STORE">
+    <div><span class="eyebrow">BERGABUNG BERSAMA KAMI</span><h1>Pengalaman digital<br>yang lebih baik.</h1><p>Dapatkan riwayat transaksi dan pembaruan pesanan real-time.</p></div>
+  </div>
+  <form class="auth-card glass-card" method="post" action="/register">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <span class="eyebrow">AKUN BARU</span>
+    <h2>Buat akun</h2>
+    <p>Lengkapi data berikut untuk mulai berbelanja.</p>
+    <label>Nama lengkap<input name="name" value="{{.Name}}" minlength="2" maxlength="120" autocomplete="name" required></label>
+    <label>Nomor telepon<input type="tel" name="phone" value="{{.Phone}}" pattern="(?:\+62|62|0)8[0-9]{7,11}" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="081234567890" required><small class="form-hint">Gunakan nomor Indonesia, contoh 081234567890.</small></label>
+    <label>Email<input type="email" name="email" value="{{.Email}}" minlength="8" maxlength="190" pattern="(?=.{8,190}$)[^@\s]+@[^@\s]+\.[^@\s]+" autocomplete="email" required></label>
+    <label>Password<input type="password" name="password" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" autocomplete="new-password" required><small class="form-hint">8-20 karakter, mengandung huruf dan angka.</small></label>
+    <label>Konfirmasi password<input type="password" name="confirm_password" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" autocomplete="new-password" required></label>
+    <label>Kode referral (opsional)<input name="referral_code" value="{{.Referral}}" maxlength="12" placeholder="Kode temanmu" style="text-transform:uppercase" autocomplete="off"><small class="form-hint">Kamu & teman yang mengundang sama-sama dapat bonus saldo.</small></label>
+    {{if .TurnstileRequired}}<div class="turnstile-field"><div class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="register" data-theme="dark"></div><small class="form-hint">Verifikasi Cloudflare khusus form daftar.</small></div>{{end}}
+    <label class="checkbox-label terms-check"><input type="checkbox" name="terms" value="on" {{if .Terms}}checked{{end}} required> Saya menyetujui <a href="/terms" target="_blank" rel="noopener">Syarat &amp; Ketentuan</a> dan <a href="/privacy" target="_blank" rel="noopener">Kebijakan Privasi</a>.</label>
+    <button class="button button-primary full-width">Buat Akun</button>
+    <p class="auth-switch">Sudah punya akun? <a href="/login{{if ne .Next "/dashboard?welcome=1"}}?next={{urlquery .Next}}{{end}}">Masuk di sini</a></p>
+  </form>
+</section>
+{{end}}
+{{template "base" .}}

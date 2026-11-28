@@ -1,0 +1,56 @@
+package handler
+
+import (
+	"errors"
+	"io"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+
+	"mountstore/internal/repository"
+	"mountstore/internal/service"
+)
+
+func (h *Handler) kaseraWebhook(c *gin.Context) {
+	raw, ok := readWebhookBody(c)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "payload tidak valid"})
+		return
+	}
+	if err := h.commerce.HandleKaseraWebhook(c.Request.Context(), raw, c.GetHeader("Kasera-Signature-V1")); err != nil {
+		c.JSON(webhookErrorStatus(err), gin.H{"error": "webhook tidak dapat diproses"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"received": true})
+}
+
+func (h *Handler) digiflazzWebhook(c *gin.Context) {
+	raw, ok := readWebhookBody(c)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "payload tidak valid"})
+		return
+	}
+	if err := h.commerce.HandleDigiflazzWebhook(raw, c.GetHeader("X-Hub-Signature")); err != nil {
+		c.JSON(webhookErrorStatus(err), gin.H{"error": "webhook tidak dapat diproses"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"received": true})
+}
+
+func readWebhookBody(c *gin.Context) ([]byte, bool) {
+	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, 1024*1024+1))
+	return raw, err == nil && len(raw) <= 1024*1024
+}
+
+func webhookErrorStatus(err error) int {
+	switch {
+	case errors.Is(err, service.ErrWebhookSignature):
+		return http.StatusUnauthorized
+	case errors.Is(err, service.ErrWebhookPayload):
+		return http.StatusBadRequest
+	case errors.Is(err, repository.ErrWebhookConflict), errors.Is(err, repository.ErrPaymentCorrelation):
+		return http.StatusConflict
+	default:
+		return http.StatusServiceUnavailable
+	}
+}

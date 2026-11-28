@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KONTEN DINAMIS</span><h1>Banner promo</h1><p>Atur banner slider beranda: gambar, link tujuan, posisi, dan jadwal tayang.</p></div></section>
+<div class="dashboard-grid">
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Daftar banner</h2><small>Jadwal menggunakan WIB</small></div>
+  {{range .Banners}}
+  <article class="banner-row">
+    <img src="{{safeURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Banner{{end}}" loading="lazy">
+    <div><strong>{{if .Title}}{{.Title}}{{else}}(tanpa judul){{end}}</strong><small>{{.Position}} · urutan {{.Placement}} · {{if .Active}}aktif{{else}}nonaktif{{end}} · {{if .StartsAt}}{{datetime .StartsAt}}{{else}}tanpa awal{{end}} → {{if .EndsAt}}{{datetime .EndsAt}}{{else}}tanpa akhir{{end}}</small></div>
+    <div class="card-actions">
+      <a href="/admin/banners?edit={{.ID}}" class="text-button">Edit</a>
+      <form method="post" action="/admin/banners/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input name="confirmation" pattern="HAPUS" placeholder="Ketik HAPUS" aria-label="Konfirmasi HAPUS" required autocomplete="off"><button class="text-button danger-text">Hapus</button></form>
+    </div>
+  </article>
+  {{else}}<p>Belum ada banner. Tambahkan dari formulir di samping.</p>{{end}}
+</section>
+<form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/banners/{{.Edit.ID}}{{else}}/admin/banners{{end}}" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+  <h2>{{if .Edit}}Edit banner{{else}}Tambah banner{{end}}</h2>
+  <label class="upload-label">Import gambar banner (jpg/png/webp/gif, maks 2MB)<input type="file" name="image_upload" accept="image/*"></label>
+  <label>URL gambar<span class="form-hint">Kosongkan bila upload file di atas — file tersimpan di /media/banners dan otomatis dipakai.</span><input name="image_url" value="{{if .Edit}}{{.Edit.ImageURL}}{{end}}" maxlength="500" placeholder="https://... atau /static/..."></label>
+  <label>Judul<input name="title" value="{{if .Edit}}{{.Edit.Title}}{{end}}" maxlength="160" placeholder="Promo top up MLBB"></label>
+  <label>Link tujuan (opsional)<span class="form-hint">Kosongkan jika pakai slug produk.</span><input name="link" value="{{if .Edit}}{{.Edit.Link}}{{end}}" maxlength="500" placeholder="https://... atau /products"></label>
+  <label>Slug produk (opsional)<input name="product_slug" value="{{if .Edit}}{{.Edit.ProductSlug}}{{end}}" maxlength="200" placeholder="mobile-legends-86-diamond"></label>
+  <div class="form-grid">
+    <label>Posisi<select name="position"><option value="home" {{if and .Edit (eq .Edit.Position "home")}}selected{{end}}>Beranda</option><option value="all" {{if and .Edit (eq .Edit.Position "all")}}selected{{end}}>Semua halaman</option></select></label>
+    <label>Urutan<input type="number" name="placement" value="{{if .Edit}}{{.Edit.Placement}}{{else}}0{{end}}"></label>
+  </div>
+  <div class="form-grid"><label>Mulai tayang (WIB)<input type="datetime-local" name="starts_at" value="{{if .Edit}}{{localDateTime .Edit.StartsAt}}{{end}}"></label><label>Selesai tayang (WIB)<input type="datetime-local" name="ends_at" value="{{if .Edit}}{{localDateTime .Edit.EndsAt}}{{end}}"></label></div>
+  <label class="checkbox-label"><input type="checkbox" name="active" {{if or (not .Edit) .Edit.Active}}checked{{end}}> Aktif tayang</label>
+  <button class="button button-primary">Simpan Banner</button>{{if .Edit}}<a class="button button-ghost" href="/admin/banners">Batal Edit</a>{{end}}
+</form>
+</div>
+{{end}}
+{{template "base" .}}

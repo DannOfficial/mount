@@ -1,0 +1,49 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">PROMO & DISKON</span><h1>Voucher</h1><p>Kelola kode voucher untuk potongan harga checkout.</p></div></section>
+
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+<div class="dashboard-grid">
+<form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/vouchers/{{.Edit.ID}}{{else}}/admin/vouchers{{end}}">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>{{if .Edit}}Ubah voucher {{.Edit.Code}}{{else}}Buat voucher baru{{end}}</h2>
+  <label>Kode voucher<input name="code" value="{{if .Edit}}{{.Edit.Code}}{{end}}" maxlength="40" required placeholder=" Contoh: MOUNTHEMAT" style="text-transform:uppercase"></label>
+  <div class="form-grid">
+    <label>Tipe diskon<select name="kind"><option value="percent" {{if and .Edit (eq .Edit.Kind "percent")}}selected{{end}}>Persen (%)</option><option value="fixed" {{if and .Edit (eq .Edit.Kind "fixed")}}selected{{end}}>Nominal (Rp)</option></select></label>
+    <label>Nilai diskon<input type="number" name="value" min="1" {{if .Edit}}value="{{.Edit.Value}}"{{end}} required inputmode="numeric"></label>
+  </div>
+  <div class="form-grid">
+    <label>Maks. diskon (Rp, 0 = tanpa batas)<input type="number" name="max_discount" min="0" {{if .Edit}}value="{{.Edit.MaxDiscount}}"{{end}} inputmode="numeric"></label>
+    <label>Min. belanja (Rp)<input type="number" name="min_spend" min="0" {{if .Edit}}value="{{.Edit.MinSpend}}"{{end}} inputmode="numeric"></label>
+  </div>
+  <div class="form-grid">
+    <label>Kuota total (0 = unlimited)<input type="number" name="usage_limit" min="0" {{if .Edit}}value="{{.Edit.UsageLimit}}"{{end}} inputmode="numeric"></label>
+    <label>Batas per pengguna<input type="number" name="per_user_limit" min="1" {{if .Edit}}value="{{.Edit.PerUserLimit}}"{{end}} value="1" inputmode="numeric"></label>
+  </div>
+  <label>Kedaluwarsa (opsional)<input type="date" name="expires_at" {{if and .Edit .Edit.ExpiresAt}}value="{{.Edit.ExpiresAt.Format "2006-01-02"}}"{{end}}></label>
+  <label>Catatan internal<input name="note" value="{{if .Edit}}{{.Edit.Note}}{{end}}" maxlength="300" placeholder="Contoh: promo pembukaan"></label>
+  <label class="checkbox-label"><input type="checkbox" name="active" value="true" {{if or (not .Edit) .Edit.Active}}checked{{end}}> Aktifkan voucher</label>
+  <button class="button button-primary">{{if .Edit}}Simpan Perubahan{{else}}Buat Voucher{{end}}</button>
+  {{if .Edit}}<a class="button button-ghost" href="/admin/vouchers">Batal</a>{{end}}
+</form>
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Daftar voucher</h2><strong>{{len .Vouchers}} voucher</strong></div>
+  {{if .Vouchers}}
+  {{range .Vouchers}}
+  <div class="voucher-row-item">
+    <span class="voucher-code-chip">{{.Code}}</span>
+    <span>{{.Note}}</span>
+    <span class="voucher-kind-pill">{{if eq .Kind "fixed"}}{{money .Value}}{{else}}{{.Value}}%{{end}}{{if .MaxDiscount}} maks {{money .MaxDiscount}}{{end}}</span>
+    <span>terpakai {{.UsedCount}}{{if .UsageLimit}}/{{.UsageLimit}}{{end}} · {{.PerUserLimit}}x/user</span>
+    <span>{{if .Active}}<span class="badge success">aktif</span>{{else}}<span class="badge muted">nonaktif</span>{{end}}</span>
+    <span class="quick-actions">
+      <a class="quick-form" href="/admin/vouchers?edit={{.ID}}">Ubah</a>
+      <form method="post" action="/admin/vouchers/{{.ID}}/delete" class="quick-form"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="text" name="confirmation" placeholder="HAPUS" required><button class="text-button danger-text">Hapus</button></form>
+    </span>
+  </div>
+  {{end}}
+  {{else}}<p class="form-hint">Belum ada voucher. Buat voucher pertama di form samping.</p>{{end}}
+</section>
+</div>
+{{end}}
+{{template "base" .}}

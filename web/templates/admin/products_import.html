@@ -1,0 +1,35 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KATALOG MASSAL</span><h1>Impor produk</h1>Unggah CSV, validasi dry-run, lalu terapkan dalam satu transaksi atomik.</div><a class="button button-ghost" href="/admin/products">Kembali</a></section>
+<div class="dashboard-grid">
+<section class="glass-card form-card">
+  <h2>Upload CSV</h2>
+  <p>Maksimum 2 MB dan 1.000 baris. Dry-run tidak mengubah database. Setelah preview valid, unggah file yang sama kembali lalu pilih Terapkan Impor.</p>
+  <form method="post" action="/admin/products/import" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <label>File CSV<input type="file" name="file" accept=".csv,text/csv" required></label>
+    <div class="button-row"><button class="button button-ghost" type="submit" name="action" value="preview">Dry-run & Preview</button><button class="button button-primary" type="submit" name="action" value="apply">Terapkan Impor</button></div>
+  </form>
+  <a class="button button-ghost" href="/admin/products/import/template">Unduh Template Header</a>
+</section>
+<section class="glass-card content-card">
+  <h2>Aturan impor</h2>
+  <ul class="feature-list">
+    <li>Kolom wajib: <code>code</code>, <code>name</code>, <code>category_id</code>, <code>selling_price</code>, <code>stock</code>, <code>status</code>, <code>visible</code>. Kolom opsional <code>unlimited_stock</code> mendukung stok tanpa batas.</li>
+    <li>Kode unik menjadi kunci upsert. ID, tanggal dibuat, dan jumlah terjual produk lama dipertahankan.</li>
+    <li>Kategori dapat menggunakan ID atau slug; supplier dapat menggunakan ID atau kode supplier.</li>
+    <li>Status diterima: <code>active</code>, <code>draft</code>, <code>inactive</code>. Tipe: <code>prepaid</code> atau <code>postpaid</code>.</li>
+    <li><code>required_fields</code> harus JSON array, misalnya <code>[]</code>. Boolean menerima <code>true/false</code> atau <code>1/0</code>.</li>
+    <li>Supplier SKU tidak boleh dipetakan ke produk lain. Produk yang dihapus tidak dapat dipulihkan melalui impor.</li>
+  </ul>
+  <h3>Header yang didukung</h3><p class="code-input">{{range .Columns}}{{.}} {{end}}</p>
+</section>
+</div>
+{{if .Preview}}
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Hasil dry-run</h2><strong>{{.Preview.Valid}} / {{len .Preview.Rows}} baris valid</strong></div>
+  <p>{{.Preview.Created}} produk baru, {{.Preview.Updated}} produk akan diperbarui. {{if eq .Preview.Valid (len .Preview.Rows)}}Semua baris lolos validasi.{{else}}Perbaiki seluruh error sebelum menerapkan impor.{{end}}</p>
+  <div class="responsive-table"><table><thead><tr><th>Baris</th><th>Kode</th><th>Nama</th><th>Aksi</th><th>Validasi</th></tr></thead><tbody>{{range .Preview.Rows}}<tr><td>{{.Line}}</td><td>{{.Code}}</td><td>{{.Name}}</td><td>{{.Action}}</td><td>{{if .Errors}}{{range .Errors}}<div class="status-text">{{.}}</div>{{end}}{{else}}<span class="badge status-success">Valid</span>{{end}}</td></tr>{{end}}</tbody></table></div>
+</section>
+{{end}}
+{{end}}
+{{template "base" .}}

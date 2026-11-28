@@ -1,0 +1,4 @@
+{{define "content"}}
+<section class="centered-auth section-pad"><form class="auth-card glass-card" method="post"><input type="hidden" name="token" value="{{.Token}}"><span class="eyebrow">PASSWORD BARU</span><h2>Atur ulang password</h2><p>Tautan bersifat sementara. Setelah berhasil, seluruh sesi lama akan dicabut.</p><label>Password baru<input type="password" name="password" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" required autocomplete="new-password"><small class="form-hint">8-20 karakter, mengandung huruf dan angka.</small></label><label>Konfirmasi password<input type="password" name="confirm" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" required autocomplete="new-password"></label><button class="button button-primary full-width">Simpan Password</button></form></section>
+{{end}}
+{{template "base" .}}

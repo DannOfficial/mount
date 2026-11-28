@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="wt-container wt-page" style="padding-top:24px">
+
+  <div class="wt-catalog-toolbar">
+    <form class="wt-input" style="display:flex;gap:8px;max-width:420px;flex:1;padding:4px 8px" method="get" action="/products">
+      <input style="flex:1;background:none;border:none;color:var(--wt-foreground);font-size:14px;outline:none" type="search" name="q" value="{{.Search}}" placeholder="Cari game / produk…">
+      <button class="wt-btn wt-btn-primary" type="submit" style="padding:8px 14px">Cari</button>
+    </form>
+    <a class="wt-chip{{if eq .Category ""}} is-active{{end}}" href="/products">Semua</a>
+    {{range .Categories}}{{if ne .Slug "wallet"}}{{if ne .Slug "reseller"}}{{if .Active}}<a class="wt-chip{{if eq $.Category .ID}} is-active{{end}}" href="/products?category={{.ID}}">{{catIcon .Icon}} {{.Name}}</a>{{end}}{{end}}{{end}}{{end}}
+  </div>
+
+  {{if .Brands}}
+  <div class="wt-brands-grid">
+    {{range .Brands}}
+    {{template "wtBrandCard" .}}
+    {{end}}
+  </div>
+  {{else}}
+  <div class="wt-card" style="padding:48px 24px;text-align:center">
+    <h2 style="margin:0 0 6px;font-size:17px">Produk tidak ditemukan</h2>
+    <p style="color:var(--wt-muted);font-size:13px;margin:0">Coba kata kunci lain atau pilih kategori di atas.</p>
+  </div>
+  {{end}}
+
+  {{if gt .Pages 1}}
+  <nav class="wt-pagination">
+    {{range $i, $p := .PageList}}
+      {{if eq $p $.Page}}<span class="wt-chip is-active">{{$p}}</span>
+      {{else if eq $p -1}}<span style="color:var(--wt-muted)">…</span>
+      {{else}}<a class="wt-chip" href="/products?q={{$.Search}}&category={{$.Category}}&page={{$p}}">{{$p}}</a>{{end}}
+    {{end}}
+  </nav>
+  {{end}}
+
+</div>
+{{end}}
+{{template "base" .}}

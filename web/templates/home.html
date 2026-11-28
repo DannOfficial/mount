@@ -1,0 +1,84 @@
+{{define "content"}}
+<div class="wt-container wt-page" style="padding-top:24px">
+
+  {{if .Banners}}
+  <section class="wt-hero" aria-label="Promo berjalan">
+    <div class="wt-hero-track" id="wtHeroTrack">
+      {{range .Banners}}
+      <a class="wt-hero-slide" href="{{if .Link}}{{safeURL .Link}}{{else if .ProductSlug}}/checkout/{{.ProductSlug}}{{else}}#{{end}}"{{if .Link}} target="_blank" rel="noopener noreferrer"{{end}}>
+        <img src="{{safeURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Promo MOUNT STORE{{end}}" loading="lazy">
+      </a>
+      {{end}}
+    </div>
+    {{if gt (len .Banners) 1}}<div class="wt-hero-dots" id="wtHeroDots">{{range $i, $b := .Banners}}<button type="button" class="wt-hero-dot{{if eq $i 0}} is-active{{end}}" data-index="{{$i}}" aria-label="Slide {{$i}}"></button>{{end}}</div>{{end}}
+  </section>
+  {{end}}
+
+  {{if .CategoryTiles}}
+  <section class="wt-section">
+    <h2 class="wt-section-title">Kategori</h2>
+    <div class="wt-categories">
+      {{range .CategoryTiles}}
+      <a class="wt-category-chip" href="{{.Link}}">
+        <span class="wt-cat-icon">{{catIcon .Icon}}</span>
+        <span class="wt-cat-name">{{.Name}}</span>
+      </a>
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <div class="wt-stats">
+    <div class="wt-stat"><strong>{{.Stats.Products}}+</strong><span>Produk aktif siap antar</span></div>
+    <div class="wt-stat"><strong>24/7</strong><span>Proses otomatis</span></div>
+    <div class="wt-stat"><strong>100%</strong><span>Pembayaran terverifikasi &amp; otomatis</span></div>
+  </div>
+
+  {{if .Featured}}
+  <section class="wt-section">
+    <h2 class="wt-section-title">Produk Unggulan</h2>
+    <div class="wt-brands-grid">
+      {{range .Featured}}
+      {{template "wtBrandCard" .}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  {{if .Popular}}
+  <section class="wt-section">
+    <h2 class="wt-section-title">Produk Populer</h2>
+    <div class="wt-brands-grid">
+      {{range .Popular}}
+      {{template "wtBrandCard" .}}
+      {{end}}
+    </div>
+  </section>
+  {{end}}
+
+  <section class="wt-section" id="semua-produk">
+    <div class="wt-section-head">
+      <h2 class="wt-section-title">Semua Produk</h2>
+      <span class="wt-section-count">{{.Total}} brand · {{.Stats.Products}} produk · stok real-time</span>
+    </div>
+    <div class="wt-brands-grid">
+      {{range .AllBrands}}
+      {{template "wtBrandCard" .}}
+      {{end}}
+    </div>
+    {{if gt .Pages 1}}
+    <nav class="wt-pagination" aria-label="Paginasi semua produk">
+      {{range $i, $p := .PageList}}
+        {{if eq $p $.Page}}<span class="wt-chip is-active">{{$p}}</span>
+        {{else if eq $p -1}}<span class="wt-page-dots">…</span>
+        {{else}}<a class="wt-chip" href="/?page={{$p}}">{{$p}}</a>{{end}}
+      {{end}}
+    </nav>
+    {{end}}
+    <div style="text-align:center;margin-top:14px"><a class="wt-btn wt-btn-outline" href="/products" style="display:inline-block;padding:10px 22px">Buka Katalog Lengkap →</a></div>
+  </section>
+
+</div>
+<script src="/static/js/hero.js" defer></script>
+{{end}}
+{{template "base" .}}

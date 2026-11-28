@@ -1,0 +1,36 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KEAMANAN</span><h1>PIN, perangkat & password</h1><p>Kelola akses akun, PIN transaksi, dan riwayat login.</p></div></section>
+
+<div class="pin-setup-grid">
+  <form class="glass-card form-card" method="post" action="/security/pin">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <h2>{{if .HasPIN}}Ubah PIN transaksi{{else}}Aktifkan PIN transaksi{{end}}</h2>
+    <p class="form-hint">PIN 6 digit dipakai untuk konfirmasi pembayaran saldo {{if .HasPIN}}dan login (2FA){{else}}setelah aktif juga jadi 2FA saat login{{end}}.</p>
+    {{if .HasPIN}}<label>PIN saat ini<input type="password" name="current_pin" inputmode="numeric" maxlength="6" autocomplete="off" required></label>{{end}}
+    <label>PIN baru (6 digit)<input type="password" name="new_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+    <label>Konfirmasi PIN<input type="password" name="confirm_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+    <button class="button button-primary">Simpan PIN</button>
+  </form>
+  {{if .HasPIN}}
+  <form class="glass-card form-card" method="post" action="/security/pin/disable">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <h2>Nonaktifkan PIN</h2>
+    <label>PIN saat ini<input type="password" name="current_pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+    <button class="text-button danger-text" type="submit">Nonaktifkan PIN transaksi</button>
+  </form>
+  {{else}}
+  <div class="glass-card content-card">
+    <h2>Kenapa pakai PIN?</h2>
+    <div class="pin-illustration"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3a6 6 0 0 0-3 11v3l3 4 3-4v-3a6 6 0 0 0-3-11Z"/><circle cx="12" cy="9.5" r="1.4"/></svg><span>Preview modal dialog PIN muncul saat pembayaran saldo dan login — saldo dan akunmu tetap aman walau perangkat dipinjam.</span></div>
+  </div>
+  {{end}}
+</div>
+
+<div class="dashboard-grid">
+<form class="glass-card form-card" method="post" action="/security/password"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><h2>Ubah password</h2><label>Password saat ini<input type="password" name="current_password" required autocomplete="current-password"></label><label>Password baru<input type="password" name="new_password" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" required autocomplete="new-password"><small class="form-hint">8-20 karakter, mengandung huruf dan angka.</small></label><label>Konfirmasi password<input type="password" name="confirm_password" minlength="8" maxlength="20" pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,20}" required autocomplete="new-password"></label><button class="button button-primary">Ubah Password</button></form>
+<section class="glass-card content-card"><h2>Sesi & perangkat aktif</h2>
+  <p class="session-limit-note">Maksimal <b>{{.MaxSessions}} perangkat</b> aktif bersamaan — login ke-3 otomatis mengeluarkan perangkat terlama.</p>
+  {{range .Sessions}}<div class="session-row"><div><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}} · {{.UserAgent}}</small></div><form method="post" action="/security/sessions/{{.ID}}/revoke"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="text-button danger-text">Cabut</button></form></div>{{else}}<p>Tidak ada sesi aktif lain.</p>{{end}}</section></div>
+<section class="glass-card table-card"><div class="card-heading"><h2>Riwayat login</h2></div><div class="responsive-table"><table><thead><tr><th>Waktu</th><th>IP</th><th>Metode</th><th>Status</th><th>Perangkat</th></tr></thead><tbody>{{range .History}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.IPAddress}}</td><td>{{.Reason}}</td><td>{{if .Success}}{{template "badge" "success"}}{{else}}{{template "badge" "failed"}}{{end}}</td><td>{{.UserAgent}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}
+{{template "base" .}}

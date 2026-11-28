@@ -1,0 +1,2 @@
+ALTER TABLE products ADD COLUMN unlimited_stock INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE supplier_products ADD COLUMN unlimited_stock INTEGER NOT NULL DEFAULT 0;

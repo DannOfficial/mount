@@ -1,0 +1,23 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">SQLITE MANAGER</span><h1>Database</h1><p>Backup, integrity check, restore, dan eksplorasi berbasis allowlist.</p></div></section>
+<div class="stat-grid"><article class="stat-card glass-card"><span>Ukuran database</span><strong>{{.DatabaseSize}}</strong><small>bytes</small></article><article class="stat-card glass-card"><span>Integrity check</span><strong class="status-text">{{.Integrity}}</strong><small>{{if .IntegrityError}}{{.IntegrityError}}{{else}}SQLite PRAGMA integrity_check{{end}}</small></article><article class="stat-card glass-card"><span>Backup tersedia</span><strong>{{len .Backups}}</strong><small>File lokal terlindungi</small></article></div>
+<div class="dashboard-grid">
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Backup</h2><form method="post" action="/admin/database/backup"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-primary">Buat Backup</button></form></div>
+  <div class="responsive-table"><table><thead><tr><th>File</th><th>Ukuran</th><th>Integrity</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>{{range .Backups}}<tr><td>{{.Filename}}</td><td>{{.SizeBytes}} bytes</td><td>{{.Integrity}}</td><td>{{datetime .CreatedAt}}</td><td>{{if and (eq .Status "completed") (eq .Integrity "ok")}}<a class="button button-ghost" href="/admin/database/backup/{{.ID}}/download">Unduh</a>{{else}}Tidak tersedia{{end}}</td></tr>{{else}}<tr><td colspan="5">Belum ada backup.</td></tr>{{end}}</tbody></table></div>
+</section>
+<form class="glass-card form-card danger-card" method="post" action="/admin/database/restore"><input type="hidden" name="_csrf" value="{{.CSRF}}"><h2>Restore database</h2><div class="alert alert-warning">Operasi ini mengganti database aktif. Safety backup dibuat sebelum restore.</div><label>Backup<select name="backup_id" required>{{range .Backups}}<option value="{{.ID}}">{{.Filename}}</option>{{end}}</select></label><label>Ketik RESTORE<input name="confirmation" required autocomplete="off" placeholder="RESTORE"></label><button class="button button-danger">Restore Database</button></form>
+</div>
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Integrity check</h2><form method="post" action="/admin/database/integrity"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost">Jalankan Integrity Check</button></form></div>
+  <p>Tidak ada eksekusi SQL bebas. Hanya tabel dan kolom allowlist yang dapat dibaca atau diekspor.</p>
+</section>
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Record explorer</h2><strong>{{.Total}} record</strong></div>
+  <form class="filter-bar" method="get"><select name="table">{{range $table := .Tables}}<option value="{{$table}}" {{if eq $.Table $table}}selected{{end}}>{{$table}}</option>{{end}}</select><input type="search" name="q" value="{{.Search}}" placeholder="Cari nilai record..."><button class="button button-ghost">Cari</button></form>
+  <form class="filter-bar" method="get" action="/admin/database/export"><input type="hidden" name="table" value="{{.Table}}"><input type="hidden" name="q" value="{{.Search}}"><select name="format"><option value="json">JSON</option><option value="csv">CSV</option></select><button class="button button-primary">Ekspor Semua Record</button></form>
+  <div class="responsive-table"><table><thead><tr>{{range .Columns}}<th>{{.}}</th>{{end}}</tr></thead><tbody>{{range $row := .Rows}}<tr>{{range $column := $.Columns}}<td>{{recordValue (index $row $column)}}</td>{{end}}</tr>{{else}}<tr><td colspan="{{len .Columns}}">Tidak ada record yang cocok.</td></tr>{{end}}</tbody></table></div>
+  {{template "pagination" .}}
+</section>
+{{end}}
+{{template "base" .}}

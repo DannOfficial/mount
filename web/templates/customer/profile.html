@@ -1,0 +1,19 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">PENGATURAN AKUN</span><h1>Profil</h1><p>Perbarui identitas dasar dan preferensi komunikasi akun Anda.</p></div></section>
+
+<div class="wallet-hero" style="margin-bottom:18px">
+  <div class="wallet-balance-card">
+    <span class="eyebrow">SALDO AKUN</span>
+    <div class="wallet-balance">{{money .Balance}}</div>
+    <div class="wallet-balance-actions">{{if and .User (eq .User.Role "admin")}}<a class="button button-primary" href="/wallet">Top Up Saldo</a>{{end}}<a class="button button-ghost" href="/transactions">Riwayat Transaksi</a></div>
+  </div>
+  <div class="referral-card">
+    <span class="eyebrow">KODE REFERRAL KAMU</span>
+    <div class="referral-code-box"><code id="referralCode">{{.ReferralCode}}</code><button class="button button-ghost" type="button" id="copyReferral">Salin</button></div>
+    <small class="form-hint">Total undangan: <strong>{{.Referrals}}</strong> teman. Keamanan: {{if .HasPIN}}PIN 2FA aktif{{else}}PIN belum aktif — <a href="/security">aktifkan</a>{{end}}.</small>
+  </div>
+</div>
+
+<form class="glass-card form-card narrow-form" method="post" action="/profile"><input type="hidden" name="_csrf" value="{{.CSRF}}"><label>Nama lengkap<input name="name" value="{{.User.Name}}" minlength="2" maxlength="120" required></label><label>Nomor telepon<input type="tel" name="phone" value="{{if .Phone}}{{.Phone}}{{else}}{{.User.Phone}}{{end}}" pattern="(?:\+62|62|0)8[0-9]{7,11}" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="081234567890"><small class="form-hint">Nomor Indonesia, contoh 081234567890 atau +6281234567890.</small></label><label>Email<input type="email" value="{{.User.Email}}" disabled></label><label>Peran<input value="{{if eq .User.Role "admin"}}Administrator{{else}}Pelanggan{{end}}" disabled></label><label class="checkbox-label"><input type="checkbox" name="promotional_email_disabled" value="on" {{if .Preference.PromotionalEmailDisabled}}checked{{end}}> Jangan kirim email promosi ke akun ini</label><p class="form-hint">Email transaksi dan keamanan tetap dikirim. Preferensi ini hanya berlaku untuk broadcast promosi.</p><button class="button button-primary">Simpan Profil</button></form>
+{{end}}
+{{template "base" .}}

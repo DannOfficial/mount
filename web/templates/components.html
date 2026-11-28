@@ -1,0 +1,270 @@
+{{define "productArtwork"}}
+{{if .BrandImage}}<img class="product-artwork-image brand-photo" src="{{safeURL .BrandImage}}" alt="{{.Name}}" loading="lazy">{{else if .ImageURL}}<img class="product-artwork-image" src="{{safeURL .ImageURL}}" alt="{{.Name}}" loading="lazy">{{else if .ArtworkIcon}}<div class="product-artwork artwork-{{.ArtworkKind}}" role="img" aria-label="{{.ArtworkLabel}} — {{.Name}}"><svg class="product-artwork-icon" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><use href="/static/images/catalog-icons.svg#{{.ArtworkIcon}}"></use></svg><span class="product-artwork-label">{{.ArtworkLabel}}</span></div>{{else}}<div class="product-placeholder"><span>MS</span><small>DIGITAL PRODUCT</small></div>{{end}}
+{{end}}
+
+{{define "productCard"}}
+<article class="product-card glass-card">
+  <a class="product-visual" href="/products/{{.Slug}}" aria-label="Lihat {{.Name}}">
+    {{template "productArtwork" .}}
+    <span class="stock-pill">{{if .UnlimitedStock}}Stok unlimited{{else if gt .Stock 0}}Stok tersedia{{else}}Stok habis{{end}}</span>
+  </a>
+  <div class="product-card-body">
+    <span class="eyebrow">{{.CategoryName}}</span>
+    <h3><a href="/products/{{.Slug}}">{{.Name}}</a></h3>
+    <div class="product-card-footer"><strong>{{money .SellingPrice}}</strong>{{if .CheckerType}}<a class="round-link checker-link" href="/check-username?type={{.CheckerType}}" aria-label="Cek username" title="Cek username">⌕</a>{{else}}<a class="round-link" href="/products/{{.Slug}}" aria-label="Detail produk">↗</a>{{end}}</div>
+  </div>
+</article>
+{{end}}
+
+{{define "badge"}}<span class="badge {{statusClass .}}">{{status .}}</span>{{end}}
+
+{{define "pagination"}}
+{{if or (gt .Pages 1) (gt .Page .Pages)}}
+<nav class="pagination" aria-label="Paginasi">
+  {{if gt .Page 1}}<a href="{{if .PrevURL}}{{.PrevURL}}{{else}}?page={{sub .Page 1}}&amp;q={{.Search}}&amp;status={{.Status}}&amp;category={{.Category}}{{end}}">← Sebelumnya</a>{{end}}
+  <span>Halaman {{if gt .Page .Pages}}{{.Pages}}{{else}}{{.Page}}{{end}} dari {{.Pages}}</span>
+  {{if lt .Page .Pages}}<a href="{{if .NextURL}}{{.NextURL}}{{else}}?page={{add .Page 1}}&amp;q={{.Search}}&amp;status={{.Status}}&amp;category={{.Category}}{{end}}">Berikutnya →</a>{{end}}
+</nav>
+{{end}}
+{{end}}
+
+{{define "mascot"}}
+{{if .ShowMascot}}
+<aside class="mascot mascot-{{.MascotExpression}}" aria-label="Maskot semut MOUNT STORE">
+  <img src="/static/images/ant-{{.MascotExpression}}.svg" alt="Semut futuristik MOUNT STORE" width="260" height="260">
+  <span class="mascot-glow"></span>
+</aside>
+{{end}}
+{{end}}
+
+{{define "emptyState"}}
+<div class="empty-state glass-card">
+  <div class="empty-orbit">✦</div>
+  <h2>Belum ada data</h2>
+  <p>{{.}}</p>
+</div>
+{{end}}
+
+{{define "brandCheckout"}}
+{{with .Product}}
+<div class="wt-container wt-page">
+<div class="wt-brand-page">
+
+  <aside class="wt-brand-banner">
+    <div class="wt-brand-art">
+      {{if .BrandImage}}<img src="{{safeURL .BrandImage}}" alt="{{.Brand}}" loading="lazy">{{else}}<div class="wt-brand-fallback">{{catIcon "game"}}</div>{{end}}
+      {{if $.Region}}<span class="wt-flag-badge wt-flag-lg" title="Region produk"><img src="/static/images/flags/{{$.Region}}.png" alt="{{$.Region}}" loading="lazy"></span>{{end}}
+    </div>
+    <div class="wt-brand-banner-info">
+      <h1>{{.Brand}}</h1>
+      <p class="wt-brand-sub">{{.CategoryName}} · pengiriman otomatis 24 jam</p>
+      <p class="wt-brand-desc">Pilih nominal, masukkan data akun, dan selesaikan pembayaran. Invoice aktif dengan batas waktu tertentu; produk dikirim otomatis setelah pembayaran terverifikasi.</p>
+      {{if .CheckerType}}<p class="wt-brand-sub" style="margin-top:10px">✓ Verifikasi nickname otomatis tersedia untuk produk ini.</p>{{end}}
+    </div>
+  </aside>
+
+  <form class="wt-brand-main" method="post" action="/checkout" id="checkoutForm">
+    <input type="hidden" name="product_id" id="formProductId" value="{{.ID}}">
+    <input type="hidden" name="idempotency_key" value="{{$.IdempotencyKey}}">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <input type="hidden" id="basePrice" value="{{.SellingPrice}}">
+    {{if $.ResellerPrice}}<input type="hidden" id="resellerPrice" value="{{$.ResellerPrice}}">{{end}}
+    {{if $.HasPIN}}<input type="hidden" id="hasPinFlag" value="1">{{end}}
+    {{if not $.IsGuest}}<input type="hidden" id="userBalance" value="{{$.UserBalance}}">{{end}}
+    <input type="hidden" id="checkerType" value="{{.CheckerType}}">
+    <input type="hidden" id="checkerRegion" value="{{$.Region}}">
+
+    {{if $.Fields}}
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">1</span><div><h2 class="wt-step-title">Masukkan Data Akun</h2><p class="wt-step-sub">Isi data sesuai akun/game kamu. Data akan diverifikasi sebelum dikirim.</p></div></div>
+      {{range $.Fields}}
+      <label class="wt-field">
+        <span class="wt-field-label">{{if .label}}{{.label}}{{else}}{{.name}}{{end}}{{if .required}} <span class="req">*</span>{{end}}</span>
+        {{if .options}}
+        <select class="wt-input" name="{{.name}}" data-checkout="{{.name}}" {{if .required}}required{{end}}>
+          {{if .placeholder}}<option value="" disabled selected hidden>{{.placeholder}}</option>{{end}}
+          {{range .options}}<option value="{{.value}}">{{.label}}</option>{{end}}
+        </select>
+        {{else}}
+        <input class="wt-input" name="{{.name}}" data-checkout="{{.name}}" {{if .required}}required{{end}} maxlength="200" {{if eq .type "number"}}inputmode="numeric"{{end}} {{if eq .type "password"}}type="password" autocomplete="off"{{end}} placeholder="{{if .placeholder}}{{.placeholder}}{{else}}{{if .label}}{{.label}}{{else}}{{.name}}{{end}}{{end}}">
+        {{end}}
+      </label>
+      {{end}}
+      {{if .Description}}
+      <p style="font-size:12px;color:var(--wt-muted);margin:4px 0 0;line-height:1.6">{{.Description}}</p>
+      {{end}}
+      {{if .CheckerType}}
+      <button type="button" class="wt-btn wt-btn-outline" id="checkoutChecker" style="width:100%;margin-top:12px">⌕ Cek Data Akun{{if $.RegionLabel}} ({{$.RegionLabel}}){{end}}</button>
+      <div class="wt-nickname" id="checkerInline" hidden style="margin-top:12px"></div>
+      {{end}}
+    </section>
+    {{end}}
+
+    {{if $.Groups}}
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">{{if $.Fields}}2{{else}}1{{end}}</span><div><h2 class="wt-step-title">Pilih Nominal</h2><p class="wt-step-sub">Harga sudah termasuk pajak layanan — tanpa biaya tersembunyi.</p></div></div>
+      {{range $.Groups}}
+      <div class="wt-denom-group">
+        <p class="wt-denom-group-title">{{.Name}} <small>({{len .Products}} pilihan)</small></p>
+        <div class="wt-denoms">
+          {{range .Products}}
+          <label class="wt-denom{{if eq .ID $.Product.ID}} is-selected{{end}}">
+            <input type="radio" name="denomination" value="{{.ID}}" data-price="{{.SellingPrice}}" data-name="{{.Name}}" {{if eq .ID $.Product.ID}}checked{{end}}>
+            <span class="wt-denom-name">{{.Name}}</span>
+            <span class="wt-denom-price">{{money .SellingPrice}}</span>
+          </label>
+          {{end}}
+        </div>
+      </div>
+      {{end}}
+      {{if $.ResellerPrice}}
+      <p style="font-size:12px;color:var(--wt-success);margin:10px 0 0;font-weight:600">Harga reseller aktif untuk akunmu — hemat {{money $.ResellerSavings}}.</p>
+      {{end}}
+    </section>
+    {{end}}
+
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">{{if $.Fields}}{{if $.Groups}}3{{else}}2{{end}}{{else}}{{if $.Groups}}2{{else}}1{{end}}{{end}}</span><div><h2 class="wt-step-title">Data Kontak</h2><p class="wt-step-sub">Invoice dan bukti pengiriman dikirim ke kontak ini.</p></div></div>
+      <div class="wt-collapse is-open">
+        <div class="wt-collapse-head">Detail pembeli (email & WhatsApp)</div>
+        <div class="wt-collapse-body">
+          {{if $.IsGuest}}
+          <label class="wt-field"><span class="wt-field-label">Email <span class="req">*</span></span>
+            <input class="wt-input" type="email" name="guest_email" required maxlength="120" placeholder="nama@email.com" autocomplete="email" data-checkout="email"></label>
+          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp (opsional)</span>
+            <input class="wt-input" name="guest_phone" maxlength="32" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel" data-checkout="phone"></label>
+          {{else}}
+          <label class="wt-field"><span class="wt-field-label">Nama</span>
+            <input class="wt-input" name="contact_name" value="{{$.UserName}}" maxlength="120" data-checkout="contact_name"></label>
+          <label class="wt-field"><span class="wt-field-label">Email</span>
+            <input class="wt-input" name="guest_email" value="{{$.UserEmail}}" maxlength="120" data-checkout="email"></label>
+          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp</span>
+            <input class="wt-input" name="guest_phone" value="{{$.UserPhone}}" maxlength="32" inputmode="tel" data-checkout="phone"></label>
+          {{end}}
+        </div>
+      </div>
+    </section>
+
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">4</span><div><h2 class="wt-step-title">Metode Pembayaran</h2><p class="wt-step-sub">Semua metode pembayaran terverifikasi &amp; diproses otomatis.</p></div></div>
+
+      {{range $.PayMethods}}
+      <label class="wt-method-row">
+        <input type="radio" name="pay_method_choice" value="gateway:{{.Code}}" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}" data-method-name="{{.Name}}">
+        {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
+        <div class="wt-method-body">
+          <span class="wt-method-name">{{.Name}}</span>
+          <span class="wt-method-desc">{{if gt .Fee 0}}termasuk biaya layanan {{money .Fee}}{{else}}tanpa biaya tambahan{{end}}</span>
+        </div>
+        <span class="wt-method-fee wt-method-total-price" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}">{{money .Total}}</span>
+      </label>
+      {{end}}
+
+      {{if $.ShowWallet}}
+      <div class="wt-paytype">
+        <label class="wt-method-row" id="walletRow">
+          <input type="radio" name="pay_method_choice" value="wallet" data-fee="0" {{if lt $.UserBalance .SellingPrice}}disabled{{end}}>
+          <div class="wt-method-body">
+            <span class="wt-method-name">Saldo MOUNT STORE</span>
+            <span class="wt-method-desc">Saldo: {{money $.UserBalance}}{{if $.HasPIN}} · terproteksi PIN{{end}}</span>
+          </div>
+          <span class="wt-method-fee">Fee Rp 0</span>
+        </label>
+      </div>
+      {{end}}
+    </section>
+
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">5</span><div><h2 class="wt-step-title">Ringkasan Pesanan</h2><p class="wt-step-sub">Periksa kembali sebelum membuat invoice.</p></div></div>
+
+      <div class="wt-voucher">
+        <input class="wt-input" id="voucherInput" name="voucher_code" placeholder="Kode voucher diskon (opsional)" maxlength="40" autocomplete="off" style="text-transform:uppercase">
+        <button type="button" class="wt-btn wt-btn-outline" id="voucherApply">Terapkan</button>
+      </div>
+      <p class="voucher-feedback" id="voucherFeedback" style="font-size:12px;margin:0 0 12px"></p>
+
+      <div class="wt-summary-row"><span>Produk</span><strong id="sumProduct">{{.Name}}</strong></div>
+      <div class="wt-summary-row"><span>Harga</span><strong id="sumPrice">{{money .SellingPrice}}</strong></div>
+      <div class="wt-summary-row" id="sumFeeRow" hidden><span>Biaya metode</span><strong id="sumFee">Rp 0</strong></div>
+      <div class="wt-summary-row" id="sumDiscountRow" hidden><span>Diskon</span><strong id="sumDiscount">-Rp 0</strong></div>
+      <div class="wt-summary-total"><span>Total Pembayaran</span><strong id="sumTotal">{{money .SellingPrice}}</strong></div>
+      <span class="discount-line" id="discountLine" hidden></span>
+
+      <div class="payment-icons-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">
+        {{range slice "qris" "dana" "gopay" "ovo" "shopeepay" "linkaja" "bca" "bni" "bri" "mandiri" "alfamart"}}<img src="/static/images/payments/{{.}}.png" alt="{{.}}" title="{{.}}" loading="lazy" style="height:24px;width:38px;object-fit:contain;border-radius:8px;padding:2px">{{end}}
+      </div>
+
+      <label class="wt-check"><input type="checkbox" name="confirm" value="on" required> Saya sudah memeriksa kembali produk, data akun, dan nominal yang dipilih.</label>
+      <button class="wt-btn wt-btn-primary" type="button" id="previewSubmit" style="width:100%;padding:13px;font-size:15px">Buat Pesanan & Bayar ↗</button>
+      <noscript><button class="wt-btn wt-btn-primary" type="submit" style="width:100%;padding:13px">Buat Pesanan</button></noscript>
+      <p class="microcopy" style="font-size:11.5px;color:var(--wt-muted);margin:10px 0 0;text-align:center">Dengan melanjutkan, kamu menyetujui syarat layanan. Invoice berlaku dengan batas waktu; produk terkirim otomatis setelah pembayaran terverifikasi.</p>
+    </section>
+
+    {{if $.FAQs}}
+    <section class="wt-step">
+      <div class="wt-step-head"><span class="wt-step-num">?</span><div><h2 class="wt-step-title">Pertanyaan Umum</h2><p class="wt-step-sub">Baca dulu kalau masih ragu.</p></div></div>
+      {{range $.FAQs}}
+      <div class="wt-collapse">
+        <div class="wt-collapse-head">{{.Question}}</div>
+        <div class="wt-collapse-body"><p style="margin:0;font-size:13px;color:var(--wt-muted);line-height:1.6">{{.Answer}}</p></div>
+      </div>
+      {{end}}
+    </section>
+    {{end}}
+  </form>
+</div>
+</div>
+
+<div class="modal-backdrop" id="previewModal" hidden>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="Preview pesanan">
+    <div class="modal-head"><img src="/static/images/ant-shopping.svg" alt="" width="72" height="72"><div><span class="eyebrow">PREVIEW PESANAN</span><h3>Periksa data kamu</h3></div></div>
+    <dl class="modal-grid" id="previewGrid"></dl>
+    <div class="modal-actions">
+      <button class="button button-primary full-width" id="previewConfirm" type="button">Ya, Lanjutkan Pembayaran</button>
+      <button class="button button-ghost full-width" id="previewCancel" type="button">Ubah Data</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pinModal" hidden>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="Konfirmasi PIN transaksi">
+    <div class="modal-head"><img src="/static/images/ant-happy.svg" alt="" width="72" height="72"><div><span class="eyebrow">2FA — PIN TRANSAKSI</span><h3>Masukkan PIN kamu</h3></div></div>
+    <p class="microcopy">Pembayaran dengan saldo dilindungi PIN 6 digit.</p>
+    <div class="pin-modal-otp pin-otp">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 1">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 2">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 3">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 4">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 5">
+      <input type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 6">
+    </div>
+    <p class="pin-error" id="pinError"></p>
+    <div class="modal-actions">
+      <button class="button button-primary full-width" id="pinConfirm" type="button">Konfirmasi & Bayar</button>
+      <button class="button button-ghost full-width" id="pinCancel" type="button">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="accountModal" hidden>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="Data akun ditemukan">
+    <div class="modal-head"><img src="/static/images/ant-happy.svg" alt="" width="72" height="72"><div><span class="eyebrow">DATA AKUN DITEMUKAN</span><h3 id="accountNickname">—</h3></div></div>
+    <dl class="modal-grid" id="accountGrid"></dl>
+    <div class="modal-actions"><button class="button button-primary full-width" id="accountClose" type="button">Tutup</button></div>
+  </div>
+</div>
+<script src="/static/js/checkout.js" defer></script>
+{{end}}{{end}}
+
+{{define "wtBrandCard"}}
+<a class="wt-brand-card" href="/products/{{.BrandSlug}}">
+  <div class="wt-brand-art">
+    {{if .Image}}<img src="{{safeURL .Image}}" alt="{{.Name}}" loading="lazy">{{else}}<div class="wt-brand-fallback">{{catIcon "game"}}</div>{{end}}
+    {{if .Region}}<span class="wt-flag-badge" title="Region: {{.Region}}"><img src="/static/images/flags/{{.Region}}.png" alt="{{.Region}}" loading="lazy"></span>{{end}}
+  </div>
+  <div class="wt-brand-info">
+    <span class="wt-brand-name">{{.Name}}</span>
+    <div class="wt-brand-meta"><span>{{.Items}} produk</span>{{if .MinPrice}}<span class="wt-brand-price">{{money .MinPrice}}</span>{{end}}</div>
+  </div>
+</a>
+{{end}}

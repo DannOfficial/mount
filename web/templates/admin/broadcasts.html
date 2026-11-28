@@ -1,0 +1,30 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KOMUNIKASI PENGGUNA</span><h1>Broadcast Center</h1><p>Targetkan penerima, pratinjau audiens, lalu kirim melalui antrean yang terlacak.</p></div></section>
+<div class="dashboard-grid">
+<form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/broadcasts/{{.Edit.ID}}{{else}}/admin/broadcasts{{end}}">
+  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+  <h2>{{if .Edit}}Edit broadcast{{else}}Buat broadcast{{end}}</h2>
+  <label>Judul<input name="title" value="{{if .Edit}}{{.Edit.Title}}{{end}}" required maxlength="160"></label>
+  <label>Pesan<textarea name="message" rows="6" required maxlength="20000">{{if .Edit}}{{.Edit.Message}}{{end}}</textarea></label>
+  <div class="form-grid">
+    <label>Kanal<select name="type"><option value="in_app" {{if and .Edit (eq .Edit.Type "in_app")}}selected{{end}}>In-app</option><option value="email" {{if and .Edit (eq .Edit.Type "email")}}selected{{end}}>Email</option><option value="both" {{if and .Edit (eq .Edit.Type "both")}}selected{{end}}>In-app + Email</option></select></label>
+    <label>Jenis<select name="category"><option value="announcement" {{if and .Edit (eq .Edit.Category "announcement")}}selected{{end}}>Pengumuman</option><option value="system" {{if and .Edit (eq .Edit.Category "system")}}selected{{end}}>Sistem</option><option value="dashboard" {{if and .Edit (eq .Edit.Category "dashboard")}}selected{{end}}>Dashboard</option><option value="promotional" {{if and .Edit (eq .Edit.Category "promotional")}}selected{{end}}>Promosi</option></select></label>
+  </div>
+  <label>Audiens<select name="audience"><option value="all" {{if and .Edit (eq .Edit.Audience "all")}}selected{{end}}>Semua pengguna</option><option value="active" {{if and .Edit (eq .Edit.Audience "active")}}selected{{end}}>Pengguna aktif</option><option value="new" {{if and .Edit (eq .Edit.Audience "new")}}selected{{end}}>Pengguna baru (30 hari)</option><option value="role" {{if and .Edit (eq .Edit.Audience "role")}}selected{{end}}>Berdasarkan peran</option><option value="registered" {{if and .Edit (eq .Edit.Audience "registered")}}selected{{end}}>Rentang pendaftaran</option><option value="buyers" {{if and .Edit (eq .Edit.Audience "buyers")}}selected{{end}}>Pernah membayar</option><option value="specific" {{if and .Edit (eq .Edit.Audience "specific")}}selected{{end}}>Pengguna spesifik</option></select></label>
+  <label>Peran penerima<select name="role"><option value="customer" {{if and .Edit (eq .Edit.Role "customer")}}selected{{end}}>Pelanggan</option><option value="admin" {{if and .Edit (eq .Edit.Role "admin")}}selected{{end}}>Admin</option></select></label>
+  <div class="form-grid">
+    <label>Terdaftar setelah (WIB)<input type="datetime-local" name="registered_after" value="{{if .Edit}}{{localDateTime .Edit.RegisteredAfter}}{{end}}"></label>
+    <label>Terdaftar sebelum (WIB)<input type="datetime-local" name="registered_before" value="{{if .Edit}}{{localDateTime .Edit.RegisteredBefore}}{{end}}"></label>
+  </div>
+  <label>ID pengguna spesifik<textarea name="user_ids" rows="3" placeholder="Pisahkan dengan koma atau baris baru">{{if .Edit}}{{userIDList .Edit.UserIDs}}{{end}}</textarea></label>
+  <label>Jadwal kirim (WIB)<input type="datetime-local" name="scheduled_at" value="{{if .Edit}}{{localDateTime .Edit.ScheduledAt}}{{end}}"></label>
+  <label>Aksi<select name="status"><option value="draft">Simpan draft</option><option value="send">Kirim sekarang</option><option value="scheduled">Jadwalkan</option></select></label>
+  <div class="card-actions"><button class="button button-ghost" name="action" value="preview">Preview Audiens</button><button class="button button-primary">Simpan Broadcast</button>{{if .Edit}}<a class="button button-ghost" href="/admin/broadcasts">Batal Edit</a>{{end}}</div>
+</form>
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Riwayat broadcast</h2><small>{{len .Broadcasts}} terbaru</small></div>
+  {{range .Broadcasts}}<article class="broadcast-row"><div><strong><a href="/admin/broadcasts/{{.ID}}">{{.Title}}</a></strong><p>{{.Message}}</p><small>{{.Category}} · {{.Type}} · {{.Audience}} · {{datetime .CreatedAt}}</small></div><div class="card-actions">{{if or (eq .Status "scheduled") (eq .Status "queued")}}<form method="post" action="/admin/broadcasts/{{.ID}}/cancel"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="text-button">Batalkan</button></form>{{end}}{{if or (eq .Status "draft") (eq .Status "scheduled") (eq .Status "cancelled") (eq .Status "failed")}}<a class="text-button" href="/admin/broadcasts?edit={{.ID}}">Edit</a>{{end}}{{template "badge" .Status}}</div></article>{{else}}<p>Belum ada broadcast.</p>{{end}}
+</section>
+</div>
+{{end}}
+{{template "base" .}}

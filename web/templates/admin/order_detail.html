@@ -1,0 +1,43 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">DETAIL TRANSAKSI</span><h1>{{.Order.OrderNumber}}</h1><p>{{datetime .Order.CreatedAt}}</p></div>{{template "badge" .Order.Status}}</section>
+{{if .IsJoki}}
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Pesanan Joki Akun</h2><span class="badge badge-processing">PROSES MANUAL</span></div>
+  <p class="microcopy">Pesanan joki tidak dikirim ke supplier — data akun di bawah harus dikerjakan manual oleh tim joki, lalu tandai selesai setelah tugas rampung.</p>
+  <dl class="definition-list">
+    {{$prod := .Product}}{{$cust := .Customer}}
+    <div><dt>Produk joki</dt><dd>{{if $prod}}{{$prod.Name}}{{end}}</dd></div>
+    <div><dt>Pembeli</dt><dd>{{if $cust}}{{$cust.Name}} · {{$cust.Email}}{{end}}</dd></div>
+    <div><dt>Total dibayar</dt><dd>{{money .Order.Total}}</dd></div>
+  </dl>
+  <h3 style="margin-top:14px">Data Akun Pembeli</h3>
+  <div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th></tr></thead><tbody>
+  {{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono">{{.Value}}</td></tr>{{end}}
+  </tbody></table></div>
+  {{if and (ne .Order.Status "completed") (ne .Order.Status "cancelled") (ne .Order.Status "failed")}}
+  {{if eq .Order.PaymentStatus "paid"}}
+  <form method="post" action="/admin/orders/{{.Order.ID}}/complete" data-confirm="Tandai pesanan joki {{.Order.OrderNumber}} sebagai selesai?">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <button class="button button-primary full-width" type="submit">Tandai Joki Selesai ✓</button>
+  </form>
+  {{end}}
+  {{end}}
+</section>
+{{end}}
+<div class="detail-grid"><section class="glass-card content-card"><h2>Pesanan</h2><dl class="definition-list"><div><dt>Pelanggan</dt><dd>{{if .Customer}}{{.Customer.Name}} · {{.Customer.Email}}{{end}}</dd></div><div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div><div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div><div><dt>Tujuan</dt><dd>{{.Order.Destination}}</dd></div><div><dt>Supplier</dt><dd>{{.Order.AssignedSupplier}}</dd></div><div><dt>Supplier ref</dt><dd>{{.Order.SupplierReference}}</dd></div><div><dt>Status supplier</dt><dd>{{.Order.SupplierStatus}}</dd></div></dl></section><section class="glass-card content-card"><h2>Pembayaran</h2><dl class="definition-list"><div><dt>Status</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div><div><dt>Invoice</dt><dd>{{if .Payment}}{{.Payment.InvoiceID}}{{end}}</dd></div><div><dt>Provider</dt><dd>{{if .Payment}}{{.Payment.Provider}}{{end}}</dd></div><div><dt>Nominal ditagih</dt><dd>{{if .Payment}}{{money .Payment.Amount}}{{else}}-{{end}}</dd></div><div><dt>Paid at</dt><dd>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}-{{end}}</dd></div></dl>
+{{if and (ne .Order.PaymentStatus "paid") (ne .Order.PaymentStatus "refunded") (ne .Order.PaymentStatus "cancelled")}}
+<form method="post" action="/admin/orders/{{.Order.ID}}/confirm-payment" data-confirm="Konfirmasi pembayaran {{.Order.OrderNumber}} sebesar {{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}?">
+  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+  <button class="button button-primary full-width" type="submit">Konfirmasi Pembayaran (Manual/QRIS) ✓</button>
+</form>
+<p class="microcopy">Tombol ini memverifikasi transfer manual / QRIS pembeli: pesanan berubah menjadi DIBAYAR dan langsung diproses otomatis.</p>
+{{end}}
+<h2>Data pelanggan</h2>
+{{if .DataFields}}
+<div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th></tr></thead><tbody>{{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono">{{.Value}}</td></tr>{{end}}</tbody></table></div>
+<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Lihat JSON mentah</summary><pre class="data-view">{{.Order.CustomerData}}</pre></details>
+{{else}}<pre class="data-view">{{.Order.CustomerData}}</pre>{{end}}
+</section></div>
+<section class="glass-card table-card"><div class="card-heading"><h2>Log supplier</h2></div><div class="responsive-table"><table><thead><tr><th>Waktu</th><th>Supplier</th><th>Status</th><th>Respons</th><th>Error</th></tr></thead><tbody>{{range .Logs}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.SupplierID}}</td><td>{{.Status}}</td><td>{{.ResponseSummary}}</td><td>{{.Error}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}
+{{template "base" .}}

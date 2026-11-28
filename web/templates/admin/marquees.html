@@ -1,0 +1,23 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">KONTEN DINAMIS</span><h1>Running text</h1><p>Atur teks, posisi, urutan, dan jadwal tayang.</p></div></section>
+<div class="dashboard-grid">
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Daftar running text</h2><small>Jadwal menggunakan WIB</small></div>
+  {{range .Marquees}}<article class="marquee-row"><div><strong>{{.Text}}</strong><small>{{.Direction}} · {{.Speed}} detik · {{.Position}} · {{if .StartsAt}}{{datetime .StartsAt}}{{else}}tanpa awal{{end}} → {{if .EndsAt}}{{datetime .EndsAt}}{{else}}tanpa akhir{{end}}</small></div><div class="card-actions"><a href="/admin/marquees?edit={{.ID}}" class="text-button">Edit</a><form method="post" action="/admin/marquees/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input name="confirmation" pattern="HAPUS" placeholder="Ketik HAPUS" aria-label="Konfirmasi HAPUS" required autocomplete="off"><button class="text-button danger-text">Hapus</button></form></div></article>{{else}}<p>Belum ada running text.</p>{{end}}
+</section>
+<form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/marquees/{{.Edit.ID}}{{else}}/admin/marquees{{end}}">
+  <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+  <h2>{{if .Edit}}Edit marquee{{else}}Tambah marquee{{end}}</h2>
+  <label>Teks<input name="text" value="{{if .Edit}}{{.Edit.Text}}{{end}}" required maxlength="300"></label>
+  <label>Link internal<input name="link" value="{{if .Edit}}{{.Edit.Link}}{{end}}" placeholder="/products"></label>
+  <div class="form-grid"><label>Arah<select name="direction"><option value="left" {{if and .Edit (eq .Edit.Direction "left")}}selected{{end}}>Kiri</option><option value="right" {{if and .Edit (eq .Edit.Direction "right")}}selected{{end}}>Kanan</option></select></label><label>Kecepatan (detik)<input type="number" name="speed" value="{{if .Edit}}{{.Edit.Speed}}{{else}}28{{end}}" min="5" max="120"></label></div>
+  <label>Posisi<select name="position"><option value="header" {{if and .Edit (eq .Edit.Position "header")}}selected{{end}}>Header</option><option value="footer" {{if and .Edit (eq .Edit.Position "footer")}}selected{{end}}>Footer</option></select></label>
+  <label>Urutan<input type="number" name="sort_order" value="{{if .Edit}}{{.Edit.SortOrder}}{{else}}0{{end}}"></label>
+  <div class="form-grid"><label>Mulai tayang (WIB)<input type="datetime-local" name="starts_at" value="{{if .Edit}}{{localDateTime .Edit.StartsAt}}{{end}}"></label><label>Selesai tayang (WIB)<input type="datetime-local" name="ends_at" value="{{if .Edit}}{{localDateTime .Edit.EndsAt}}{{end}}"></label></div>
+  <label class="checkbox-label"><input type="checkbox" name="active" {{if or (not .Edit) .Edit.Active}}checked{{end}}> Aktif</label>
+  <section class="glass-card content-card"><h2>Preview</h2><div class="announcement-bar"><div class="marquee-track" style="--speed:{{if .Edit}}{{.Edit.Speed}}{{else}}28{{end}}s">{{if .Edit}}<a href="{{if .Edit.Link}}{{safeURL .Edit.Link}}{{else}}#{{end}}">{{.Edit.Text}}</a><span>◆</span>{{else}}<a href="#">Teks running text akan tampil di sini.</a><span>◆</span>{{end}}</div></div></section>
+  <button class="button button-primary">Simpan</button>{{if .Edit}}<a class="button button-ghost" href="/admin/marquees">Batal Edit</a>{{end}}
+</form>
+</div>
+{{end}}
+{{template "base" .}}

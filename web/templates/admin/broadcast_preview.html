@@ -1,0 +1,8 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">PRATINJAU</span><h1>Preview Broadcast</h1><p>Pratinjau ini tidak menyimpan atau mengirim broadcast.</p></div><a class="button button-ghost" href="/admin/broadcasts">Kembali</a></section>
+<div class="dashboard-grid">
+<section class="glass-card content-card"><span class="eyebrow">{{.Broadcast.Category}} · {{.Broadcast.Type}}</span><h2>{{.Broadcast.Title}}</h2><p>{{.Broadcast.Message}}</p><div class="stat-grid"><article class="stat-card glass-card"><span>Total penerima</span><strong>{{.Total}}</strong><small>sesuai filter dan preferensi email</small></article></div></section>
+<section class="glass-card content-card"><h2>Contoh penerima</h2><div class="responsive-table"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th></tr></thead><tbody>{{range .Recipients}}<tr><td>{{.Name}}</td><td>{{.Email}}</td><td>{{.Role}}</td></tr>{{else}}<tr><td colspan="3">Tidak ada penerima yang cocok.</td></tr>{{end}}</tbody></table></div></section>
+</div>
+{{end}}
+{{template "base" .}}

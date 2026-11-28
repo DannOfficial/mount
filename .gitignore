@@ -1,0 +1,27 @@
+# MOUNT STORE — .gitignore repo GitHub
+# CATATAN: .env SENGAJA DIIKUTKAN sesuai permintaan pemilik repo (repo PRIVATE).
+# Jangan buat repo ini public selama .env berisi kredensial.
+
+# Database operasional & runtime (154MB, berisi data user — jangan masuk git)
+storage/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+# Pengecualian: seed katalog harus masuk repo — dibutuhkan agar deploy
+# serverless (Vercel) punya daftar produk lengkap saat cold start.
+!internal/seed/*.db
+
+# Build & runtime artifacts
+bin/
+dist/
+coverage.out
+*.exe
+*.log
+*.bak
+*.backup
+.DS_Store
+
+# Sesi WhatsApp bot (runtime lokal, bukan bagian dari source)
+sessions/

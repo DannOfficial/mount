@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">AKUN PELANGGAN</span><h1>Halo, {{.User.Name}}.</h1><p>{{if .Welcome}}Akun berhasil dibuat. Selamat datang di MOUNT STORE.{{else}}Berikut ringkasan aktivitas akun Anda.{{end}}</p></div><a class="button button-primary" href="/products">Beli Produk ↗</a></section>
+{{if and .User (eq .User.Role "admin")}}<div class="balance-strip">
+  <div><span class="eyebrow">SALDO MOUNT STORE</span><div class="wallet-balance">{{money .Balance}}</div></div>
+  <div class="balance-strip-actions">
+    <a class="button button-primary" href="/wallet">Top Up Saldo</a>
+    {{if .HasPIN}}<span class="session-limit-note">PIN transaksi <b>aktif</b></span>{{else}}<a class="button button-ghost" href="/security">Aktifkan PIN</a>{{end}}
+  </div>
+</div>
+{{end}}
+<div class="stat-grid"><article class="stat-card glass-card"><span>Total Pesanan</span><strong>{{.Stats.Total}}</strong><small>Seluruh transaksi</small></article><article class="stat-card glass-card"><span>Pesanan Selesai</span><strong>{{.Stats.Completed}}</strong><small>Berhasil diproses</small></article><article class="stat-card glass-card"><span>Dalam Proses</span><strong>{{.Stats.Pending}}</strong><small>Perlu dipantau</small></article><article class="stat-card glass-card"><span>Total Pembayaran</span><strong class="money">{{money .Stats.Spent}}</strong><small>Status terverifikasi</small></article></div>
+<div class="dashboard-grid"><section class="glass-card table-card"><div class="card-heading"><h2>Pesanan terbaru</h2><a href="/transactions">Lihat semua →</a></div>{{if .Orders}}<div class="responsive-table"><table><thead><tr><th>Pesanan</th><th>Produk</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td><a href="/orders/{{.ID}}">{{.OrderNumber}}</a><small>{{datetime .CreatedAt}}</small></td><td>{{.ProductName}}</td><td>{{money .Total}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div>{{else}}{{template "emptyState" "Anda belum membuat pesanan."}}{{end}}</section><aside class="glass-card content-card"><div class="card-heading"><h2>Notifikasi</h2><a href="/notifications">Semua</a></div>{{if .Notifications}}{{range .Notifications}}<div class="notification-item {{if .ReadAt}}read{{end}}"><strong>{{.Title}}</strong><p>{{.Message}}</p><small>{{datetime .CreatedAt}}</small></div>{{end}}{{else}}<p>Belum ada notifikasi.</p>{{end}}</aside></div>
+{{end}}
+{{template "base" .}}

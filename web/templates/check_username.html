@@ -1,0 +1,63 @@
+{{define "content"}}
+<section class="narrow-section section-pad">
+  <span class="eyebrow">CEK USERNAME GAME</span>
+  <h1>Pastikan data akunmu sebelum top up.</h1>
+  <p class="checker-sub">Sesuai lisensi tiap game — Mobile Legends butuh ID + Zone ID, Free Fire cukup ID, Roblox cukup username.</p>
+
+  <div class="checker-panel glass-card">
+    <div class="checker-tabs" role="tablist">
+      {{range .CheckerGames}}
+      <a class="checker-tab{{if eq .Type $.Selected.Type}} active{{end}}" href="/check-username?type={{.Type}}">
+        <img src="{{safeURL .Icon}}" alt="{{.Label}}" loading="lazy">
+        <span>{{.Label}}</span>
+      </a>
+      {{end}}
+    </div>
+
+    <div class="checker-form" data-type="{{.Selected.Type}}">
+      <p class="checker-hint">{{.Selected.Hint}}</p>
+      {{range .Selected.Fields}}
+      <label>{{.Label}}<span class="required">*</span>
+        <input name="{{.Name}}" data-field="{{.Name}}" {{if .Pattern}}pattern="{{.Pattern}}"{{end}} {{if .InputMode}}inputmode="{{.InputMode}}"{{end}} placeholder="{{.Placeholder}}" maxlength="32" required autocomplete="off">
+      </label>
+      {{end}}
+      <button type="button" class="button button-primary button-large full-width" id="checkerSubmit">Cek Sekarang <span>⌕</span></button>
+      <p class="microcopy">Data akun diambil langsung dari server publik masing-masing game.</p>
+    </div>
+  </div>
+
+  <div class="checker-result" id="checkerResult" hidden>
+    <div class="glass-card result-card" id="resultCard"></div>
+  </div>
+
+  <section class="checker-games-preview">
+    <h2>Pilih game lain</h2>
+    <div class="checker-games-row">
+      {{range .CheckerGames}}
+      <a class="mini-game" href="/check-username?type={{.Type}}"><img src="{{safeURL .Icon}}" alt="{{.Label}}" loading="lazy"><span>{{.Label}}</span></a>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="checker-games-preview">
+    <h2>Stalk akun PPOB</h2>
+    <p class="microcopy">Validasi tagihan & token listrik (PLN), nomor e-wallet, dan nomor pelanggan sebelum membayar.</p>
+    <div class="checker-games-row">
+      {{range .CheckerPPOB}}
+      <a class="mini-game ppob" href="/check-username?type={{.Type}}"><img src="{{safeURL .Icon}}" alt="{{.Label}}" loading="lazy"><span>{{.Label}}</span></a>
+      {{end}}
+    </div>
+  </section>
+</section>
+
+<div class="modal-backdrop" id="checkerModal" hidden>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="Data akun ditemukan">
+    <div class="modal-head"><img src="/static/images/ant-happy.svg" alt="" width="72" height="72"><div><span class="eyebrow">DATA AKUN DITEMUKAN</span><h3 id="modalNickname">—</h3></div></div>
+    <dl class="modal-grid" id="modalGrid"></dl>
+    <div class="modal-actions"><a class="button button-primary full-width" id="modalCheckoutLink" href="/products">Lanjut Top Up <span>↗</span></a><button type="button" class="button button-ghost full-width" id="modalClose">Tutup</button></div>
+  </div>
+</div>
+
+<script src="/static/js/checker.js" defer></script>
+{{end}}
+{{template "base" .}}
