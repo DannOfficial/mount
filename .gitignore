@@ -1,8 +1,14 @@
 # MOUNT STORE — .gitignore repo GitHub
-# CATATAN: .env SENGAJA DIIKUTKAN sesuai permintaan pemilik repo (repo PRIVATE).
-# Jangan buat repo ini public selama .env berisi kredensial.
+# PENTING: .env TIDAK boleh masuk git (berisi APP_SECRET, ADMIN_PASSWORD,
+# kunci payment/supplier/SMTP). Jika pernah ter-commit, rotasi semua
+# kredensial dan bersihkan riwayat (git filter-repo / BFG).
 
-# Database operasional & runtime (154MB, berisi data user — jangan masuk git)
+# Rahasia & konfigurasi lokal
+.env
+.env.*
+!.env.example
+
+# Database operasional & runtime (berisi data user — jangan masuk git)
 storage/
 *.db
 *.db-shm
@@ -25,3 +31,6 @@ coverage.out
 
 # Sesi WhatsApp bot (runtime lokal, bukan bagian dari source)
 sessions/
+
+# Vercel CLI project link (per-project, jangan dibagikan)
+.vercel
