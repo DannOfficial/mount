@@ -2,7 +2,7 @@
 <section class="narrow-section section-pad">
   <span class="eyebrow">PROGRAM RESELLER</span>
   <h1>Join Reseller MOUNT STORE.</h1>
-  <p class="page-sub">Beli paket reseller sekali, dapat harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
+  <p class="page-sub">Aktifkan keanggotaan reseller secara gratis dan dapatkan harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
 
   {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
@@ -25,17 +25,12 @@
   </div>
 
   <div class="glass-card reseller-join-card">
-    <div class="reseller-price"><small>Biaya aktivasi sekali bayar</small><strong>{{money .PlanPrice}}</strong><small>{{.Days}} hari · saldo akun: {{money .Balance}}</small></div>
+    <div class="reseller-price"><small>Biaya aktivasi</small><strong>Rp0</strong><small>Gratis · {{.Days}} hari</small></div>
     <form method="post" action="/reseller/join">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
-      <div class="pay-method-grid">
-        <label class="pay-method"><input type="radio" name="pay_method_choice" value="invoice" checked><span>Bayar via Kasera<small>Invoice otomatis — QRIS · e-wallet · VA</small></span></label>
-        {{if and .IsAdmin (ge .Balance .PlanPrice)}}<label class="pay-method"><input type="radio" name="pay_method_choice" value="wallet"><span>Bayar dengan Saldo<small>Khusus admin · Saldo: {{money .Balance}}</small></span></label>{{end}}
-      </div>
-      {{if .HasPIN}}<label class="pin-input">PIN transaksi<input type="password" name="pin" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off"></label>{{end}}
-      <button class="button button-primary button-large full-width" type="submit">Beli Paket Reseller <span>↗</span></button>
+      <button class="button button-primary button-large full-width" type="submit">Aktifkan Reseller Gratis <span>↗</span></button>
     </form>
-    <p class="microcopy">Setelah pembayaran diverifikasi, keanggotaan reseller langsung aktif dan harga khusus otomatis terpasang di seluruh katalog.</p>
+    <p class="microcopy">Keanggotaan reseller langsung aktif setelah kamu menekan tombol aktivasi. Tidak ada pembayaran yang diperlukan.</p>
   </div>
   {{else}}
   <div class="alert alert-warning">Program reseller sedang ditutup sementara. Pantau halaman ini atau hubungi CS.</div>
