@@ -411,6 +411,20 @@ func validateCustomerFields(raw string, values map[string]string) error {
 	return err
 }
 func (s *CommerceService) EnsurePayment(ctx context.Context, order *domain.Order, paymentRecord *domain.Payment) error {
+	if order == nil || paymentRecord == nil {
+		return fmt.Errorf("data pesanan atau pembayaran tidak tersedia")
+	}
+	// Never create a gateway invoice for a free reseller plan. This is a
+	// second-line invariant in addition to the direct activation flow.
+	if order.ProductID == ResellerPlanProductID {
+		currentPrice := int64(s.settings.Int("reseller_plan_price", 0))
+		if currentPrice <= 0 || order.Total <= 0 {
+			return fmt.Errorf("paket reseller Rp0 harus diaktifkan langsung; invoice tidak dibuat")
+		}
+		if order.Total != currentPrice {
+			return fmt.Errorf("harga pesanan reseller berbeda dari konfigurasi terbaru; buat pesanan baru")
+		}
+	}
 	if paymentRecord.Status == domain.PaymentPaid || paymentRecord.InvoiceID != "" {
 		return nil
 	}
