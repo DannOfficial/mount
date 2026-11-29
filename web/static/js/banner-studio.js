@@ -354,8 +354,24 @@
     render();
   });
   const saveForm = $('studioSaveForm');
-  if (saveForm) saveForm.addEventListener('submit', () => {
-    $('studioImageData').value = canvas.toDataURL('image/png');
+  if (saveForm) saveForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submitButton = saveForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    try {
+      // render() is async because the selected logo may still be loading.
+      // Wait for the final canvas paint before serializing the PNG.
+      await render();
+      const imageData = canvas.toDataURL('image/png');
+      if (!imageData.startsWith('data:image/png;base64,') || imageData.length < 100) {
+        throw new Error('Hasil gambar banner kosong atau tidak valid.');
+      }
+      $('studioImageData').value = imageData;
+      HTMLFormElement.prototype.submit.call(saveForm);
+    } catch (error) {
+      if (submitButton) submitButton.disabled = false;
+      window.alert(error && error.message ? error.message : 'Gagal menyiapkan gambar banner.');
+    }
   });
   const PY_CODE = `judul = "PROMO TOP UP MLBB"
 sub = "Diamond langsung masuk 24 jam"
