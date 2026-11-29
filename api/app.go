@@ -27,11 +27,11 @@ var (
         bootErr  error
 )
 func Handler(w http.ResponseWriter, r *http.Request) {
-        // Vercel rewrites application URLs to the function under the unique
-        // /api/__mount prefix (see vercel.json); the edge loses the original
-        // path, so recover it by trimming the mount prefix for Gin.
-        if strings.HasPrefix(r.URL.Path, "/api/__mount") {
-                original := strings.TrimPrefix(r.URL.Path, "/api/__mount")
+        // Vercel rewrites application URLs to this function under the unique
+        // /api/app/__mount prefix (see vercel.json); the edge loses the
+        // original path, so recover it by trimming the mount prefix for Gin.
+        if strings.HasPrefix(r.URL.Path, "/api/app/__mount") {
+                original := strings.TrimPrefix(r.URL.Path, "/api/app/__mount")
                 if original == "" {
                         original = "/"
                 }
