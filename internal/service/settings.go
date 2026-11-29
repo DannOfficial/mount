@@ -31,7 +31,10 @@ func (s *SettingsService) Map() (map[string]interface{}, error) {
                 return nil, err
         }
         result := make(map[string]interface{}, len(settings))
-        googleLoginEnabled := false
+        // Default aktif: tombol "Lanjutkan dengan Google" langsung muncul
+        // begitu kredensial tersedia, tanpa perlu diaktifkan manual di panel
+        // admin (tabel settings di hosting serverless bersifat sementara).
+        googleLoginEnabled := true
         for _, setting := range settings {
                 var value interface{}
                 if err := json.Unmarshal([]byte(setting.Value), &value); err != nil {
@@ -52,7 +55,7 @@ func (s *SettingsService) Map() (map[string]interface{}, error) {
 }
 
 func (s *SettingsService) GoogleLoginEnabled() bool {
-        return s.cfg.GoogleClientID != "" && s.cfg.GoogleClientSecret != "" && s.cfg.GoogleRedirectURL != "" && s.Bool("google_login_enabled", false)
+        return s.cfg.GoogleClientID != "" && s.cfg.GoogleClientSecret != "" && s.cfg.GoogleRedirectURL != "" && s.Bool("google_login_enabled", true)
 }
 
 func (s *SettingsService) MapValue(key string) interface{} {
