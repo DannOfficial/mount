@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	mountstore "mountstore"
 	"mountstore/internal/config"
@@ -36,7 +37,30 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "MOUNT STORE belum siap: "+bootErr.Error(), http.StatusInternalServerError)
 		return
 	}
+	if r.URL.Query().Get("msdebug") == "1" {
+		dump := map[string]string{"path": r.URL.Path, "rawpath": r.URL.RawPath, "uri": r.RequestURI}
+		for name, values := range r.Header {
+			dump["hdr:"+name] = strings.Join(values, ", ")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		encoded, _ := json.Marshal(dump)
+		_, _ = w.Write(encoded)
+		return
+	}
+	if orig := originalPath(r); orig != "" {
+		r.URL.Path = orig
+		r.URL.RawPath = ""
+	}
 	engine.ServeHTTP(w, r)
+}
+
+func originalPath(r *http.Request) string {
+	for _, name := range []string{"X-Vercel-Forwarded-Uri", "X-Forwarded-Uri", "X-Original-Uri", "X-Rewritten-Url"} {
+		if value := strings.TrimSpace(r.Header.Get(name)); value != "" {
+			return value
+		}
+	}
+	return ""
 }
 func boot() {
 	applyServerlessDefaults()
