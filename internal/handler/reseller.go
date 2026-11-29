@@ -17,7 +17,7 @@ func (h *Handler) resellerPage(c *gin.Context) {
 		return
 	}
 	enabled := h.settings.Bool("reseller_enabled", true)
-	planPrice := int64(0)
+	planPrice := int64(h.settings.Int("reseller_plan_price", 0))
 	discount := int64(h.settings.Int("reseller_discount_percent", 11))
 	days := h.settings.Int("reseller_plan_days", 30)
 	balance, _ := h.repo.WalletBalance(user.ID)
@@ -65,8 +65,8 @@ func (h *Handler) resellerJoin(c *gin.Context) {
 			return
 		}
 		_ = h.notify.Notify(user.ID, "reseller_active", "Reseller aktif", "Keanggotaan reseller MOUNT STORE kamu aktif. Nikmati harga khusus reseller.")
-		h.admin.Audit(user.ID, "reseller.join_free", "user", user.ID, "price=0", middleware.ClientIP(c))
-		h.redirect(c, "/reseller?success=Reseller+aktif+gratis.+Selamat+menjual")
+		h.admin.Audit(user.ID, "reseller.activate", "user", user.ID, "price=0", middleware.ClientIP(c))
+		h.redirect(c, "/reseller?success=Reseller+berhasil+diaktifkan")
 		return
 	}
 	payWith := strings.TrimSpace(c.PostForm("pay_method_choice"))
