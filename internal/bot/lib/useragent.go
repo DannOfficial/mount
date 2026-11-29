@@ -6,8 +6,6 @@ import (
 	"net/http"
 )
 
-// UserAgent is shared by scraper/downloader requests to make HTTP behavior
-// consistent and easy to override at build time.
 var UserAgent = "MountBot/1.0"
 
 func newRequest(ctx context.Context, method, target string, body io.Reader) (*http.Request, error) {

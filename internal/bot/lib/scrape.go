@@ -14,7 +14,6 @@ import (
 	"time"
 )
 
-// ScrapeResult is a normalized result shared by the lightweight public scrapers.
 type ScrapeResult struct {
 	Title     string `json:"title,omitempty"`
 	URL       string `json:"url,omitempty"`
@@ -24,13 +23,9 @@ type ScrapeResult struct {
 	Size      string `json:"size,omitempty"`
 }
 
-// ScrapeTikTok is the Go replacement for the legacy JavaScript tiktok(url).
-// It resolves public TikTok posts and uses the TikWM fallback when the embed changes.
 func ScrapeTikTok(ctx context.Context, rawURL string) (*TikTokMetadataResult, error) {
 	return TikTokMetadata(ctx, rawURL)
 }
-
-// ScrapeTikTokSearch searches public TikTok videos through the TikWM feed endpoint.
 func ScrapeTikTokSearch(ctx context.Context, query string, count int) ([]ScrapeResult, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -86,9 +81,6 @@ func ScrapeTikTokSearch(ctx context.Context, query string, count int) ([]ScrapeR
 	}
 	return out, nil
 }
-
-// ScrapeInstagram uses the public HTML endpoint from the legacy scraper.
-// The endpoint is third-party and may change; no login cookie is embedded.
 func ScrapeInstagram(ctx context.Context, rawURL string) ([]ScrapeResult, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || u.Scheme != "https" || (u.Hostname() != "instagram.com" && !strings.HasSuffix(u.Hostname(), ".instagram.com")) {
@@ -115,7 +107,6 @@ func ScrapeInstagram(ctx context.Context, rawURL string) ([]ScrapeResult, error)
 	if payload.Data == "" {
 		return nil, errors.New("Instagram tidak mengembalikan media publik")
 	}
-	// HTML extraction is intentionally conservative; href/src are decoded from quoted attributes.
 	links := regexp.MustCompile(`(?is)<a[^>]+href=["']([^"']+)["'][^>]*>`).FindAllStringSubmatch(payload.Data, 20)
 	images := regexp.MustCompile(`(?is)<img[^>]+src=["']([^"']+)["']`).FindAllStringSubmatch(payload.Data, 20)
 	out := make([]ScrapeResult, 0, len(links))
@@ -133,9 +124,6 @@ func ScrapeInstagram(ctx context.Context, rawURL string) ([]ScrapeResult, error)
 	}
 	return out, nil
 }
-
-// ScrapeYouTube returns downloadable quality rows from the public yt1d analyzer.
-// Some providers require browser challenges; the function returns a clear error in that case.
 func ScrapeYouTube(ctx context.Context, rawURL string) ([]ScrapeResult, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || u.Scheme != "https" || (u.Hostname() != "youtube.com" && u.Hostname() != "www.youtube.com" && u.Hostname() != "youtu.be") {
@@ -188,7 +176,6 @@ func ScrapeYouTube(ctx context.Context, rawURL string) ([]ScrapeResult, error) {
 	}
 	return out, nil
 }
-
 func scrapeHTTPClient() *http.Client {
 	return &http.Client{Timeout: 25 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 6 {
@@ -200,7 +187,6 @@ func scrapeHTTPClient() *http.Client {
 		return nil
 	}}
 }
-
 func htmlUnescape(s string) string {
 	replacer := strings.NewReplacer("&amp;", "&", "&#39;", "'", "&quot;", `"`, "&lt;", "<", "&gt;", ">")
 	return replacer.Replace(s)

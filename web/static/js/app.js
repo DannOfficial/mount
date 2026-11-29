@@ -21,7 +21,6 @@
       }, 5000);
     });
   });
-
   const badge = document.querySelector('.notification-link span');
   if (badge && document.body.classList.contains('dashboard-page') && 'EventSource' in window) {
     const events = new EventSource('/api/v1/events');
@@ -37,7 +36,6 @@
     window.addEventListener('beforeunload', () => events.close());
   }
 })();
-
 (() => {
   document.querySelectorAll('.marquee-track').forEach((track) => {
     const initial = Array.from(track.children);
@@ -50,7 +48,6 @@
     Array.from(track.children).forEach((node) => track.appendChild(node.cloneNode(true)));
   });
 })();
-
 (() => {
   const track = document.getElementById('bannerTrack');
   if (!track) return;
@@ -69,7 +66,6 @@
   const resetTimer = () => { clearInterval(timer); timer = setInterval(() => go(index + 1), 6000); };
   track.addEventListener('touchstart', () => clearInterval(timer), { passive: true });
 })();
-
 (() => {
   const nav = document.getElementById('bottomNav');
   if (nav) {
@@ -82,14 +78,12 @@
     });
   }
 })();
-
 (() => {
   const drawer = document.getElementById('sideDrawer');
   const backdrop = document.getElementById('drawerBackdrop');
   const burger = document.getElementById('hamburgerBtn');
   const closeBtn = document.getElementById('drawerClose');
   if (!drawer || !burger) return;
-
   function openDrawer() {
     drawer.classList.add('is-open');
     drawer.setAttribute('aria-hidden', 'false');
@@ -104,7 +98,6 @@
     if (backdrop) { backdrop.classList.remove('is-visible'); window.setTimeout(() => { backdrop.hidden = true; }, 220); }
     document.body.classList.remove('drawer-open');
   }
-
   burger.addEventListener('click', (event) => {
     event.stopPropagation();
     if (drawer.classList.contains('is-open')) closeDrawer(); else openDrawer();
@@ -118,20 +111,16 @@
     if (event.key === 'Escape' && drawer.classList.contains('is-open')) closeDrawer();
   });
 })();
-
 (() => {
   const widget = document.getElementById('csWidget');
   const fab = document.getElementById('csFab');
   const menu = document.getElementById('csMenu');
   if (!widget || !fab || !menu) return;
-
   const storageKey = 'cs-widget-pos';
   let pos = null;
   try { pos = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (e) { pos = null; }
   if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') applyPos(pos.x, pos.y);
-
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
-
   function applyPos(x, y) {
     const rect = widget.getBoundingClientRect();
     const w = 56, h = 56;
@@ -144,10 +133,6 @@
     widget.style.right = 'auto';
     widget.style.bottom = 'auto';
   }
-
-  // Ghost-click guard: browsers may still dispatch a synthetic click after a
-  // pointer drag / tap-toggle. Swallow it so the widget never "auto taps"
-  // underlying links (e.g. Halaman Bantuan) when opening or closing the menu.
   let suppressNextClick = false;
   document.addEventListener('click', (event) => {
     if (!suppressNextClick) return;
@@ -155,11 +140,9 @@
     event.preventDefault();
     event.stopPropagation();
   }, true);
-
   let dragged = false;
   let startY = 0, startX = 0, startLeft = 0, startTop = 0;
   let activePointer = null;
-
   fab.addEventListener('pointerdown', (event) => {
     if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
     event.preventDefault();
@@ -170,7 +153,6 @@
     startLeft = rect.left; startTop = rect.top;
     try { fab.setPointerCapture(event.pointerId); } catch (e) {}
   });
-
   fab.addEventListener('pointermove', (event) => {
     if (!fab.hasPointerCapture(event.pointerId)) return;
     const dx = event.clientX - startX;
@@ -179,7 +161,6 @@
     dragged = true;
     applyPos(startLeft + dx, startTop + dy);
   });
-
   function finishGesture(save) {
     suppressNextClick = true;
     window.setTimeout(() => { suppressNextClick = false; }, 350);
@@ -188,7 +169,6 @@
       try { localStorage.setItem(storageKey, JSON.stringify({ x: rect.left, y: rect.top })); } catch (e) {}
     }
   }
-
   fab.addEventListener('pointerup', (event) => {
     if (activePointer !== event.pointerId) return;
     activePointer = null;
@@ -199,25 +179,21 @@
     finishGesture(false);
     menu.hidden = !menu.hidden;
   });
-
   fab.addEventListener('pointercancel', (event) => {
     if (activePointer !== event.pointerId) return;
     activePointer = null;
     finishGesture(dragged);
   });
-
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (!menu.hidden) menu.hidden = true;
   });
-
   document.addEventListener('click', (event) => {
     if (menu.hidden) return;
     if (widget.contains(event.target)) return;
     menu.hidden = true;
   });
 })();
-
 (() => {
   document.querySelectorAll('.topup-chip').forEach((chip) => {
     chip.addEventListener('click', () => {

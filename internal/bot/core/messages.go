@@ -2,13 +2,10 @@ package core
 
 import (
 	"fmt"
-	"strings"
-
 	"mountstore/internal/bot/commands"
+	"strings"
 )
 
-// PermissionMessages centralizes the Indonesian access-control messages used
-// by command handlers, matching the message keys from the legacy JS bot.
 var PermissionMessages = map[string]string{
 	"mods":     "Perintah ini hanya dapat digunakan oleh *Moderator*!",
 	"banned":   "Perintah ini hanya untuk pengguna yang di *Banned*!",
@@ -22,9 +19,6 @@ var PermissionMessages = map[string]string{
 	"legends":  "Perintah ini hanya dapat digunakan user *Legends*!",
 }
 
-// SendMessageType sends a standardized message with quick-action buttons.
-// Buttons are best-effort: if the account rejects interactive payloads, the
-// same message is delivered as plain text instead.
 func (a *App) SendMessageType(c *commands.Context, kind string) error {
 	if a == nil || c == nil {
 		return fmt.Errorf("app/context tidak tersedia")
@@ -54,7 +48,6 @@ func (a *App) SendMessageType(c *commands.Context, kind string) error {
 	if !ok {
 		return fmt.Errorf("jenis pesan tidak dikenal: %s", kind)
 	}
-
 	if c.Reply == nil {
 		return fmt.Errorf("reply handler tidak tersedia")
 	}

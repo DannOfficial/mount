@@ -7,35 +7,27 @@ import (
 	"testing"
 )
 
-// qrisBuildTag builds a single TLV fragment "TTLL" + value.
 func qrisBuildTag(tag, value string) string {
 	return fmt.Sprintf("%s%02d%s", tag, len(value), value)
 }
-
-// qrisBuildPayload assembles a valid QRIS payload from the parts we need for
-// testing and appends a freshly-computed CRC (MODBUS) tag 63. This avoids the
-// hand-typing errors that broke the earlier fixture.
 func qrisBuildPayload(merchantName, city, postal string) string {
-	// Merchant Account Information (tag 02): sub-tag "00" = PAN,
-	// "01" = NMID, "02" = Merchant ID, "03" = Issuer.
 	merchantAccount := qrisBuildTag("00", "ID1234567890123") +
 		qrisBuildTag("01", "ID1022EXAMPLE01") +
 		qrisBuildTag("03", "TestIssuer")
-	body := qrisBuildTag("00", "01") + // payload format indicator
-		qrisBuildTag("01", "12") + // dynamic
+	body := qrisBuildTag("00", "01") +
+		qrisBuildTag("01", "12") +
 		qrisBuildTag("02", merchantAccount) +
-		qrisBuildTag("52", "5999") + // MCC
-		qrisBuildTag("53", "360") + // IDR
-		qrisBuildTag("58", "ID") + // country
+		qrisBuildTag("52", "5999") +
+		qrisBuildTag("53", "360") +
+		qrisBuildTag("58", "ID") +
 		qrisBuildTag("59", merchantName) +
 		qrisBuildTag("60", city) +
 		qrisBuildTag("61", postal) +
-		qrisBuildTag("99", "UMI") // merchant criteria
-	body += "6304" // CRC tag placeholder
+		qrisBuildTag("99", "UMI")
+	body += "6304"
 	crc := qrisCRC16MODBUS(body)
 	return body + crc
 }
-
 func TestParseQRIS_BasicFields(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	p, err := ParseQRIS(payload)
@@ -67,13 +59,11 @@ func TestParseQRIS_BasicFields(t *testing.T) {
 		t.Errorf("CRC should be valid for self-built payload; warnings=%v", p.Warnings)
 	}
 }
-
 func TestParseQRIS_RejectsEmpty(t *testing.T) {
 	if _, err := ParseQRIS(""); err == nil {
 		t.Errorf("expected error for empty payload")
 	}
 }
-
 func TestParseQRIS_SatisfiesGeocodeInput(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	p, _ := ParseQRIS(payload)
@@ -88,9 +78,7 @@ func TestParseQRIS_SatisfiesGeocodeInput(t *testing.T) {
 		t.Errorf("GetPostalCode=%q", p.GetPostalCode())
 	}
 }
-
 func TestParseQRIS_AdditionalDataExtracted(t *testing.T) {
-	// Wrap an additional-data tag (62) with a sub-tag 07 (invoice number).
 	merchantAccount := qrisBuildTag("00", "ID1234567890123") + qrisBuildTag("01", "ID1022EXAMPLE01")
 	additional := qrisBuildTag("07", "INV-20261119-001")
 	body := qrisBuildTag("00", "01") +
@@ -111,7 +99,6 @@ func TestParseQRIS_AdditionalDataExtracted(t *testing.T) {
 		t.Errorf("AdditionalData[07]=%q want INV-20261119-001", got)
 	}
 }
-
 func TestResolveLocation_PostalLookup(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	p, _ := ParseQRIS(payload)
@@ -129,7 +116,6 @@ func TestResolveLocation_PostalLookup(t *testing.T) {
 		t.Errorf("Province=%q want DKI Jakarta", res.Province)
 	}
 }
-
 func TestResolveLocation_CityFallback(t *testing.T) {
 	p := &QRISParsed{
 		MerchantCity: "Surabaya",
@@ -145,7 +131,6 @@ func TestResolveLocation_CityFallback(t *testing.T) {
 		t.Errorf("CityInfo province wrong: %+v", res.CityInfo)
 	}
 }
-
 func TestAcquirerCodesLookup(t *testing.T) {
 	if ac, ok := AcquirerCodes["9360"]; !ok || ac.Name != "Dana" {
 		t.Errorf("expected Dana for 9360, got %+v ok=%v", ac, ok)
@@ -154,7 +139,6 @@ func TestAcquirerCodesLookup(t *testing.T) {
 		t.Errorf("expected BCA for 0014, got %+v ok=%v", ac, ok)
 	}
 }
-
 func TestMerchantCriteriaDB(t *testing.T) {
 	if mc, ok := MerchantCriteriaDB["UMI"]; !ok || mc.Name != "Usaha Mikro" {
 		t.Errorf("UMI lookup wrong: %+v ok=%v", mc, ok)
@@ -163,7 +147,6 @@ func TestMerchantCriteriaDB(t *testing.T) {
 		t.Errorf("UBE MDR wrong: %+v ok=%v", mc, ok)
 	}
 }
-
 func TestQRISFormat_HasMerchant(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	p, _ := ParseQRIS(payload)
@@ -175,7 +158,6 @@ func TestQRISFormat_HasMerchant(t *testing.T) {
 		t.Errorf("format missing city: %s", out)
 	}
 }
-
 func TestQRISVerifyCRC_Valid(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	variant, ok := QRISVerifyCRC(payload)
@@ -183,7 +165,6 @@ func TestQRISVerifyCRC_Valid(t *testing.T) {
 		t.Errorf("expected CRC to verify, got variant=%q ok=%v", variant, ok)
 	}
 }
-
 func TestQRISRenderBytes_Roundtrip(t *testing.T) {
 	payload := qrisBuildPayload("Toko Contoh", "Jakarta", "10110")
 	p, _ := ParseQRIS(payload)

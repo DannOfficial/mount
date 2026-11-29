@@ -7,7 +7,6 @@ import (
 
 func TestParseAlightBody(t *testing.T) {
 	const canonical = "https://alightcreative.com/am/share/u/UvCG6JO3HZdcPUFvLQERZCvcx4Z2/p/7ac85cc5-f3c0-4635-9449-78a9dd8964ef"
-	// Fixture mirrors the real share page's <head> OG meta + thumbnail variants.
 	body := `<!DOCTYPE html><html><head>
 <title>- Alight Motion Project</title>
 <meta property="og:title" content="" />
@@ -20,7 +19,6 @@ func TestParseAlightBody(t *testing.T) {
 <img src="https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2FUvCG6JO3HZdcPUFvLQERZCvcx4Z2%2Fp%2F7ac85cc5-f3c0-4635-9449-78a9dd8964ef%2Fthumb-tiny.jpg?alt=media&token=11707fd1">
 <a class="button" href="https://alightcreative.com/am/share/u/UvCG6JO3HZdcPUFvLQERZCvcx4Z2/p/7ac85cc5-f3c0-4635-9449-78a9dd8964ef">Import Package</a>
 </head><body></body></html>`
-
 	r := parseAlightBody(body, canonical)
 	if r.User != "UvCG6JO3HZdcPUFvLQERZCvcx4Z2" {
 		t.Errorf("User = %q", r.User)
@@ -54,7 +52,6 @@ func TestParseAlightBody(t *testing.T) {
 	}
 	t.Logf("parsed card:\n%s", FormatAlightShare(r))
 }
-
 func TestAlightNormalize(t *testing.T) {
 	cases := []struct {
 		in   string

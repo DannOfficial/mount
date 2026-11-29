@@ -1,6 +1,20 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">DETAIL AKUN</span><h1>{{.Customer.Name}}</h1><p>{{.Customer.Email}} · {{if .Customer.Phone}}{{.Customer.Phone}}{{else}}Telepon belum diisi{{end}}</p></div>{{template "badge" .Customer.Status}}</section>
+<section class="dashboard-heading"><div><span class="eyebrow">DETAIL AKUN</span><h1>{{.Customer.Name}}</h1><p>{{.Customer.Email}} · {{if .Customer.Phone}}{{.Customer.Phone}}{{else}}Telepon belum diisi{{end}}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="role-badge {{.Customer.Role}}">{{.Customer.Role}}</span>{{template "badge" .Customer.Status}}</div></section>
+
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
 <div class="customer-cards">
+  <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}/role">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <h2>Peran akun</h2>
+    <label>Peran (role)<select name="role">
+      <option value="customer" {{if eq .Customer.Role "customer"}}selected{{end}}>Customer — pembeli biasa</option>
+      <option value="admin" {{if eq .Customer.Role "admin"}}selected{{end}}>Admin — akses penuh Control Center</option>
+      <option value="reseller" {{if eq .Customer.Role "reseller"}}selected{{end}}>Reseller — harga khusus reseller</option>
+    </select></label>
+    <p class="microcopy">Peran reseller otomatis memberi potongan harga {{.ResellerDiscountPercent}}% di semua produk. Peran admin memberi akses penuh ke seluruh panel admin.</p>
+    <button class="button button-primary">Simpan Peran</button>
+  </form>
   <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <h2>Status akun</h2>
@@ -8,6 +22,9 @@
     <p class="microcopy">Penangguhan langsung mencabut seluruh sesi pengguna.</p>
     <button class="button button-primary">Simpan Status</button>
   </form>
+</div>
+
+<div class="customer-cards">
   <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}/reseller">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <h2>Reseller</h2>
@@ -33,8 +50,6 @@
       <button class="button button-ghost" type="submit" name="action" value="revoke">Cabut Reseller</button>
     </div>
   </form>
-</div>
-<div class="customer-cards">
   <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}/balance">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <h2>Kirim saldo</h2>
@@ -45,9 +60,15 @@
     </div>
     <button class="button button-primary">Kirim Saldo</button>
   </form>
+</div>
+<div class="customer-cards">
   <section class="glass-card content-card">
     <h2>Sesi aktif</h2>
     {{range .Sessions}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}}</small></div>{{else}}<p>Tidak ada sesi aktif.</p>{{end}}
+  </section>
+  <section class="glass-card content-card">
+    <h2>Riwayat login</h2>
+    {{range .History}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}} · {{if .Success}}Berhasil{{else}}Gagal{{end}}</small></div>{{else}}<p>Belum ada riwayat login.</p>{{end}}
   </section>
 </div>
 <section class="glass-card table-card">

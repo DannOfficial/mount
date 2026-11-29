@@ -7,7 +7,6 @@ type Gateway interface {
 	Create(ctx context.Context, req CreateRequest) (Result, error)
 	Status(ctx context.Context, id string) (Result, error)
 }
-
 type CreateRequest struct {
 	Amount             int64
 	Description        string
@@ -22,7 +21,6 @@ type CreateRequest struct {
 	DeliveryTermsShown bool
 	IdempotencyKey     string
 }
-
 type Result struct {
 	ID           string
 	Status       string

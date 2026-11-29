@@ -1,23 +1,3 @@
-// Package lib — QRIS TLV parser.
-//
-// QRIS strings are Tag-Length-Value (TLV) byte sequences encoded as ASCII hex
-// or as raw UTF-8 in the toplevel payload. This module parses both shapes,
-// validates the CRC16-MODBUS checksum, and exposes the structured fields
-// (merchant name, city, postal code, NMID, PAN, merchant criteria, amount,
-// fee, etc.) that the geocoder and the pay plugin consume.
-//
-// The implementation follows the Bank Indonesia QRIS specification:
-//   - Each tag is "TTLLVVVV..." where TT is the 2-digit id, LL is the 2-digit
-//     length (decimal), followed by LL bytes of value.
-//   - Tags 1-25, 26-45, 46-50, 51-80, 81-99 are reserved ranges.
-//   - Tags 26-45 (sub-fields) and 48-62 (sub-fields) carry nested TLV (each
-//     sub-tag is itself TTLLVV).
-//   - Tag 63 carries the CRC16-MODBUS hex digest (4 chars) of the payload up
-//     to (but excluding) tag 63's value.
-//
-// This is a faithful Go port of the JS QRIS parser assumptions used by
-// lib/qris_geocoding.go. The JS file only consumed the parsed object, so the
-// parser is implemented here for the first time in Go.
 package lib
 
 import (
@@ -29,28 +9,26 @@ import (
 	"unicode/utf8"
 )
 
-// QRISTag is a known QRIS top-level tag id.
 type QRISTag string
 
 const (
-	QRISPayloadFormatIndicator QRISTag = "00" // "01"
-	QRISPointOfInitiation      QRISTag = "01" // "11" static / "12" dynamic
-	QRISMerchantAccount        QRISTag = "02" // PAN + nested 00-05
+	QRISPayloadFormatIndicator QRISTag = "00"
+	QRISPointOfInitiation      QRISTag = "01"
+	QRISMerchantAccount        QRISTag = "02"
 	QRISMerchantCategoryCode   QRISTag = "52"
-	QRISTransactionCurrency    QRISTag = "53" // 360 = IDR
+	QRISTransactionCurrency    QRISTag = "53"
 	QRISTransactionAmount      QRISTag = "54"
 	QRISTipOrConvenience       QRISTag = "55"
 	QRISValueOfConvenience     QRISTag = "56"
-	QRISCountryCode            QRISTag = "58" // "ID"
+	QRISCountryCode            QRISTag = "58"
 	QRISMerchantName           QRISTag = "59"
 	QRISMerchantCity           QRISTag = "60"
 	QRISPostalCode             QRISTag = "61"
-	QRISAdditionalData         QRISTag = "62" // nested: 01 bill number, 07 invoice, 08 terminal
+	QRISAdditionalData         QRISTag = "62"
 	QRISCRC                    QRISTag = "63"
-	QRISMerchantCriteria       QRISTag = "99" // non-standard but used by some aggregators
+	QRISMerchantCriteria       QRISTag = "99"
 )
 
-// QRISParsed is the structured, JSON-serializable view of a QRIS payload.
 type QRISParsed struct {
 	Raw                      string                        `json:"raw"`
 	Valid                    bool                          `json:"valid"`
@@ -80,8 +58,6 @@ type QRISParsed struct {
 	Warnings                 []string                      `json:"warnings,omitempty"`
 }
 
-// currencyCodes maps ISO 4217 numeric codes to their alpha form for the few
-// currencies QRIS uses (IDR is by far the most common).
 var qrisCurrencyCodes = map[string]string{
 	"360": "IDR",
 	"840": "USD",
@@ -93,11 +69,6 @@ var qrisCurrencyCodes = map[string]string{
 	"764": "THB",
 }
 
-// ParseQRIS parses a raw QRIS string (the payload a QR scanner reads from a
-// QR code at a merchant). It is lenient: even when the CRC fails the parser
-// still returns the structured fields with CRCValid=false so callers can
-// inspect the payload. Valid is true only when at least the mandatory
-// top-level tags decode without error.
 func ParseQRIS(raw string) (*QRISParsed, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -113,7 +84,6 @@ func ParseQRIS(raw string) (*QRISParsed, error) {
 		AdditionalData: map[string]string{},
 	}
 	body := raw
-	// Walk the TLV stream.
 	for len(body) >= 4 {
 		tag := body[:2]
 		lengthStr := body[2:4]
@@ -129,8 +99,6 @@ func ParseQRIS(raw string) (*QRISParsed, error) {
 		value := body[4 : 4+length]
 		body = body[4+length:]
 		out.Tags[QRISTag(tag)] = value
-
-		// Dispatch known tags.
 		switch QRISTag(tag) {
 		case QRISPayloadFormatIndicator:
 			out.PayloadFormat = value
@@ -138,8 +106,6 @@ func ParseQRIS(raw string) (*QRISParsed, error) {
 			out.PointOfInitiation = value
 			out.IsDynamic = value == "12"
 		case QRISMerchantAccount:
-			// Merchant Account Information is itself TLV. The first sub-tag
-			// "00" is the PAN. "01"-"05" carry the issuer/aggregator name.
 			subs, warns := parseQRISSubTags(value)
 			out.SubTags[QRISTag(tag)] = subs
 			if pan := subs["00"]; pan != "" {
@@ -189,8 +155,6 @@ func ParseQRIS(raw string) (*QRISParsed, error) {
 		case QRISMerchantCriteria:
 			out.MerchantCriteria = value
 		case QRISCRC:
-			// CRC tag. Recompute CRC16 over everything up to (but not
-			// including) tag 63's body, then compare.
 			crcPos := strings.LastIndex(raw, "6304")
 			if crcPos > 0 {
 				computed := qrisCRC16MODBUS(raw[:crcPos+4])
@@ -201,17 +165,12 @@ func ParseQRIS(raw string) (*QRISParsed, error) {
 			}
 		}
 	}
-
-	// Mandatory fields per spec: 00, 01, 26 (or 02), 52, 59, 60, 58, 63.
 	out.Valid = out.PayloadFormat != "" && out.MerchantName != "" && out.MerchantCity != "" && out.CountryCode != ""
 	if !out.Valid && len(out.Tags) > 0 {
 		out.Warnings = append(out.Warnings, "field wajib (00/52/58/59/60/63) tidak lengkap")
 	}
 	return out, nil
 }
-
-// parseQRISSubTags parses a nested TLV string into a map keyed by sub-tag id.
-// Returns the parsed map plus a list of warnings encountered.
 func parseQRISSubTags(value string) (map[string]string, []string) {
 	out := map[string]string{}
 	var warns []string
@@ -231,12 +190,6 @@ func parseQRISSubTags(value string) (map[string]string, []string) {
 	}
 	return out, warns
 }
-
-// qrisCRC16MODBUS computes the CRC16/MODBUS hex digest used by QRIS tag 63.
-// Algorithm: polynomial 0xA001, init 0xFFFF, no reflection, no final XOR.
-// The QRIS spec actually uses CRC16-CCITT-FALSE for some implementations; we
-// use MODBUS as the primary variant. If a payload fails the MODBUS check the
-// caller can fall back to CCITT-FALSE (0x1021, init 0xFFFF).
 func qrisCRC16MODBUS(s string) string {
 	crc := uint16(0xFFFF)
 	for i := 0; i < len(s); i++ {
@@ -251,9 +204,6 @@ func qrisCRC16MODBUS(s string) string {
 	}
 	return fmt.Sprintf("%04X", crc)
 }
-
-// qrisCRC16CCITT computes the CRC16-CCITT-FALSE variant (poly 0x1021, init
-// 0xFFFF). Used as a fallback when MODBUS validation fails.
 func qrisCRC16CCITT(s string) string {
 	crc := uint16(0xFFFF)
 	for i := 0; i < len(s); i++ {
@@ -268,8 +218,6 @@ func qrisCRC16CCITT(s string) string {
 	}
 	return fmt.Sprintf("%04X", crc)
 }
-
-// QRISVerifyCRC tries MODBUS first, then CCITT-FALSE.
 func QRISVerifyCRC(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
 	crcPos := strings.LastIndex(raw, "6304")
@@ -286,8 +234,6 @@ func QRISVerifyCRC(raw string) (string, bool) {
 	}
 	return "", false
 }
-
-// QRISFormat renders a parsed QRIS payload as WhatsApp-friendly text.
 func QRISFormat(p *QRISParsed) string {
 	if p == nil {
 		return "Payload QRIS tidak tersedia."
@@ -345,15 +291,11 @@ func QRISFormat(p *QRISParsed) string {
 	}
 	return b.String()
 }
-
-// QRISRenderBytes returns the raw payload string suitable for writing into a
-// QR code (re-emits the parsed structure with a fresh CRC).
 func QRISRenderBytes(p *QRISParsed) string {
 	if p == nil || len(p.Tags) == 0 {
 		return ""
 	}
 	var b strings.Builder
-	// Emit tags in numeric order.
 	for _, tag := range qrisSortedTagKeys(p.Tags) {
 		value := p.Tags[tag]
 		fmt.Fprintf(&b, "%s%02d%s", tag, len(value), value)
@@ -362,7 +304,6 @@ func QRISRenderBytes(p *QRISParsed) string {
 	crc := qrisCRC16MODBUS(body)
 	return body + crc
 }
-
 func qrisSortedTagKeys(tags map[QRISTag]string) []QRISTag {
 	keys := make([]QRISTag, 0, len(tags))
 	for k := range tags {
@@ -371,7 +312,6 @@ func qrisSortedTagKeys(tags map[QRISTag]string) []QRISTag {
 		}
 		keys = append(keys, k)
 	}
-	// Sort tags numerically by parsing the 2-digit id.
 	for i := 0; i < len(keys); i++ {
 		for j := i + 1; j < len(keys); j++ {
 			ai, _ := strconv.Atoi(string(keys[i]))
@@ -383,14 +323,9 @@ func qrisSortedTagKeys(tags map[QRISTag]string) []QRISTag {
 	}
 	return keys
 }
-
-// hex2bytes converts a hex string to its byte representation; used when a QR
-// scanner returns the QRIS payload as a hex-encoded string instead of UTF-8.
 func hex2bytes(s string) ([]byte, error) {
 	return hex.DecodeString(s)
 }
-
-// ParseQRISFromHex parses a QRIS payload that has been hex-encoded.
 func ParseQRISFromHex(hexStr string) (*QRISParsed, error) {
 	b, err := hex2bytes(strings.TrimSpace(hexStr))
 	if err != nil {

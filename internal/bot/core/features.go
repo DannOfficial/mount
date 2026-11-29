@@ -6,9 +6,6 @@ import (
 	"strings"
 )
 
-// FeatureScope enumerates the access tiers and chat scopes a feature can be
-// gated by. The same feature key can resolve to different states depending on
-// the caller's role and whether the chat is private or a group.
 type FeatureScope string
 
 const (
@@ -18,24 +15,16 @@ const (
 	ScopeEnterprise FeatureScope = "enterprise"
 	ScopeVIP        FeatureScope = "vip"
 	ScopeAll        FeatureScope = "all"
-
-	ChatPrivate FeatureScope = "private"
-	ChatGroup   FeatureScope = "group"
+	ChatPrivate     FeatureScope = "private"
+	ChatGroup       FeatureScope = "group"
 )
 
-// AllScopes lists every role scope for iteration / display.
 var AllScopes = []FeatureScope{ScopeOwner, ScopeAdmin, ScopeEnterprise, ScopePremium, ScopeVIP, ScopeAll}
-
-// FeatureKey is the canonical list of switchable bot features.
 var FeatureKeys = []string{
 	"autoread", "antibot", "viewonce", "antidelete",
 	"self", "antispam", "antilink", "antitoxic", "welcome",
 }
 
-// FeatureEnabled reports whether a feature is enabled for the given role and
-// chat scope. Defaults are conservative: built-in safety features default to
-// enabled for owner/admin; user-facing catchers default to enabled for everyone.
-// Configuration overrides come from the feature_flags table.
 func (a *App) FeatureEnabled(feature string, role FeatureScope, chat FeatureScope) bool {
 	if a == nil {
 		return false
@@ -44,7 +33,6 @@ func (a *App) FeatureEnabled(feature string, role FeatureScope, chat FeatureScop
 	if feature == "" {
 		return false
 	}
-	// Owner bypass: owners always see enabled features regardless of scope.
 	if role == ScopeOwner {
 		if v, ok := a.featureRaw(feature, ScopeOwner, chat); ok {
 			return v
@@ -54,7 +42,6 @@ func (a *App) FeatureEnabled(feature string, role FeatureScope, chat FeatureScop
 		}
 		return featureDefault(feature)
 	}
-	// Walk the role ladder: explicit role flag, else fall back to "all".
 	if v, ok := a.featureRaw(feature, role, chat); ok {
 		return v
 	}
@@ -63,8 +50,6 @@ func (a *App) FeatureEnabled(feature string, role FeatureScope, chat FeatureScop
 	}
 	return featureDefault(feature)
 }
-
-// featureRaw reads one (feature, role, chat) cell. Returns (value, found).
 func (a *App) featureRaw(feature string, role, chat FeatureScope) (bool, bool) {
 	if a == nil || a.DB == nil {
 		return false, false
@@ -82,8 +67,6 @@ func (a *App) featureRaw(feature string, role, chat FeatureScope) (bool, bool) {
 	}
 	return boolFromString(v), true
 }
-
-// SetFeatureFlag upserts a (feature, role, chat) cell.
 func (a *App) SetFeatureFlag(feature string, role, chat FeatureScope, enabled bool) error {
 	if a == nil || a.DB == nil {
 		return fmt.Errorf("database tidak tersedia")
@@ -108,8 +91,6 @@ func (a *App) SetFeatureFlag(feature string, role, chat FeatureScope, enabled bo
 	}
 	return err
 }
-
-// FeatureFlagsDump returns every stored flag for the dashboard / config panel.
 func (a *App) FeatureFlagsDump() []map[string]string {
 	out := []map[string]string{}
 	if a == nil || a.DB == nil {
@@ -128,10 +109,6 @@ func (a *App) FeatureFlagsDump() []map[string]string {
 	}
 	return out
 }
-
-// featureDefault returns the conservative default for a feature when no DB
-// override exists. Safety features (antidelete, viewonce, antibot) default ON
-// for everyone; user-toggled features (autoread, self) default OFF.
 func featureDefault(feature string) bool {
 	switch feature {
 	case "antidelete", "viewonce", "antibot", "antispam", "welcome":
@@ -141,20 +118,12 @@ func featureDefault(feature string) bool {
 	}
 	return true
 }
-
-// AntibotEnabled reports whether the anti-bot filter is on for the caller.
-// When enabled, the bot drops messages that look like scripted bot traffic
-// (high-frequency same text from a single user, obvious bot tokens).
 func (a *App) AntibotEnabled(role FeatureScope, chat FeatureScope) bool {
 	return a.FeatureEnabled("antibot", role, chat)
 }
-
-// AntideleteEnabled reports whether the anti-delete catcher is on.
 func (a *App) AntideleteEnabled(role FeatureScope, chat FeatureScope) bool {
 	return a.FeatureEnabled("antidelete", role, chat)
 }
-
-// EnsureFeatureSchema creates the feature_flags table if missing.
 func EnsureFeatureSchema(db *sql.DB) error {
 	if db == nil {
 		return nil
@@ -169,7 +138,6 @@ func EnsureFeatureSchema(db *sql.DB) error {
 	)`)
 	return err
 }
-
 func boolFromString(s string) bool {
 	s = strings.ToLower(strings.TrimSpace(s))
 	return s == "1" || s == "true" || s == "on" || s == "yes"

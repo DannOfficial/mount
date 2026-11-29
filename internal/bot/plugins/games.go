@@ -142,7 +142,6 @@ func registerGames(a *core.App, r *commands.Registry) {
 		return c.Reply("*GAME CENTER*\n• .tebakangka start [maks]\n• .mathquiz\n• .mathquiz answer ANGKA\n• .suit batu|gunting|kertas\n• .dicegame\n\nGame berjalan per chat dan pemain. Hindari spam agar permainan tetap adil.")
 	})
 }
-
 func gameKey(c *commands.Context) string { return c.Chat.String() + ":" + c.Sender.String() }
 func answerMathQuiz(c *commands.Context, key string) error {
 	if len(c.Args) < 2 {

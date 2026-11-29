@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/polymorfa/hypermeow/types"
+	"mountstore/internal/bot/commands"
 	"net"
 	"net/http"
 	"os"
@@ -11,9 +13,6 @@ import (
 	"runtime"
 	"strings"
 	"time"
-
-	"github.com/polymorfa/hypermeow/types"
-	"mountstore/internal/bot/commands"
 )
 
 const adminDashboardHTML = `<!doctype html>
@@ -25,29 +24,17 @@ const adminDashboardHTML = `<!doctype html>
 @media(max-width:1100px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.tiergrid{grid-template-columns:repeat(2,minmax(0,1fr))}.side{width:232px}.main{padding:22px}}
 @media(max-width:700px){.top{padding:0 13px}.layout{display:block}.side{position:fixed;z-index:25;top:70px;bottom:0;left:0;width:280px;transform:translateX(-105%);transition:.22s;box-shadow:var(--shadow);min-height:0}.side.open{transform:translateX(0)}.mobileveil.show{display:block;position:fixed;inset:70px 0 0;background:#02061799;z-index:20}.main{padding:18px 13px}.cards{gap:9px}.card{padding:13px}.metric{font-size:22px}.heading{align-items:flex-start;flex-direction:column}.log{grid-template-columns:1fr;gap:3px}.toolbar{width:100%}.toolbar .search{flex:1}.tiergrid{grid-template-columns:1fr}.kvrow{grid-template-columns:120px 1fr auto}}
 </style></head><body><div class="app"><header class="top"><button class="hamb" id="hamb"></button><div class="brand"><div class="logo"></div><div><div><span>Mount</span>Bot</div><div class="sub">Control Center</div></div></div><div class="spacer"></div><span class="pill" id="connection">Checking</span><span class="pill off" id="prefixPill">prefix</span><button id="theme"></button><button id="refresh"></button></header><div class="layout"><aside class="side" id="side"><div class="navlabel">Overview</div><button class="nav active" data-page="dashboard"><i></i> Dashboard</button><button class="nav" data-page="commands"><i></i> Commands <span class="badge" id="cmdBadge">0</span></button><div class="navlabel">Bot</div><button class="nav" data-page="plugins"><i></i> Plugins</button><button class="nav" data-page="broadcast"><i></i> Broadcast</button><button class="nav" data-page="jadibot"><i></i> Jadibot <span class="badge" id="jbbadge">0</span></button><button class="nav" data-page="owners"><i></i> Owner Numbers</button><div class="navlabel">Access Tiers</div><button class="nav" data-page="access"><i></i> User Access</button><div class="navlabel">System</div><button class="nav" data-page="settings"><i></i> Advanced Settings</button><button class="nav" data-page="runtime"><i></i> Runtime & Server</button><button class="nav" data-page="database"><i></i> Database Browser</button><button class="nav" data-page="logs"><i>≋</i> Event & Debug Logs</button><button class="nav" data-page="editor"><i></i> Code Editor</button></aside><div class="mobileveil" id="veil"></div><main class="main">
-
 <section class="page" id="page-dashboard"><div class="heading"><div><div class="eyebrow">Live Overview</div><h1>Dashboard</h1><div class="muted">Status bot dan aktivitas terkini.</div></div><span class="muted" id="updated">—</span></div><div class="cards" id="cards"></div><div class="section card"><div class="sectionhead"><h2>Recent activity</h2><button class="small ghost" onclick="showPage('logs')">View all </button></div><div class="loglist" id="recentlogs"><div class="empty">Belum ada log.</div></div></div></section>
-
 <section class="page hidden" id="page-commands"><div class="heading"><div><div class="eyebrow">Bot Automation</div><h1>Command Manager</h1><div class="muted">Kelola command pada registry aktif.</div></div><button class="primary" id="addcmd">＋ Add command</button></div><div class="card"><div class="toolbar" style="margin-bottom:14px"><input class="field search" id="cmdsearch" placeholder="Cari command, alias, kategori..."><select class="field" id="category"><option value="">Semua kategori</option></select><span class="spacer"></span><span class="muted" id="cmdcount">0 commands</span></div><div class="tablewrap"><table><thead><tr><th>Command</th><th>Category</th><th>Description</th><th>Access</th><th>Actions</th></tr></thead><tbody id="cmdrows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-plugins"><div class="heading"><div><div class="eyebrow">Plugin Control</div><h1>Plugin Manager</h1><div class="muted">Aktifkan atau nonaktifkan kelompok plugin terkompilasi.</div></div></div><div class="card"><div id="pluginrows" class="chips"><span class="empty">Loading...</span></div></div></section>
-
 <section class="page hidden" id="page-broadcast"><div class="heading"><div><div class="eyebrow">Mass Messaging</div><h1>Broadcast</h1><div class="muted">Kirim pesan ke daftar target JID.</div></div><button class="primary" id="bcmodalbtn">Compose broadcast</button></div><div class="card"><div class="sectionhead"><h2>Targets</h2><div class="toolbar"><input class="field" id="bcnew" placeholder="628xxx@s.whatsapp.net / grup@g.us"><button class="small primary" id="bcadd">＋ Add</button></div></div><div id="bctargets" class="chips"></div></div><div class="section card"><div class="sectionhead"><h2>Delivery history</h2><button class="small ghost" id="bcrefresh">Refresh</button></div><div class="tablewrap"><table><thead><tr><th>Time</th><th>Audience</th><th>Delivered</th><th>Message</th></tr></thead><tbody id="bchistory"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-jadibot"><div class="heading"><div><div class="eyebrow">Rental Sub-Bot</div><h1>Jadibot</h1><div class="muted">Permintaan jadibot dan persetujuan owner.</div></div><button class="small ghost" id="jbrefresh">Refresh</button></div><div class="cards" id="jbcards"></div><div class="section card"><div class="sectionhead"><h2>Requests</h2></div><div class="tablewrap"><table><thead><tr><th>Phone</th><th>Owner JID</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody id="jbrows"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-owners"><div class="heading"><div><div class="eyebrow">Access Control</div><h1>Owner Numbers</h1><div class="muted">Nomor owner utama untuk perintah owner-only.</div></div></div><div class="card"><div class="sectionhead"><h2>Owner numbers</h2><span class="pill gold">Protected</span></div><div class="toolbar"><input class="field search" id="newowner" placeholder="628xxxxxxxxxx"><button class="primary" id="addowner">＋ Add owner</button></div><div id="ownerlist" class="chips" style="margin-top:17px"></div><p class="muted" style="font-size:12px;margin-top:16px">Perubahan disimpan ke database app dan berlaku tanpa restart. Sisakan minimal satu owner.</p></div></section>
-
 <section class="page hidden" id="page-access"><div class="heading"><div><div class="eyebrow">Access Tiers</div><h1>User Access</h1><div class="muted">Atur role VIP, Premium, Enterprise, Admin dan limit per JID.</div></div></div><div class="cards" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px" id="tiercards"></div><div class="card"><div class="sectionhead"><h2>Quick add</h2></div><div class="formgrid"><label>WhatsApp JID<input class="field" id="qajid" placeholder="628xxxx"></label></div><div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"><button class="small primary" onclick="qaRole('premium')">Premium</button><button class="small primary" onclick="qaRole('vip')">VIP</button><button class="small primary" onclick="qaRole('enterprise')">Enterprise</button><button class="small primary" onclick="qaRole('admin')">Admin</button><button class="small" onclick="qaLimit(1000)">+1000 limit</button><button class="small" onclick="qaLimit(5000)">+5000 limit</button></div></div><div class="card"><div class="sectionhead"><h2>Assign role</h2></div><div class="formgrid"><label>WhatsApp JID<input class="field" id="accessjid" placeholder="628xxxx@s.whatsapp.net"></label><label>Role<select class="field" id="accessrole"><option value="admin">Admin</option><option value="enterprise">Enterprise</option><option value="premium">Premium</option><option value="vip">VIP</option></select></label><label>Limit tersisa<input class="field" id="accesslimit" type="number" min="0" value="0"></label><label class="chip"><input type="checkbox" id="accessenabled" checked> Aktifkan role</label></div><div style="margin-top:14px"><button class="primary" id="saveaccess">Save access</button></div></div><div class="section card"><div class="sectionhead"><h2>Granted roles</h2><button class="small ghost" id="rolesrefresh">Refresh</button></div><div class="tablewrap"><table><thead><tr><th>JID</th><th>Role</th><th>Granted</th><th></th></tr></thead><tbody id="rolesrows"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-settings"><div class="heading"><div><div class="eyebrow">Bot Configuration</div><h1>Advanced Settings</h1><div class="muted">Pengaturan runtime lanjutan tersimpan ke database.</div></div></div><div class="card"><div class="sectionhead"><h2>Branding (nama bot & footer)</h2><span class="muted">Disimpan permanen di DB, tidak kembali ke default saat restart.</span></div><div class="formgrid"><label>Nama bot<input class="field" id="cfgbotname" placeholder="MountBot"></label><label>Footer / watermark<input class="field" id="cfgfooterwm" placeholder="Powered by MountBot"></label></div><div class="kvrow"><span class="k">Tampilkan footer (watermark)</span><label class="switch"><input type="checkbox" id="cfgfooterenabled"></label><span class="pill" id="cfgfooterstate">Loading</span></div><div style="margin-top:14px;display:flex;gap:9px"><button class="primary" id="savebranding">Simpan branding</button></div></div><div class="card"><div class="sectionhead"><h2>Runtime toggles</h2></div><div class="kvrow"><span class="k">Auto-read pesan masuk</span><label class="switch"><input type="checkbox" id="autoreadtoggle"></label><span class="pill" id="autoreadstate">Loading</span></div><div class="kvrow"><span class="k">Self mode (owner only)</span><label class="switch"><input type="checkbox" id="selfmodetoggle"></label><span class="pill" id="selfmodestate">Loading</span></div><div class="kvrow"><span class="k">View-once catcher</span><label class="switch"><input type="checkbox" id="viewoncetoggle"></label><span class="pill" id="viewoncestate">Loading</span></div></div><div class="section card"><div class="sectionhead"><h2>Prefix & decorations</h2></div><div class="formgrid"><label>Prefix pattern (regex atau literal)<input class="field" id="cfgprefix" placeholder="^[./!#$%?]"></label><label>Header open<input class="field" id="cfghopen" placeholder="╭━━「 "></label><label>Header close<input class="field" id="cfghclose" placeholder=" 」━━╮"></label><label>Footer / watermark<input class="field" id="cfgfooter" placeholder="Powered by MountBot"></label></div><div style="margin-top:14px;display:flex;gap:9px"><button class="primary" id="savecfg">Save configuration</button><button class="ghost" id="reloadcfg">Reload plugin registry</button></div></div></section>
-
 <section class="page hidden" id="page-runtime"><div class="heading"><div><div class="eyebrow">System Health</div><h1>Runtime & Server</h1></div></div><div class="card"><div class="tablewrap"><table><tbody id="runtimeRows"></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-database"><div class="heading"><div><div class="eyebrow">Read-Only Inspection</div><h1>Database Browser</h1><div class="muted">Pilih tabel untuk melihat semua record (paginasi), atau jalankan SQL read-only.</div></div><button class="small ghost" id="refreshdb">Refresh tables</button></div><div class="card"><div class="sectionhead"><h2>SQL console</h2><span class="muted">Hanya SELECT/WITH/EXPLAIN/PRAGMA</span></div><div class="toolbar" style="margin-bottom:10px"><textarea class="field" id="sqlinput" placeholder="SELECT * FROM products LIMIT 20" style="min-height:60px"></textarea></div><div style="display:flex;gap:9px"><button class="primary small" id="sqlrun">Run query</button><button class="ghost small" id="sqlclear">Clear</button></div><div class="tablewrap hidden" id="sqlresult" style="margin-top:12px"><table id="sqltable"><thead></thead><tbody></tbody></table></div></div><div class="section card"><div class="sectionhead"><h2>Tables</h2></div><div class="tablewrap"><table><thead><tr><th>Table</th><th>Rows</th></tr></thead><tbody id="dbrows"><tr><td colspan="2" class="empty">Loading...</td></tr></tbody></table></div></div><div class="section card hidden" id="dbdetailcard"><div class="sectionhead"><h2 id="dbtitle">Records</h2><span class="muted" id="dbcount"></span></div><div id="dbnav"></div><div class="tablewrap" style="margin-top:10px"><table id="dbdetail"><thead></thead><tbody><tr><td class="empty">Select a table.</td></tr></tbody></table></div></div></section>
-
 <section class="page hidden" id="page-logs"><div class="heading"><div><div class="eyebrow">Observability</div><h1>Event & Debug Logs</h1><div class="muted">Event WhatsApp, command, pengiriman, dan error.</div></div><button class="ghost" id="clearview">Refresh</button></div><div class="card"><div class="toolbar" style="margin-bottom:14px"><input class="field search" id="logsearch" placeholder="Filter log..."><select class="field" id="loglevel"><option value="">Semua level</option><option>ERROR</option><option>COMMAND</option><option>EVENT</option><option>EDIT</option><option>VIEWONCE</option><option>POLL</option><option>SEND</option><option>STATUS</option><option>NEWSLETTER</option><option>MESSAGE</option><option>GROUP</option><option>REACTION</option><option>CONNECTION</option><option>PLUGIN</option><option>BROADCAST</option><option>PROFILE</option><option>CONFIG</option></select></div><div class="loglist" id="alllogs"></div></div></section>
-
 </main></div></div>
 <div class="overlay hidden" id="modal"><form class="dialog" id="cmdform"><h2 id="modaltitle">Add command</h2><div class="formgrid"><label>Command name<input class="field" id="cname" required pattern="[a-zA-Z][a-zA-Z0-9_-]{1,31}" placeholder="contoh: halo"></label><label>Category<input class="field" id="ccat" required placeholder="General"></label><label>Description<input class="field" id="cdesc" required placeholder="Deskripsi command"></label><label>Response text<textarea class="field" id="cresponse" placeholder="Balasan bot untuk custom command"></textarea></label></div><div class="dialogfoot"><button type="button" id="cancelmodal">Cancel</button><button class="primary" type="submit">Save command</button></div></form></div>
 <div class="overlay hidden" id="bcmodal"><form class="dialog" id="bcform"><h2>Compose broadcast</h2><div class="formgrid"><label>Message body<textarea class="field" id="bcmsg" placeholder="Tulis pesan broadcast..."></textarea></label><div class="muted" id="bctargetsummary"></div></div><div class="dialogfoot"><button type="button" id="bccancel">Cancel</button><button class="primary" type="submit">Send broadcast</button></div></form></div>
@@ -243,7 +230,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 				jsonOut(w, 200, map[string]any{"key": key, "value": a.GetConfig(key)})
 				return
 			}
-			// Return the known config keys (whitelisted + any stored).
 			out := map[string]string{}
 			for _, k := range []string{"wink_email", "wink_password", "external_ad_title", "external_ad_body", "external_ad_thumbnail_url", "external_ad_url", "external_ad_media_type", "external_ad_render_larger", "broadcast_targets", "profile_picture_updated"} {
 				out[k] = a.GetConfig(k)
@@ -273,10 +259,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
 	}))
-	// /api/branding exposes bot name + footer + footer_enabled (watermark
-	// toggle) so the dashboard can edit them in a single form. Values are
-	// persisted in bot_config('bot_name'/'footer'/'footer_enabled') and
-	// survive restarts.
 	mux.HandleFunc("/api/branding", auth(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -312,9 +294,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
 	}))
-	// /api/qris — manage the active QRIS configuration from the dashboard.
-	// GET returns the active config (or null), POST stores a new one and
-	// deactivates the previous, DELETE removes the active one.
 	mux.HandleFunc("/api/qris", auth(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
 		case http.MethodGet:
@@ -374,7 +353,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		}
 	}))
-	// /api/qris/payments — list recent QRIS payments (read-only).
 	mux.HandleFunc("/api/qris/payments", auth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -401,7 +379,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 		}
 		jsonOut(w, 200, map[string]any{"payments": out, "count": len(out)})
 	}))
-	// /api/qris/payments/confirm — owner confirms a PENDING payment by txid.
 	mux.HandleFunc("/api/qris/payments/confirm", auth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -649,8 +626,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			}
 			if v := strings.TrimSpace(in.Prefix); v != "" && a.Registry != nil {
 				_ = a.SetConfig("prefix", v)
-				// Note: changing the compiled prefix pattern requires a restart
-				// because it is read at registry construction time.
 				a.logf("CONFIG", "prefix change requested to %q (apply restart)", v)
 			}
 			jsonOut(w, 200, map[string]any{"ok": true, "autoread": a.AutoReadEnabled(), "self_mode": a.SelfModeEnabled(), "viewonce_forward": a.ViewOnceForwardEnabled()})
@@ -823,9 +798,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			return
 		}
 		path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/database/"), "/")
-		// Two sub-routes are handled here:
-		//   /api/database/<table>           -> paginated table records
-		//   /api/database/query/<sql>       -> raw read-only SQL query
 		parts := strings.SplitN(path, "/", 2)
 		if len(parts) == 2 && parts[0] == "query" {
 			a.handleDBQuery(w, r, parts[1])
@@ -836,8 +808,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			http.NotFound(w, r)
 			return
 		}
-		// Only allow table names that actually exist to prevent injection via
-		// arbitrary SQL identifiers.
 		var exists int
 		if err := a.DB.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?`, name).Scan(&exists); err != nil || exists == 0 {
 			jsonOut(w, 404, map[string]string{"error": "tabel tidak ditemukan"})
@@ -888,9 +858,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			"has_next": page < pages, "has_prev": page > 1,
 		})
 	}))
-	// /api/database/query accepts a JSON body {sql: "..."} and runs a read-only
-	// SQL query against the bot database. Only SELECT/WITH/EXPLAIN/PRAGMA
-	// statements are accepted. Used by the dashboard SQL console.
 	mux.HandleFunc("/api/database/query", auth(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || a.DB == nil {
 			http.Error(w, "method not allowed", 405)
@@ -990,7 +957,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 			jsonOut(w, 400, map[string]string{"error": "belum ada target broadcast"})
 			return
 		}
-		// Send synchronously but paced; the dashboard waits for the result.
 		go a.dashboardBroadcast(message, targets)
 		jsonOut(w, 200, map[string]any{"ok": true, "queued": len(targets)})
 	}))
@@ -1044,15 +1010,12 @@ func (a *App) StartAdminServer(addr, token string) error {
 				jsonOut(w, 500, map[string]string{"error": err.Error()})
 				return
 			}
-			// Fetch the requester's chat JID to deliver the pairing code.
 			var ownerJID string
 			_ = a.DB.QueryRow(`SELECT owner_jid FROM jadibot_sessions WHERE phone=?`, phone).Scan(&ownerJID)
 			deliverJID, derr := types.ParseJID(ownerJID)
 			if derr != nil {
 				deliverJID = types.NewJID(phone, types.DefaultUserServer)
 			}
-			// Generate a REAL WhatsApp companion pairing code so the operator can
-			// link their device immediately — no second approval round needed.
 			pairCode, perr := a.GeneratePairingCode(context.Background(), phone)
 			if perr == nil && pairCode != "" {
 				_, _ = a.DB.Exec(`UPDATE jadibot_sessions SET pairing_code=?, updated_at=CURRENT_TIMESTAMP WHERE phone=?`, pairCode, phone)
@@ -1084,9 +1047,6 @@ func (a *App) StartAdminServer(addr, token string) error {
 	}()
 	return nil
 }
-
-// dashboardBroadcast ships a broadcast message from the admin dashboard to
-// every configured target JID and records the delivery in broadcast_log.
 func (a *App) dashboardBroadcast(message string, targets []string) {
 	delivered := 0
 	for _, t := range targets {
@@ -1106,7 +1066,6 @@ func (a *App) dashboardBroadcast(message string, targets []string) {
 	}
 	a.logf("BROADCAST", "dashboard broadcast delivered=%d/%d", delivered, len(targets))
 }
-
 func (a *App) registerCustomCommand(in commandInput) {
 	if a == nil || a.Registry == nil {
 		return
@@ -1156,7 +1115,6 @@ func (a *App) LoadCustomCommands() error {
 	}
 	return rows.Err()
 }
-
 func subtleConstantTimeCompare(a, b string) bool {
 	if len(a) != len(b) {
 		return false
@@ -1184,8 +1142,6 @@ func adminBytes(n uint64) string {
 	}
 	return fmt.Sprintf("%.2f %ciB", float64(n)/float64(div), units[exp])
 }
-
-// splitCSV parses a comma-separated config value into a clean string slice.
 func splitCSV(raw string) []string {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -1200,7 +1156,6 @@ func splitCSV(raw string) []string {
 	}
 	return out
 }
-
 func sliceContains(list []string, v string) bool {
 	for _, x := range list {
 		if x == v {
@@ -1209,7 +1164,6 @@ func sliceContains(list []string, v string) bool {
 	}
 	return false
 }
-
 func digitsOnly(s string) string {
 	var b strings.Builder
 	for _, r := range s {
@@ -1219,8 +1173,6 @@ func digitsOnly(s string) string {
 	}
 	return b.String()
 }
-
-// roleCSSClass maps a role name to the CSS pill class used by the dashboard.
 func roleCSSClass(role string) string {
 	switch strings.ToLower(strings.TrimSpace(role)) {
 	case "admin":
@@ -1235,9 +1187,6 @@ func roleCSSClass(role string) string {
 		return ""
 	}
 }
-
-// formatDBValue renders a SQLite cell value for JSON output, tolerating nil
-// and []byte payloads without crashing the encoder.
 func formatDBValue(v any) string {
 	switch x := v.(type) {
 	case nil:
@@ -1250,9 +1199,6 @@ func formatDBValue(v any) string {
 		return fmt.Sprintf("%v", x)
 	}
 }
-
-// parseJIDLoose tolerates plain phone numbers and group IDs by appending a
-// sensible default server suffix when one is missing.
 func parseJIDLoose(s string) (types.JID, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -1266,8 +1212,6 @@ func parseJIDLoose(s string) (types.JID, error) {
 	}
 	return types.ParseJID(s + "@g.us")
 }
-
-// intQueryInt reads an integer query parameter with a fallback.
 func intQueryInt(r *http.Request, key string, fallback int) int {
 	v := strings.TrimSpace(r.URL.Query().Get(key))
 	if v == "" {
@@ -1279,19 +1223,12 @@ func intQueryInt(r *http.Request, key string, fallback int) int {
 	}
 	return n
 }
-
-// handleDBQuery runs a read-only SQL query against the bot database. Only
-// SELECT / WITH / EXPLAIN / PRAGMA statements are accepted. Up to 500 rows
-// are returned so the dashboard SQL console stays responsive.
 func (a *App) handleDBQuery(w http.ResponseWriter, r *http.Request, sqlText string) {
 	sqlText = strings.TrimSpace(sqlText)
 	if sqlText == "" {
 		adminJSONOut(w, 400, map[string]string{"error": "sql kosong"})
 		return
 	}
-	// Allow only read-only statements. Anything that looks like a mutation
-	// is rejected. This is a defense-in-depth layer; the bot dashboard is
-	// already owner-only behind Basic auth, but we still reject writes.
 	normalized := strings.ToUpper(sqlText)
 	forbidden := []string{
 		"INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER ", "CREATE ", "REPLACE ",
@@ -1331,18 +1268,11 @@ func (a *App) handleDBQuery(w http.ResponseWriter, r *http.Request, sqlText stri
 	}
 	adminJSONOut(w, 200, map[string]any{"columns": cols, "records": records, "count": len(records)})
 }
-
-// adminJSONOut writes a JSON response. Package-level so handlers that are
-// methods on App (such as handleDBQuery) can reach it without the local
-// jsonOut closure that lives inside StartAdminServer.
 func adminJSONOut(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
 }
-
-// parseIntStrict is a small helper to avoid pulling strconv into this file's
-// import list (it is already imported via adminBytes).
 func parseIntStrict(s string) (int, error) {
 	n := 0
 	neg := false

@@ -18,7 +18,6 @@ const mlGame = "Mobile Legends: Bang Bang"
 
 var mlIDPattern = regexp.MustCompile(`^\d{3,20}$`)
 var mlZonePattern = regexp.MustCompile(`^\d{1,6}$`)
-
 var mlEndpoints = struct {
 	isanFind     string
 	isanNickname string
@@ -38,21 +37,18 @@ type MLAccount struct {
 	Found       bool   `json:"found"`
 	Verified    bool   `json:"verified"`
 }
-
 type MLResult struct {
 	Status  string     `json:"status"`
 	Game    string     `json:"game"`
 	Account *MLAccount `json:"account,omitempty"`
 	Errors  []string   `json:"errors,omitempty"`
 }
-
 type mlIdentity struct {
-	Provider     string
-	Nickname     string
-	Country      string
-	CountryCode  string
+	Provider    string
+	Nickname    string
+	Country     string
+	CountryCode string
 }
-
 type mlProviderFailure struct {
 	Provider string
 	Kind     string
@@ -63,7 +59,6 @@ type mlProviderFailure struct {
 func mlUserAgent() string {
 	return "mlbb-stalker/1.0.0 (+public account lookup)"
 }
-
 func mlCleanNickname(value string) string {
 	var b strings.Builder
 	space := false
@@ -85,7 +80,6 @@ func mlCleanNickname(value string) string {
 	}
 	return string(runes)
 }
-
 func mlNormalizeCountryCode(value string) string {
 	text := strings.ToUpper(strings.TrimSpace(value))
 	if text == "" {
@@ -122,7 +116,6 @@ func mlCountryNameFromCode(code string) string {
 	}
 	return code
 }
-
 func mlExtractCountry(candidate interface{}) (string, string) {
 	var code, name string
 	switch v := candidate.(type) {
@@ -175,7 +168,6 @@ func (m *mlHTTPClient) getJSON(ctx context.Context, endpoint string) (map[string
 	}
 	return nil, body, resp.StatusCode, nil
 }
-
 func (m *mlHTTPClient) postJSON(ctx context.Context, endpoint string, payload map[string]interface{}) (map[string]interface{}, []byte, int, error) {
 	body, _ := json.Marshal(payload)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(string(body)))
@@ -200,7 +192,6 @@ func (m *mlHTTPClient) postJSON(ctx context.Context, endpoint string, payload ma
 	}
 	return nil, raw, resp.StatusCode, nil
 }
-
 func mlFirstString(m map[string]interface{}, keys ...string) string {
 	for _, key := range keys {
 		if v, ok := m[key]; ok {
@@ -211,7 +202,6 @@ func mlFirstString(m map[string]interface{}, keys ...string) string {
 	}
 	return ""
 }
-
 func mlAPIErrorMessage(payload map[string]interface{}, raw []byte) string {
 	for _, key := range []string{"message", "error", "error_description", "msg", "title", "detail", "statusMessage"} {
 		if v, ok := payload[key]; ok {
@@ -226,7 +216,6 @@ func mlAPIErrorMessage(payload map[string]interface{}, raw []byte) string {
 	}
 	return text
 }
-
 func mlDecodeFormComponent(value string) string {
 	decoded := strings.ReplaceAll(value, "+", "%20")
 	if out, err := url.QueryUnescape(decoded); err == nil {
@@ -234,7 +223,6 @@ func mlDecodeFormComponent(value string) string {
 	}
 	return value
 }
-
 func mlLookupIsanFind(ctx context.Context, client *mlHTTPClient, id, zone string) (mlIdentity, error) {
 	endpoint := fmt.Sprintf("%s?id=%s&zone=%s", mlEndpoints.isanFind, url.QueryEscape(id), url.QueryEscape(zone))
 	payload, raw, status, err := client.getJSON(ctx, endpoint)
@@ -260,7 +248,6 @@ func mlLookupIsanFind(ctx context.Context, client *mlHTTPClient, id, zone string
 	country, code := mlExtractCountry(payload)
 	return mlIdentity{Provider: "mlbb-api.isan.eu.org", Nickname: nickname, Country: country, CountryCode: code}, nil
 }
-
 func mlLookupIsanNickname(ctx context.Context, client *mlHTTPClient, id, zone string) (mlIdentity, error) {
 	endpoint := fmt.Sprintf("%s?id=%s&zone=%s", mlEndpoints.isanNickname, url.QueryEscape(id), url.QueryEscape(zone))
 	payload, raw, status, err := client.getJSON(ctx, endpoint)
@@ -280,7 +267,6 @@ func mlLookupIsanNickname(ctx context.Context, client *mlHTTPClient, id, zone st
 	country, code := mlExtractCountry(payload)
 	return mlIdentity{Provider: "api.isan.eu.org", Nickname: nickname, Country: country, CountryCode: code}, nil
 }
-
 func mlLookupGoPay(ctx context.Context, client *mlHTTPClient, id, zone string) (mlIdentity, error) {
 	payloadMap := map[string]interface{}{
 		"code": "MOBILE_LEGENDS",
@@ -319,14 +305,12 @@ func mlLookupGoPay(ctx context.Context, client *mlHTTPClient, id, zone string) (
 	}
 	return mlIdentity{Provider: "gopay.co.id", Nickname: username, Country: country, CountryCode: code}, nil
 }
-
 func mlLookupNotFound(message string) bool {
 	combined := strings.ToLower(message)
 	return strings.Contains(combined, "not found") || strings.Contains(combined, "not recognized") ||
 		strings.Contains(combined, "tidak ditemukan") || strings.Contains(combined, "tidak terdaftar") ||
 		strings.Contains(combined, "akun tidak")
 }
-
 func mlLookupAll(ctx context.Context, id, zone string) ([]mlIdentity, []mlProviderFailure) {
 	client := &mlHTTPClient{client: &http.Client{Timeout: 15 * time.Second}}
 	providers := []struct {
@@ -363,7 +347,6 @@ func mlLookupAll(ctx context.Context, id, zone string) ([]mlIdentity, []mlProvid
 	wg.Wait()
 	return successes, failures
 }
-
 func ScrapeStalkML(ctx context.Context, id, zone string) MLResult {
 	result := MLResult{Status: "failed", Game: mlGame}
 	if !mlIDPattern.MatchString(id) {
@@ -412,7 +395,6 @@ func ScrapeStalkML(ctx context.Context, id, zone string) MLResult {
 	}
 	return result
 }
-
 func MLCheckAccount(ctx context.Context, id, zone string) (MLAccount, error) {
 	var account MLAccount
 	result := ScrapeStalkML(ctx, id, zone)

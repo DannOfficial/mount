@@ -1,13 +1,11 @@
 package repository
 
 import (
-	"strings"
-	"time"
-
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-
 	"mountstore/internal/domain"
+	"strings"
+	"time"
 )
 
 func (r *Repository) ListEmailTemplates() ([]domain.EmailTemplate, error) {
@@ -15,17 +13,14 @@ func (r *Repository) ListEmailTemplates() ([]domain.EmailTemplate, error) {
 	err := r.DB.Order("code ASC").Find(&templates).Error
 	return templates, err
 }
-
 func (r *Repository) FindEmailTemplate(code string) (*domain.EmailTemplate, error) {
 	var template domain.EmailTemplate
 	err := r.DB.Where("code = ?", code).First(&template).Error
 	return &template, err
 }
-
 func (r *Repository) SaveEmailTemplate(template *domain.EmailTemplate) error {
 	return r.DB.Save(template).Error
 }
-
 func (r *Repository) EnqueueEmailDelivery(log *domain.EmailDeliveryLog, job *domain.BackgroundJob) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		if job.DedupeKey != "" {
@@ -47,7 +42,6 @@ func (r *Repository) EnqueueEmailDelivery(log *domain.EmailDeliveryLog, job *dom
 		return tx.Create(log).Error
 	})
 }
-
 func (r *Repository) UpdateEmailDeliveryResult(jobID string, attempts int, status, lastError string, acceptedAt *time.Time) error {
 	return r.DB.Model(&domain.EmailDeliveryLog{}).Where("job_id = ?", jobID).Updates(map[string]interface{}{
 		"status": status, "attempts": attempts, "last_error": lastError,
@@ -81,7 +75,6 @@ func (r *Repository) ListEmailDeliveryLogs(filter EmailDeliveryFilter, limit, of
 	err := query.Order("created_at DESC").Limit(limit).Offset(offset).Find(&logs).Error
 	return logs, total, err
 }
-
 func (r *Repository) RetryEmailDelivery(id string) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		var delivery domain.EmailDeliveryLog

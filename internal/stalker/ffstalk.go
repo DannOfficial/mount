@@ -25,7 +25,6 @@ type FFCredential struct {
 	Password string `json:"password"`
 	Pool     string `json:"pool"`
 }
-
 type FFSession struct {
 	Token      string       `json:"token"`
 	ServerURL  string       `json:"server_url"`
@@ -37,25 +36,23 @@ type FFSession struct {
 	UID        string       `json:"uid"`
 	Credential FFCredential `json:"-"`
 }
-
 type FFBasic struct {
-	AccountID   uint64  `json:"accountid"`
-	AccountType uint64  `json:"accounttype,omitempty"`
-	Nickname    string  `json:"nickname"`
-	ExternalID  string  `json:"external_id,omitempty"`
-	Region      string  `json:"region,omitempty"`
-	Level       uint64  `json:"level,omitempty"`
-	EXP         uint64  `json:"exp,omitempty"`
-	Rank        uint64  `json:"rank,omitempty"`
-	RankPoints  uint64  `json:"rankingpoints,omitempty"`
-	LastLoginAt int64   `json:"lastloginat,omitempty"`
-	CSRank      uint64  `json:"csrank,omitempty"`
-	MaxRank     uint64  `json:"maxrank,omitempty"`
-	CreateAt    int64   `json:"createat,omitempty"`
-	ReleaseVer  string  `json:"release_version,omitempty"`
-	Source      string  `json:"source,omitempty"`
+	AccountID   uint64 `json:"accountid"`
+	AccountType uint64 `json:"accounttype,omitempty"`
+	Nickname    string `json:"nickname"`
+	ExternalID  string `json:"external_id,omitempty"`
+	Region      string `json:"region,omitempty"`
+	Level       uint64 `json:"level,omitempty"`
+	EXP         uint64 `json:"exp,omitempty"`
+	Rank        uint64 `json:"rank,omitempty"`
+	RankPoints  uint64 `json:"rankingpoints,omitempty"`
+	LastLoginAt int64  `json:"lastloginat,omitempty"`
+	CSRank      uint64 `json:"csrank,omitempty"`
+	MaxRank     uint64 `json:"maxrank,omitempty"`
+	CreateAt    int64  `json:"createat,omitempty"`
+	ReleaseVer  string `json:"release_version,omitempty"`
+	Source      string `json:"source,omitempty"`
 }
-
 type FFResult struct {
 	Status  string `json:"status"`
 	Message string `json:"message"`
@@ -73,25 +70,21 @@ var ffTokenURLs = []string{
 	"https://100067.connect.garena.com/oauth/guest/token/grant",
 	"https://ffmconnect.live.gop.garenanow.com/oauth/guest/token/grant",
 }
-
 var ffLoginURLs = []string{
 	"https://loginbp.ppmainecoonghj.com/MajorLogin",
 	"https://loginbp.ggblueshark.com/MajorLogin",
 }
-
 var ffXGaSvCandidates = []string{"1790603268", "1789556611"}
 
 const ffReleaseVersion = "OB55"
 const ffClientID = "100067"
 const ffClientSecret = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
-
 const ffAuthUserAgent = "GarenaMSDK/4.0.44(SM-G998B ;Android 9;en;US;app 1.132.1 2019121229;)"
 const ffUnityLoginUserAgent = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
 const ffAPIUserAgent = "Dalvik/2.1.0 (Linux; U; Android 13; A063 Build/TKQ1.221220.001)"
 
 var ffAESKey = []byte("Yg&tc%DEuh6%Zc^8")
 var ffAESIV = []byte("6oyZDr22E3ychjM%")
-
 var ffCredentials = []FFCredential{
 	{UID: "4718507964", Password: "707957DD8BE099FF429D79B49BBA52C5926096BBBEB243C2C9B0849909206AB9", Pool: "IND"},
 	{UID: "4718549327", Password: "B789D11291938DAAAC0446F4BDD9DD1D77ABE422686413AA70E130192D8E96A8", Pool: "IND"},
@@ -102,9 +95,7 @@ var ffCredentials = []FFCredential{
 	{UID: "4718548116", Password: "D25435CB701067838FBC9836D3DFB7423FC19B06F7868B88CDB1EB270B9BD164", Pool: "IND"},
 	{UID: "4718549095", Password: "67F7BF181585716984F41928A62045D1D4A7716F5D81F3515A75DC78B46559A8", Pool: "IND"},
 }
-
 var ffJWTRe = regexp.MustCompile(`^eyJ[\w-]+\.[\w-]+\.[\w-]+$`)
-
 var ffErrNotFound = errors.New("ff account not found")
 
 type ffProtoField struct {
@@ -132,7 +123,6 @@ func readVarint(buf []byte, offset int) (uint64, int, error) {
 	}
 	return 0, 0, errors.New("varint is too long")
 }
-
 func writeVarint(value uint64) []byte {
 	var out []byte
 	n := value
@@ -143,21 +133,17 @@ func writeVarint(value uint64) []byte {
 	out = append(out, byte(n))
 	return out
 }
-
 func encodeTag(fieldNumber, wireType int) []byte {
 	return writeVarint(uint64(fieldNumber)*8 + uint64(wireType))
 }
-
 func encodeUintField(fieldNumber int, value uint64) []byte {
 	return append(encodeTag(fieldNumber, 0), writeVarint(value)...)
 }
-
 func encodeStringField(fieldNumber int, value string) []byte {
 	body := []byte(value)
 	out := append(encodeTag(fieldNumber, 2), writeVarint(uint64(len(body)))...)
 	return append(out, body...)
 }
-
 func parseProtoFields(buf []byte) ([]ffProtoField, error) {
 	var fields []ffProtoField
 	offset := 0
@@ -206,7 +192,6 @@ func parseProtoFields(buf []byte) ([]ffProtoField, error) {
 	}
 	return fields, nil
 }
-
 func firstFFField(fields []ffProtoField, fieldNumber int) *ffProtoField {
 	for i := range fields {
 		if fields[i].field == fieldNumber {
@@ -215,7 +200,6 @@ func firstFFField(fields []ffProtoField, fieldNumber int) *ffProtoField {
 	}
 	return nil
 }
-
 func fieldBuffer(fields []ffProtoField, fieldNumber int) []byte {
 	entry := firstFFField(fields, fieldNumber)
 	if entry == nil || entry.wire != 2 {
@@ -223,7 +207,6 @@ func fieldBuffer(fields []ffProtoField, fieldNumber int) []byte {
 	}
 	return entry.value
 }
-
 func fieldNumberValue(fields []ffProtoField, fieldNumber int) uint64 {
 	entry := firstFFField(fields, fieldNumber)
 	if entry == nil || entry.wire != 0 {
@@ -231,7 +214,6 @@ func fieldNumberValue(fields []ffProtoField, fieldNumber int) uint64 {
 	}
 	return entry.num
 }
-
 func fieldStringValue(fields []ffProtoField, fieldNumber int) string {
 	buf := fieldBuffer(fields, fieldNumber)
 	if buf == nil {
@@ -239,7 +221,6 @@ func fieldStringValue(fields []ffProtoField, fieldNumber int) string {
 	}
 	return string(buf)
 }
-
 func ffEncryptAES(plaintext []byte) ([]byte, error) {
 	block, err := aes.NewCipher(ffAESKey)
 	if err != nil {
@@ -252,7 +233,6 @@ func ffEncryptAES(plaintext []byte) ([]byte, error) {
 	cbc.CryptBlocks(out, padded)
 	return out, nil
 }
-
 func replaceTemplateFields(tpl []byte, replacements map[int]string) ([]byte, error) {
 	var parts [][]byte
 	offset := 0
@@ -305,7 +285,6 @@ func replaceTemplateFields(tpl []byte, replacements map[int]string) ([]byte, err
 	}
 	return out, nil
 }
-
 func decodeJWTExpiry(token string) int64 {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
@@ -326,7 +305,6 @@ func decodeJWTExpiry(token string) int64 {
 	}
 	return 0
 }
-
 func isFFValidJWT(token string) bool {
 	return len(token) > 40 && ffJWTRe.MatchString(token)
 }
@@ -350,7 +328,6 @@ func newFFStalker(timeout time.Duration) *ffStalker {
 		template: raw,
 	}
 }
-
 func (f *ffStalker) requestGuestToken(ctx context.Context, credential FFCredential) (string, string, error) {
 	form := url.Values{}
 	form.Set("uid", credential.UID)
@@ -389,7 +366,6 @@ func (f *ffStalker) requestGuestToken(ctx context.Context, credential FFCredenti
 	}
 	return "", "", fmt.Errorf("garena token grant failed: %s", strings.Join(errs, " | "))
 }
-
 func (f *ffStalker) parseMajorLoginResponse(body []byte) *FFSession {
 	limit := len(body)
 	if limit > 256 {
@@ -428,7 +404,6 @@ func (f *ffStalker) parseMajorLoginResponse(body []byte) *FFSession {
 	}
 	return nil
 }
-
 func firstNonEmpty(values ...string) string {
 	for _, v := range values {
 		if v != "" {
@@ -437,7 +412,6 @@ func firstNonEmpty(values ...string) string {
 	}
 	return ""
 }
-
 func (f *ffStalker) loginWithCredential(ctx context.Context, credential FFCredential) (*FFSession, error) {
 	accessToken, openID, err := f.requestGuestToken(ctx, credential)
 	if err != nil {
@@ -486,14 +460,12 @@ func (f *ffStalker) loginWithCredential(ctx context.Context, credential FFCreden
 	}
 	return nil, fmt.Errorf("MajorLogin failed: %s", strings.Join(errs, " | "))
 }
-
 func (f *ffStalker) sessionExpired(session *FFSession) bool {
 	if session == nil || session.Token == "" || session.ServerURL == "" {
 		return true
 	}
 	return session.ExpiresAt <= time.Now().Unix()+120
 }
-
 func (f *ffStalker) ensureSession(ctx context.Context, force bool) (*FFSession, error) {
 	f.loginMu.Lock()
 	defer f.loginMu.Unlock()
@@ -522,13 +494,11 @@ func (f *ffStalker) ensureSession(ctx context.Context, force bool) (*FFSession, 
 	}
 	return nil, fmt.Errorf("unable to establish a guest session: %s", strings.Join(errs, " | "))
 }
-
 func (f *ffStalker) invalidateSession() {
 	f.mu.Lock()
 	f.session = nil
 	f.mu.Unlock()
 }
-
 func (f *ffStalker) apiPost(ctx context.Context, pathname string, payload []byte) ([]byte, error) {
 	encrypted, err := ffEncryptAES(payload)
 	if err != nil {
@@ -587,7 +557,6 @@ func (f *ffStalker) apiPost(ctx context.Context, pathname string, payload []byte
 	}
 	return nil, lastError
 }
-
 func ffPrintable(buf []byte) string {
 	if len(buf) == 0 {
 		return ""
@@ -621,11 +590,9 @@ func ffLooksLikeErrorText(buf []byte) bool {
 	}
 	return ffErrorTextRe.MatchString(text)
 }
-
 func ffIsAuthErrorText(text string) bool {
 	return ffAuthErrorRe.MatchString(text)
 }
-
 func encodeProfileRequest(uid uint64) []byte {
 	var out []byte
 	out = append(out, encodeUintField(1, uid)...)
@@ -633,11 +600,9 @@ func encodeProfileRequest(uid uint64) []byte {
 	out = append(out, encodeUintField(3, 1)...)
 	return out
 }
-
 func encodeSearchRequest(keyword string) []byte {
 	return encodeStringField(1, keyword)
 }
-
 func mapFFBasic(fields []ffProtoField) FFBasic {
 	return FFBasic{
 		AccountID:   fieldNumberValue(fields, 1),
@@ -656,7 +621,6 @@ func mapFFBasic(fields []ffProtoField) FFBasic {
 		ReleaseVer:  fieldStringValue(fields, 50),
 	}
 }
-
 func (f *ffStalker) getOfficialProfile(ctx context.Context, uid uint64) (*FFBasic, error) {
 	body, err := f.apiPost(ctx, "/GetPlayerPersonalShow", encodeProfileRequest(uid))
 	if err != nil {
@@ -684,7 +648,6 @@ func (f *ffStalker) getOfficialProfile(ctx context.Context, uid uint64) (*FFBasi
 	basic.Source = "official"
 	return &basic, nil
 }
-
 func (f *ffStalker) getAhmythProfile(ctx context.Context, uid uint64) (*FFBasic, error) {
 	endpoint := fmt.Sprintf("https://info.ahmyth.pro/player?uid=%d", uid)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -710,15 +673,15 @@ func (f *ffStalker) getAhmythProfile(ctx context.Context, uid uint64) (*FFBasic,
 	var data struct {
 		Error     string `json:"error"`
 		BasicInfo *struct {
-			AccountID       json.Number `json:"accountId"`
-			Nickname        string      `json:"nickname"`
-			Region          string      `json:"region"`
-			Level           json.Number `json:"level"`
-			Rank            json.Number `json:"rank"`
-			RankingPoints   json.Number `json:"rankingPoints"`
-			LastLoginAt     json.Number `json:"lastLoginAt"`
-			CSRank          json.Number `json:"csRank"`
-			ReleaseVersion  string      `json:"releaseVersion"`
+			AccountID      json.Number `json:"accountId"`
+			Nickname       string      `json:"nickname"`
+			Region         string      `json:"region"`
+			Level          json.Number `json:"level"`
+			Rank           json.Number `json:"rank"`
+			RankingPoints  json.Number `json:"rankingPoints"`
+			LastLoginAt    json.Number `json:"lastLoginAt"`
+			CSRank         json.Number `json:"csRank"`
+			ReleaseVersion string      `json:"releaseVersion"`
 		} `json:"basicInfo"`
 	}
 	if err := json.Unmarshal(body, &data); err != nil {
@@ -749,7 +712,6 @@ func (f *ffStalker) getAhmythProfile(ctx context.Context, uid uint64) (*FFBasic,
 		Source:      "ahmyth.pro",
 	}, nil
 }
-
 func (f *ffStalker) searchByNickname(ctx context.Context, keyword string) ([]FFBasic, error) {
 	keyword = strings.TrimSpace(keyword)
 	if len(keyword) < 3 {
@@ -782,7 +744,6 @@ func (f *ffStalker) searchByNickname(ctx context.Context, keyword string) ([]FFB
 	}
 	return infos, nil
 }
-
 func ScrapeFFStalk(ctx context.Context, input string) FFResult {
 	started := time.Now()
 	var result FFResult
@@ -823,7 +784,6 @@ func ScrapeFFStalk(ctx context.Context, input string) FFResult {
 	result.Meta.Sources = "official"
 	return result
 }
-
 func FFCheckAccount(ctx context.Context, input string) (FFBasic, error) {
 	trimmed := strings.TrimSpace(input)
 	var basic FFBasic
@@ -852,7 +812,6 @@ func FFCheckAccount(ctx context.Context, input string) (FFBasic, error) {
 	}
 	return infos[0], nil
 }
-
 func FFRankName(rankID uint64) string {
 	names := map[uint64]string{
 		301: "Bronze I", 302: "Bronze II", 303: "Bronze III", 304: "Silver I", 305: "Silver II",

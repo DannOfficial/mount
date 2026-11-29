@@ -15,15 +15,17 @@
   {{end}}
 
   {{if .CategoryTiles}}
-  <section class="wt-section">
+  <section class="wt-section" aria-label="Kategori produk">
     <h2 class="wt-section-title">Kategori</h2>
-    <div class="wt-categories">
-      {{range .CategoryTiles}}
-      <a class="wt-category-chip" href="{{.Link}}">
-        <span class="wt-cat-icon">{{catIcon .Icon}}</span>
-        <span class="wt-cat-name">{{.Name}}</span>
-      </a>
-      {{end}}
+    <div class="wt-cat-pills">
+      <button type="button" class="wt-cat-arrow wt-cat-arrow-prev" aria-label="Geser kategori ke kiri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="wt-cat-pills-track">
+        <a class="wt-cat-pill" href="/products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Semua</a>
+        {{range .CategoryTiles}}
+        <a class="wt-cat-pill" href="{{.Link}}">{{catIcon .Icon}}{{.Name}}</a>
+        {{end}}
+      </div>
+      <button type="button" class="wt-cat-arrow wt-cat-arrow-next" aria-label="Geser kategori ke kanan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
   </section>
   {{end}}
@@ -78,7 +80,16 @@
     <div style="text-align:center;margin-top:14px"><a class="wt-btn wt-btn-outline" href="/products" style="display:inline-block;padding:10px 22px">Buka Katalog Lengkap →</a></div>
   </section>
 
+  {{if .TurnstileRequired}}
+  <section class="turnstile-card" aria-label="Verifikasi keamanan">
+    <h2>Verifikasi Keamanan</h2>
+    <p>Halaman ini dilindungi Cloudflare Turnstile agar transaksi kamu aman dari bot dan penyalahgunaan.</p>
+    <div class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="home" data-theme="dark"></div>
+  </section>
+  {{end}}
+
 </div>
 <script src="/static/js/hero.js" defer></script>
+<script src="/static/js/categories.js" defer></script>
 {{end}}
 {{template "base" .}}

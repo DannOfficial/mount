@@ -1,11 +1,3 @@
-// Package qrisv2 builds dynamic QRIS payloads from an admin-configured base
-// string (the raw EMV TLV content of the merchant's static QRIS sticker).
-//
-// The dynamic payload:
-//   - keeps every merchant tag of the base string,
-//   - injects tag 54 (Transaction Amount) with the invoice total,
-//   - re-computes the CRC16 of tag 63 with the same algorithm the base
-//     string already uses (CCITT-FALSE or MODBUS — detected, not assumed).
 package qrisv2
 
 import (
@@ -19,8 +11,6 @@ type tlv struct {
 	value string
 }
 
-// DetectCRC figures out which CRC16 variant the base payload validates with
-// by checking its existing tag 63 checksum.
 func DetectCRC(base string) (func(string) string, bool) {
 	body, expected := splitCRC(base)
 	if body == "" {
@@ -34,7 +24,6 @@ func DetectCRC(base string) (func(string) string, bool) {
 	}
 	return crc16CCITT, false
 }
-
 func splitCRC(raw string) (string, string) {
 	index := strings.LastIndex(raw, "6304")
 	if index < 0 {
@@ -42,7 +31,6 @@ func splitCRC(raw string) (string, string) {
 	}
 	return raw[:index+4], strings.ToUpper(raw[index+4:])
 }
-
 func parseTLV(raw string) []tlv {
 	var tags []tlv
 	for len(raw) >= 4 {
@@ -56,7 +44,6 @@ func parseTLV(raw string) []tlv {
 	}
 	return tags
 }
-
 func renderTLV(tags []tlv) string {
 	var builder strings.Builder
 	for _, item := range tags {
@@ -66,9 +53,6 @@ func renderTLV(tags []tlv) string {
 	}
 	return builder.String()
 }
-
-// BuildDynamic injects the amount into the base QRIS payload and re-signs it.
-// amount must be a whole rupiah value >= 1.
 func BuildDynamic(base string, amount int64) (string, error) {
 	base = strings.TrimSpace(base)
 	if len(base) < 20 {
@@ -94,7 +78,6 @@ func BuildDynamic(base string, amount int64) (string, error) {
 		case "63", "54":
 			continue
 		case "01":
-			// keep point of initiation as-is; static stickers stay "11"
 			filtered = append(filtered, item)
 		default:
 			filtered = append(filtered, item)
@@ -106,9 +89,6 @@ func BuildDynamic(base string, amount int64) (string, error) {
 	rebuilt += "6304"
 	return rebuilt + crcFunc(rebuilt), nil
 }
-
-// MerchantName reads the human-readable merchant name and city from the base
-// string (tags 59/60) so the invoice can label the destination account.
 func MerchantName(base string) (name, city string) {
 	for _, item := range parseTLV(strings.TrimSpace(base)) {
 		switch item.tag {
@@ -120,7 +100,6 @@ func MerchantName(base string) (name, city string) {
 	}
 	return name, city
 }
-
 func crc16CCITT(s string) string {
 	crc := uint16(0xFFFF)
 	for i := 0; i < len(s); i++ {
@@ -135,7 +114,6 @@ func crc16CCITT(s string) string {
 	}
 	return fmt.Sprintf("%04X", crc)
 }
-
 func crc16Modbus(s string) string {
 	crc := uint16(0xFFFF)
 	for i := 0; i < len(s); i++ {

@@ -13,7 +13,6 @@ func RandomToken(bytes int) (string, error) {
 	}
 	return hex.EncodeToString(buf), nil
 }
-
 func HashToken(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])

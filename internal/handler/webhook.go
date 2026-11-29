@@ -2,13 +2,11 @@ package handler
 
 import (
 	"errors"
-	"io"
-	"net/http"
-
 	"github.com/gin-gonic/gin"
-
+	"io"
 	"mountstore/internal/repository"
 	"mountstore/internal/service"
+	"net/http"
 )
 
 func (h *Handler) kaseraWebhook(c *gin.Context) {
@@ -23,7 +21,6 @@ func (h *Handler) kaseraWebhook(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"received": true})
 }
-
 func (h *Handler) digiflazzWebhook(c *gin.Context) {
 	raw, ok := readWebhookBody(c)
 	if !ok {
@@ -36,12 +33,10 @@ func (h *Handler) digiflazzWebhook(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"received": true})
 }
-
 func readWebhookBody(c *gin.Context) ([]byte, bool) {
 	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, 1024*1024+1))
 	return raw, err == nil && len(raw) <= 1024*1024
 }
-
 func webhookErrorStatus(err error) int {
 	switch {
 	case errors.Is(err, service.ErrWebhookSignature):

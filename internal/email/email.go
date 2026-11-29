@@ -6,25 +6,22 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"log"
+	"mountstore/internal/config"
+	"mountstore/internal/domain"
+	"mountstore/internal/repository"
 	"net"
 	"net/mail"
 	"net/smtp"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/google/uuid"
-
-	"mountstore/internal/config"
-	"mountstore/internal/domain"
-	"mountstore/internal/repository"
 )
 
 type Sender interface {
 	Send(ctx context.Context, to, subject, body string) error
 }
-
 type Service struct {
 	repo   *repository.Repository
 	sender Sender
@@ -33,11 +30,9 @@ type Service struct {
 func NewService(repo *repository.Repository, sender Sender) *Service {
 	return &Service{repo: repo, sender: sender}
 }
-
 func (s *Service) Configured() bool {
 	return s.sender != nil
 }
-
 func validateRecipient(to string) error {
 	if to == "" || strings.ContainsAny(to, "\r\n") {
 		return fmt.Errorf("alamat email tidak valid")
@@ -48,7 +43,6 @@ func validateRecipient(to string) error {
 	}
 	return nil
 }
-
 func (s *Service) queueMessage(deliveryID, templateCode, to, subject, body, dedupeKey string, availableAt time.Time) error {
 	if err := validateRecipient(to); err != nil {
 		return err
@@ -79,7 +73,6 @@ func (s *Service) queueMessage(deliveryID, templateCode, to, subject, body, dedu
 	}
 	return s.repo.EnqueueEmailDelivery(deliveryLog, job)
 }
-
 func (s *Service) QueueTemplate(code, to string, data map[string]string, dedupeKey string) error {
 	subject, body, err := s.RenderTemplate(code, data)
 	if err != nil {
@@ -87,7 +80,6 @@ func (s *Service) QueueTemplate(code, to string, data map[string]string, dedupeK
 	}
 	return s.queueMessage("", code, to, subject, body, dedupeKey, time.Now().UTC())
 }
-
 func (s *Service) QueueBroadcastTemplate(deliveryID, to string, data map[string]string, availableAt time.Time) error {
 	if deliveryID == "" {
 		return fmt.Errorf("delivery ID broadcast wajib diisi")
@@ -98,7 +90,6 @@ func (s *Service) QueueBroadcastTemplate(deliveryID, to string, data map[string]
 	}
 	return s.queueMessage(deliveryID, "broadcast.default", to, subject, body, "broadcast-delivery:"+deliveryID, availableAt)
 }
-
 func (s *Service) redactError(err error) string {
 	message := err.Error()
 	if sender, ok := s.sender.(*SMTPSender); ok {
@@ -115,7 +106,6 @@ func (s *Service) redactError(err error) string {
 	}
 	return message
 }
-
 func (s *Service) RecordResult(jobID string, attempts int, jobErr error) {
 	status := "smtp_accepted"
 	lastError := ""
@@ -131,7 +121,6 @@ func (s *Service) RecordResult(jobID string, attempts int, jobErr error) {
 		log.Printf("email delivery log %s: %v", jobID, err)
 	}
 }
-
 func (s *Service) Deliver(ctx context.Context, payload string) error {
 	var message struct {
 		EmailLogID string `json:"email_log_id"`
@@ -179,7 +168,6 @@ type SMTPSender struct {
 func NewSMTPSender(cfg *config.Config) *SMTPSender {
 	return &SMTPSender{host: cfg.SMTPHost, port: cfg.SMTPPort, username: cfg.SMTPUsername, password: cfg.SMTPPassword, fromEmail: cfg.SMTPFromEmail, fromName: cfg.SMTPFromName}
 }
-
 func (s *SMTPSender) Send(ctx context.Context, to, subject, body string) error {
 	if s.username == "" || s.password == "" || s.fromEmail == "" {
 		return fmt.Errorf("SMTP belum dikonfigurasi")

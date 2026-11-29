@@ -2,15 +2,11 @@ package plugins
 
 import (
 	"fmt"
-	"strings"
-
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
 )
 
-// Plugin store: alur daftar (list) generik untuk chat. Perintah katalog,
-// produk, order, dan manajemen produk STORE asli kini memakai database
-// mount_store.db lewat plugin mountstore (plugins/mountstore.go).
 func registerStore(a *core.App, r *commands.Registry) {
 	if a == nil || a.DB == nil {
 		return
@@ -18,12 +14,6 @@ func registerStore(a *core.App, r *commands.Registry) {
 	register := func(name string, aliases []string, desc string, owner bool, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Store", OwnerOnly: owner, Handler: fn})
 	}
-
-	// --- Store list / proses / done workflow ---
-	// store_lists(chat, key, value, status) is created by the DB migration.
-	// status values: LIST (item available for ordering), PROSES (in progress),
-	// DONE (finished). Powers the addlist/setlist/dellist/list/setdone/done/proses
-	// workflow that shop-owner bots typically expose.
 	register("addlist", nil, "Tambah item ke daftar store (owner). Format: key|value", true, func(c *commands.Context) error {
 		arg := strings.TrimSpace(c.RawArgs)
 		if arg == "" || !strings.Contains(arg, "|") {

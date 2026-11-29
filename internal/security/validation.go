@@ -25,7 +25,6 @@ func NormalizeEmail(value string) (string, error) {
 	}
 	return email, nil
 }
-
 func ValidatePassword(value string) error {
 	length := utf8.RuneCountInString(value)
 	if length < 8 || length > 20 {
@@ -41,7 +40,6 @@ func ValidatePassword(value string) error {
 	}
 	return nil
 }
-
 func NormalizePhone(value string) (string, error) {
 	phone := strings.TrimSpace(value)
 	replacer := strings.NewReplacer(" ", "", "-", "", "(", "", ")", "")

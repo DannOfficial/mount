@@ -1,21 +1,3 @@
-// Package lib — QRIS geocoder & location resolver.
-//
-// This is a faithful Go port of upload/qris-geocoding.js. The JS module
-// exposes four exported functions and four exported lookup tables:
-//
-//	resolveLocation(parsedQRIS)   // Promise<LocationResult>
-//	reverseGeocode(lat, lng)      // Promise<Address|null>
-//	forwardGeocode(query)         // Promise<ForwardResult|null>
-//	POSTAL_DB, CITY_COORDS, ACQUIRER_CODES, MERCHANT_CRITERIA
-//
-// The Go port preserves the same behavior, table values, lookup order, and
-// fallback chain. Nominatim requests use the same User-Agent and timeout as
-// the JS version ("QRMerchantTracker/1.0", 5s) so traffic is consistent.
-//
-// Note: the JS source as uploaded had its `:` and `,` tokens stripped by a
-// formatter mishap (e.g. `'10110' { lat -6.1685, lng 106.8342, city '...' }`
-// instead of `{ lat: -6.1685, lng: 106.8342, city: '...' }`). The values
-// themselves are intact, so the Go port reproduces them exactly.
 package lib
 
 import (
@@ -30,8 +12,6 @@ import (
 	"time"
 )
 
-// PostalRecord is one row of the Indonesia postal-code -> coordinate
-// database, mirroring the JS POSTAL_DB entry shape.
 type PostalRecord struct {
 	Lat      float64 `json:"lat"`
 	Lng      float64 `json:"lng"`
@@ -39,30 +19,20 @@ type PostalRecord struct {
 	Province string  `json:"province"`
 	District string  `json:"district"`
 }
-
-// CityCoord is one row of the city-name -> coordinate database.
 type CityCoord struct {
 	Lat      float64 `json:"lat"`
 	Lng      float64 `json:"lng"`
 	Province string  `json:"province"`
 }
-
-// AcquirerCode maps a bank/e-wallet BIN or NMID-derived code to its label.
 type AcquirerCode struct {
 	Name string `json:"name"`
 	Type string `json:"type"`
 }
-
-// MerchantCriteria maps the UMI/UKE/UME/UBE aggregate to its label + MDR.
 type MerchantCriteria struct {
 	Name string `json:"name"`
 	Desc string `json:"desc"`
 	MDR  string `json:"mdr"`
 }
-
-// QRISGeocodeInput is the subset of QRISParsed the geocoder consumes. Using a
-// narrow interface keeps the geocoder decoupled from the parser internals so
-// callers can pass any struct that satisfies it.
 type QRISGeocodeInput interface {
 	GetPostalCode() string
 	GetMerchantCity() string
@@ -72,9 +42,6 @@ type QRISGeocodeInput interface {
 	GetMerchantName() string
 }
 
-// qrisGeocodeAdapter lets *QRISParsed satisfy QRISGeocodeInput without the
-// parser depending on the geocoder interface. The methods are defined here
-// (geocoder package) so the parser stays self-contained.
 func (p *QRISParsed) GetPostalCode() string       { return p.PostalCode }
 func (p *QRISParsed) GetMerchantCity() string     { return p.MerchantCity }
 func (p *QRISParsed) GetNMID() string             { return p.NMID }
@@ -82,13 +49,10 @@ func (p *QRISParsed) GetPAN() string              { return p.PAN }
 func (p *QRISParsed) GetMerchantCriteria() string { return p.MerchantCriteria }
 func (p *QRISParsed) GetMerchantName() string     { return p.MerchantName }
 
-// Coordinates is the lat/lng pair returned by every lookup path.
 type Coordinates struct {
 	Lat float64 `json:"lat"`
 	Lng float64 `json:"lng"`
 }
-
-// Address mirrors the JS reverse-geocode Address shape.
 type Address struct {
 	DisplayName string                 `json:"displayName"`
 	Road        string                 `json:"road"`
@@ -100,15 +64,11 @@ type Address struct {
 	Country     string                 `json:"country"`
 	Raw         map[string]interface{} `json:"raw"`
 }
-
-// ForwardResult mirrors the JS forward-geocode return value.
 type ForwardResult struct {
 	Lat     float64  `json:"lat"`
 	Lng     float64  `json:"lng"`
 	Address *Address `json:"address"`
 }
-
-// LocationResult mirrors the JS resolveLocation() result.
 type LocationResult struct {
 	Coordinates      *Coordinates      `json:"coordinates"`
 	Address          *Address          `json:"address"`
@@ -124,8 +84,6 @@ type LocationResult struct {
 	MapURL           string            `json:"mapUrl"`
 }
 
-// PostalDB is the Indonesia postal code -> coordinate lookup, mirroring the
-// JS POSTAL_DB constant.
 var PostalDB = map[string]PostalRecord{
 	"10110": {-6.1685, 106.8342, "Jakarta Pusat", "DKI Jakarta", "Gambir"},
 	"10120": {-6.1754, 106.8272, "Jakarta Pusat", "DKI Jakarta", "Gambir"},
@@ -191,9 +149,6 @@ var PostalDB = map[string]PostalRecord{
 	"97111": {-3.6954, 128.1814, "Ambon", "Maluku", "Sirimau"},
 	"99111": {-2.5337, 140.7183, "Jayapura", "Papua", "Jayapura Utara"},
 }
-
-// CityCoords is the Indonesia city-name -> coordinate lookup, mirroring the
-// JS CITY_COORDS constant. Keys are upper-cased city names.
 var CityCoords = map[string]CityCoord{
 	"JAKARTA":         {-6.2088, 106.8456, "DKI Jakarta"},
 	"JAKARTA PUSAT":   {-6.1685, 106.8342, "DKI Jakarta"},
@@ -288,9 +243,6 @@ var CityCoords = map[string]CityCoord{
 	"LUWU":            {-3.0300, 120.1700, "Sulawesi Selatan"},
 	"TANA TORAJA":     {-3.0571, 119.8480, "Sulawesi Selatan"},
 }
-
-// AcquirerCodes maps the 4-digit bank/e-wallet BIN or NMID-derived code to
-// its label, mirroring the JS ACQUIRER_CODES constant.
 var AcquirerCodes = map[string]AcquirerCode{
 	"0002": {"BRI", "Bank"},
 	"0008": {"Bank Mandiri", "Bank"},
@@ -327,9 +279,6 @@ var AcquirerCodes = map[string]AcquirerCode{
 	"9400": {"ShopeePay", "E-Wallet"},
 	"9410": {"i.saku", "E-Wallet"},
 }
-
-// MerchantCriteriaDB maps UMI/UKE/UME/UBE to its label + MDR, mirroring the
-// JS MERCHANT_CRITERIA constant.
 var MerchantCriteriaDB = map[string]MerchantCriteria{
 	"UMI": {"Usaha Mikro", "Omzet <= Rp300 juta/tahun", "0%"},
 	"UKE": {"Usaha Kecil", "Omzet Rp300 juta - Rp2,5 miliar/tahun", "0.3%"},
@@ -337,11 +286,6 @@ var MerchantCriteriaDB = map[string]MerchantCriteria{
 	"UBE": {"Usaha Besar", "Omzet >= Rp50 miliar/tahun", "0.7%"},
 }
 
-// ResolveLocation mirrors the JS resolveLocation() function: walks the
-// postal-code -> city-name -> acquirer -> merchant-criteria -> reverse-geocode
-// -> forward-geocode chain and assembles the LocationResult. Each step falls
-// back gracefully. The ctx drives the Nominatim HTTP calls; cancel it to
-// short-circuit network lookups.
 func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResult {
 	if parsed == nil {
 		parsed = &QRISParsed{}
@@ -351,8 +295,6 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 		Source:     "unknown",
 		Confidence: "low",
 	}
-
-	// 1. Postal code lookup
 	if postal := parsed.GetPostalCode(); postal != "" {
 		if rec, ok := PostalDB[postal]; ok {
 			result.Coordinates = &Coordinates{Lat: rec.Lat, Lng: rec.Lng}
@@ -362,8 +304,6 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 			result.Confidence = "high"
 		}
 	}
-
-	// 2. City name lookup
 	cityName := strings.ToUpper(strings.TrimSpace(parsed.GetMerchantCity()))
 	if cityName != "" {
 		if cityData, ok := CityCoords[cityName]; ok {
@@ -379,8 +319,6 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 			}
 		}
 	}
-
-	// 3. Acquirer info from NMID
 	if nmid := parsed.GetNMID(); strings.HasPrefix(nmid, "ID") && len(nmid) >= 6 {
 		acqCode := nmid[2:6]
 		if acq, ok := AcquirerCodes[acqCode]; ok {
@@ -388,8 +326,6 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 			result.AcquirerInfo = &rec
 		}
 	}
-
-	// 4. Acquirer from PAN
 	if pan := parsed.GetPAN(); len(pan) >= 4 {
 		panPrefix := pan[:4]
 		if acq, ok := AcquirerCodes[panPrefix]; ok {
@@ -397,24 +333,18 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 			result.AcquirerInfo = &rec
 		}
 	}
-
-	// 5. Merchant criteria
 	if mc := parsed.GetMerchantCriteria(); mc != "" {
 		if criteria, ok := MerchantCriteriaDB[mc]; ok {
 			rec := criteria
 			result.MerchantCriteria = &rec
 		}
 	}
-
-	// 6. Reverse geocoding via Nominatim for detailed address
 	if result.Coordinates != nil {
 		if detailed, err := ReverseGeocode(ctx, result.Coordinates.Lat, result.Coordinates.Lng); err == nil && detailed != nil {
 			result.Address = detailed
 		}
 		result.MapURL = fmt.Sprintf("https://www.google.com/maps?q=%g,%g", result.Coordinates.Lat, result.Coordinates.Lng)
 	}
-
-	// 7. Forward geocoding when no coordinates yet
 	if result.Coordinates == nil && cityName != "" {
 		if fwd, err := ForwardGeocode(ctx, cityName+", Indonesia"); err == nil && fwd != nil {
 			result.Coordinates = &Coordinates{Lat: fwd.Lat, Lng: fwd.Lng}
@@ -424,8 +354,6 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 			result.MapURL = fmt.Sprintf("https://www.google.com/maps?q=%g,%g", fwd.Lat, fwd.Lng)
 		}
 	}
-
-	// 8. Build full address string
 	parts := []string{}
 	if name := parsed.GetMerchantName(); name != "" {
 		parts = append(parts, name)
@@ -444,13 +372,8 @@ func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResu
 	}
 	parts = append(parts, "Indonesia")
 	result.FullAddress = strings.Join(parts, ", ")
-
 	return result
 }
-
-// ReverseGeocode mirrors the JS reverseGeocode() function. Returns nil on
-// any failure (network, non-2xx, parse) — the JS version swallowed errors
-// the same way.
 func ReverseGeocode(ctx context.Context, lat, lng float64) (*Address, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -497,9 +420,6 @@ func ReverseGeocode(ctx context.Context, lat, lng float64) (*Address, error) {
 	}
 	return out, nil
 }
-
-// ForwardGeocode mirrors the JS forwardGeocode() function. Returns the first
-// match or nil.
 func ForwardGeocode(ctx context.Context, query string) (*ForwardResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -552,8 +472,6 @@ func ForwardGeocode(ctx context.Context, query string) (*ForwardResult, error) {
 	}
 	return &ForwardResult{Lat: lat, Lng: lng, Address: addr}, nil
 }
-
-// FormatLocationResult renders a LocationResult as WhatsApp-friendly text.
 func FormatLocationResult(r *LocationResult) string {
 	if r == nil {
 		return "Lokasi QRIS tidak tersedia."
@@ -598,9 +516,6 @@ func FormatLocationResult(r *LocationResult) string {
 	}
 	return b.String()
 }
-
-// qrisString returns a string from an interface{} that may be string, float64,
-// or nil. JSON unmarshal produces these types.
 func qrisString(v interface{}) string {
 	if v == nil {
 		return ""
@@ -618,8 +533,6 @@ func qrisString(v interface{}) string {
 	}
 	return fmt.Sprintf("%v", v)
 }
-
-// qrisFirstNonEmpty returns the first non-empty string representation of v....
 func qrisFirstNonEmpty(values ...interface{}) string {
 	for _, v := range values {
 		if s := qrisString(v); s != "" {

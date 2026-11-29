@@ -1,18 +1,14 @@
 package handler
 
 import (
-	"strings"
-	"time"
-
 	"github.com/gin-gonic/gin"
-
+	"mountstore/internal/bot"
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/middleware"
+	"strings"
+	"time"
 )
 
-// adminBot menampilkan status & pengaturan bot WhatsApp terintegrasi:
-// koneksi, kode pairing, daftar nomor admin penerima notifikasi, toggle
-// notifikasi order, dan kirim pesan uji.
 func (h *Handler) adminBot(c *gin.Context) {
 	status := bridge.Status{}
 	adminNumbers := ""
@@ -33,6 +29,23 @@ func (h *Handler) adminBot(c *gin.Context) {
 	if !status.LastChecked.IsZero() {
 		lastCheckedText = status.LastChecked.In(time.FixedZone("WIB", 7*3600)).Format("2006-01-02 15:04")
 	}
+	managerStatus := bot.ManagerStatus{}
+	var logs []bot.LogEntry
+	var botUsers, botGroups []bot.BotUser
+	if h.botManager != nil {
+		managerStatus = h.botManager.Snapshot()
+		logs = h.botManager.RecentLogs(80)
+		botUsers = h.botManager.BotUsers(100)
+		botGroups = h.botManager.BotGroups(50)
+	}
+	storeUsers, totalUsers, _ := h.repo.ListUsers(30, 0, "", "", "active")
+	activeToday := int64(0)
+	dayAgo := time.Now().Add(-24 * time.Hour)
+	for _, u := range storeUsers {
+		if u.LastLoginAt != nil && u.LastLoginAt.After(dayAgo) {
+			activeToday++
+		}
+	}
 	h.render(c, "admin/bot.html", pageData{
 		"Title":           "Bot WhatsApp",
 		"PageClass":       "admin-page",
@@ -42,10 +55,17 @@ func (h *Handler) adminBot(c *gin.Context) {
 		"Commands":        commandHelp,
 		"StartedAtText":   startedAtText,
 		"LastCheckedText": lastCheckedText,
+		"Manager":         managerStatus,
+		"BotLogs":         logs,
+		"BotUsers":        botUsers,
+		"BotGroups":       botGroups,
+		"StoreUsers":      storeUsers,
+		"TotalUsers":      totalUsers,
+		"ActiveToday":     activeToday,
+		"Success":         successMessage(c.Query("success")),
+		"Error":           c.Query("error"),
 	})
 }
-
-// adminBotSave menyimpan daftar nomor admin bot + toggle notifikasi order.
 func (h *Handler) adminBotSave(c *gin.Context) {
 	admin := middleware.CurrentUser(c)
 	if err := c.Request.ParseForm(); err != nil {
@@ -76,10 +96,8 @@ func (h *Handler) adminBotSave(c *gin.Context) {
 		h.botBridge.SetNotifications(notifications)
 	}
 	h.admin.Audit(admin.ID, "bot.settings", "bot", "bot_admin_numbers", strings.Join(numbers, ","), middleware.ClientIP(c))
-	h.redirect(c, "/admin/bot?success=1")
+	h.redirect(c, "/admin/bot?success=Pengaturan+bot+tersimpan")
 }
-
-// adminBotTest mengirim pesan WhatsApp uji ke nomor yang diberikan admin.
 func (h *Handler) adminBotTest(c *gin.Context) {
 	admin := middleware.CurrentUser(c)
 	number := strings.TrimSpace(c.PostForm("number"))
@@ -99,6 +117,34 @@ func (h *Handler) adminBotTest(c *gin.Context) {
 	h.admin.Audit(admin.ID, "bot.test", "bot", clean[0], "", middleware.ClientIP(c))
 	h.redirect(c, "/admin/bot?success=Pesan+uji+terkirim+ke+"+clean[0])
 }
+func (h *Handler) adminBotControl(c *gin.Context, action string) {
+	admin := middleware.CurrentUser(c)
+	if h.botManager == nil {
+		h.redirect(c, "/admin/bot?error="+sanitizeURLMessage("manager bot tidak tersedia di mode serverless"))
+		return
+	}
+	var err error
+	switch action {
+	case "start":
+		err = h.botManager.Start()
+	case "stop":
+		err = h.botManager.Stop()
+	case "restart":
+		err = h.botManager.Restart()
+	default:
+		h.redirect(c, "/admin/bot?error=Aksi+tidak+dikenal")
+		return
+	}
+	if err != nil {
+		h.redirect(c, "/admin/bot?error="+sanitizeURLMessage(err.Error()))
+		return
+	}
+	h.admin.Audit(admin.ID, "bot."+action, "bot", "", "", middleware.ClientIP(c))
+	h.redirect(c, "/admin/bot?success=Bot+berhasil+"+map[string]string{"start": "dijalankan", "stop": "dihentikan", "restart": "direstart"}[action])
+}
+func (h *Handler) adminBotStart(c *gin.Context)   { h.adminBotControl(c, "start") }
+func (h *Handler) adminBotStop(c *gin.Context)    { h.adminBotControl(c, "stop") }
+func (h *Handler) adminBotRestart(c *gin.Context) { h.adminBotControl(c, "restart") }
 
 type botCommandRow struct {
 	Name        string
@@ -106,7 +152,6 @@ type botCommandRow struct {
 	AdminOnly   bool
 }
 
-// botCommandHelp rows memetakan perintah bot untuk halaman admin.
 func botCommandHelp() []botCommandRow {
 	return []botCommandRow{
 		{Name: "menu", Description: "Daftar semua perintah bot", AdminOnly: false},

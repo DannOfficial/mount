@@ -5,9 +5,8 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
-	"strings"
-
 	"golang.org/x/crypto/argon2"
+	"strings"
 )
 
 func HashPassword(password string) (string, error) {
@@ -19,7 +18,6 @@ func HashPassword(password string) (string, error) {
 	encoded := fmt.Sprintf("$argon2id$v=19$m=65536,t=1,p=4$%s$%s", base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(hash))
 	return encoded, nil
 }
-
 func VerifyPassword(password, encoded string) bool {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {

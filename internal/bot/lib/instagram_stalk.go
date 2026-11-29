@@ -11,9 +11,6 @@ import (
 	"strings"
 )
 
-// InstagramProfileResult holds public profile information for an Instagram
-// account, scraped from the public profile page + the web_profile_info JSON
-// endpoint. Counts are pointers so a "0" can be distinguished from "unknown".
 type InstagramProfileResult struct {
 	Username      string   `json:"username"`
 	FullName      string   `json:"full_name,omitempty"`
@@ -29,13 +26,8 @@ type InstagramProfileResult struct {
 	Source        string   `json:"source,omitempty"`
 }
 
-// instagramStalkUsernameRE accepts a username, "@username" or full URL.
 var instagramStalkUsernameRE = regexp.MustCompile(`(?i)(?:@|instagram\.com/)([A-Za-z0-9._]{1,30})`)
 
-// InstagramStalkAccount fetches public profile information for the given
-// Instagram username or profile URL. It never logs in and only reads public
-// pages. The web_profile_info JSON endpoint is attempted first (richer data);
-// the HTML profile page is the fallback.
 func InstagramStalkAccount(ctx context.Context, input string) (*InstagramProfileResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -44,18 +36,15 @@ func InstagramStalkAccount(ctx context.Context, input string) (*InstagramProfile
 	if username == "" {
 		return nil, errors.New("username Instagram tidak valid")
 	}
-
 	if r, err := instagramStalkWebProfileInfo(ctx, username); err == nil && r != nil && r.Username != "" {
 		return r, nil
 	}
-
 	if r, err := instagramStalkHTML(ctx, username); err == nil && r != nil && r.Username != "" {
 		r.Source = "instagram_public_html"
 		return r, nil
 	}
 	return nil, fmt.Errorf("profil Instagram @%s tidak dapat diakses (privat / dibatasi / tidak ada)", username)
 }
-
 func normalizeInstagramUsername(input string) string {
 	s := strings.TrimSpace(input)
 	if s == "" {
@@ -82,7 +71,6 @@ func normalizeInstagramUsername(input string) string {
 	}
 	return s
 }
-
 func instagramStalkWebProfileInfo(ctx context.Context, username string) (*InstagramProfileResult, error) {
 	target := "https://www.instagram.com/api/v1/users/web_profile_info/?username=" + url.QueryEscape(username)
 	resp, err := instagramFetch(ctx, target, "instagram_web_profile_info", instagramJSONLimit)
@@ -118,7 +106,6 @@ func instagramStalkWebProfileInfo(ctx context.Context, username string) (*Instag
 	res.LatestPosts = instagramLatestPosts(user, 12)
 	return res, nil
 }
-
 func instagramStalkHTML(ctx context.Context, username string) (*InstagramProfileResult, error) {
 	target := "https://www.instagram.com/" + username + "/"
 	resp, err := instagramFetch(ctx, target, "instagram_profile_html", instagramPageLimit)
@@ -166,7 +153,6 @@ func instagramStalkHTML(ctx context.Context, username string) (*InstagramProfile
 	}
 	return res, nil
 }
-
 func instagramBool(v any) bool {
 	if b, ok := v.(bool); ok {
 		return b
@@ -176,7 +162,6 @@ func instagramBool(v any) bool {
 	}
 	return false
 }
-
 func instagramLatestPosts(user map[string]any, limit int) []string {
 	if limit <= 0 {
 		limit = 12
@@ -211,7 +196,6 @@ func instagramLatestPosts(user map[string]any, limit int) []string {
 	}
 	return out
 }
-
 func instagramStalkMetaContent(page, key string) string {
 	re := regexp.MustCompile(`(?is)<meta[^>]+(?:property|name)=["']` + regexp.QuoteMeta(key) + `["'][^>]+content=["']([^"']+)["']`)
 	m := re.FindStringSubmatch(page)
@@ -220,7 +204,6 @@ func instagramStalkMetaContent(page, key string) string {
 	}
 	return ""
 }
-
 func instagramStalkExtractJSONObject(page string) string {
 	marker := "window._sharedData = "
 	i := strings.Index(page, marker)
@@ -263,8 +246,6 @@ func instagramStalkExtractJSONObject(page string) string {
 	}
 	return ""
 }
-
-// InstagramFormatStalk renders a stalk result as WhatsApp-friendly text.
 func InstagramFormatStalk(r *InstagramProfileResult) string {
 	if r == nil {
 		return "Profil Instagram tidak tersedia."
@@ -308,7 +289,6 @@ func InstagramFormatStalk(r *InstagramProfileResult) string {
 	fmt.Fprintf(&b, "Sumber: %s", r.Source)
 	return b.String()
 }
-
 func formatInstagramCount(n int64) string {
 	if n < 1000 {
 		return strconv.FormatInt(n, 10)

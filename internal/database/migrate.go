@@ -3,14 +3,12 @@ package database
 import (
 	"crypto/sha256"
 	"fmt"
+	"gorm.io/gorm"
 	"io/fs"
+	"mountstore/migrations"
 	"sort"
 	"strings"
 	"time"
-
-	"gorm.io/gorm"
-
-	"mountstore/migrations"
 )
 
 var migrationFiles fs.FS = migrations.FS

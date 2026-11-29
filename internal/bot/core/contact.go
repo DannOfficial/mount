@@ -3,14 +3,12 @@ package core
 import (
 	"context"
 	"errors"
-	"strings"
-
 	"github.com/polymorfa/hypermeow/proto/waE2E"
 	"github.com/polymorfa/hypermeow/types"
 	"google.golang.org/protobuf/proto"
+	"strings"
 )
 
-// SendContact sends a native WhatsApp contact card (vCard), not a wa.me URL.
 func (a *App) SendContact(ctx context.Context, chat types.JID, displayName, phone string) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")

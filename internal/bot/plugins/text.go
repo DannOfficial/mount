@@ -3,15 +3,14 @@ package plugins
 import (
 	"context"
 	"fmt"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
+	"mountstore/internal/bot/lib"
 	"regexp"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
-
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
-	"mountstore/internal/bot/lib"
 )
 
 func registerText(a *core.App, r *commands.Registry) {
@@ -452,9 +451,7 @@ func registerText(a *core.App, r *commands.Registry) {
 		return c.Reply(out)
 	})
 }
-
 func sortStringsFold(v []string) {
-	// Insertion sort avoids another dependency and is adequate for bounded input.
 	for i := 1; i < len(v); i++ {
 		x := v[i]
 		j := i - 1
@@ -465,7 +462,6 @@ func sortStringsFold(v []string) {
 		v[j+1] = x
 	}
 }
-
 func toSeparatedWords(s, sep string) string {
 	var b strings.Builder
 	rr := []rune(strings.TrimSpace(s))
@@ -484,7 +480,6 @@ func toSeparatedWords(s, sep string) string {
 	}
 	return strings.Trim(b.String(), sep)
 }
-
 func encodeMorse(s string) string {
 	codes := map[rune]string{'a': ".-", 'b': "-...", 'c': "-.-.", 'd': "-..", 'e': ".", 'f': "..-.", 'g': "--.", 'h': "....", 'i': "..", 'j': ".---", 'k': "-.-", 'l': ".-..", 'm': "--", 'n': "-.", 'o': "---", 'p': ".--.", 'q': "--.-", 'r': ".-.", 's': "...", 't': "-", 'u': "..-", 'v': "...-", 'w': ".--", 'x': "-..-", 'y': "-.--", 'z': "--..", '0': "-----", '1': ".----", '2': "..---", '3': "...--", '4': "....-", '5': ".....", '6': "-....", '7': "--...", '8': "---..", '9': "----."}
 	words := strings.Fields(strings.ToLower(s))

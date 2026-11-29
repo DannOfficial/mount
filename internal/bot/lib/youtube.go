@@ -22,49 +22,32 @@ import (
 )
 
 const (
-	youtubeBaseURL       = "https://www.youtube.com"
-	youtubeAPIBase       = "https://www.youtube.com/youtubei/v1"
-	youtubeUserAgent     = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-	youtubeClientVersion = "2.20250101.00.00"
-	youtubeDefaultAPIKey = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
-
-	// Android client constants. YouTube's Android innertube client does not
-	// emit the "Sign in to confirm you're not a bot" playabilityStatus that
-	// the WEB client returns for IPs flagged as automated traffic. We use it
-	// as a fallback when WEB rejects a video.
+	youtubeBaseURL              = "https://www.youtube.com"
+	youtubeAPIBase              = "https://www.youtube.com/youtubei/v1"
+	youtubeUserAgent            = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	youtubeClientVersion        = "2.20250101.00.00"
+	youtubeDefaultAPIKey        = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
 	youtubeAndroidClientName    = "ANDROID"
 	youtubeAndroidClientVersion = "19.29.37"
 	youtubeAndroidKey           = "AIzaSyA8eiZmM1FaDVjOyrt1uVfg4uCwKbEDCDE"
 )
 
-// youtubeCookie holds an optional cookie string (e.g. VISITOR_INFO1_LIVE=...;
-// PREF=...) pushed by the plugin from config "youtube_cookie". Attached to
-// innertube + stream requests so age-gated / bot-protected videos and CDN
-// downloads resolve "to the root" (the actual media bytes) instead of 403.
 var (
 	youtubeCookieMu sync.RWMutex
 	youtubeCookie   string
 )
 
-// SetYouTubeCookie updates the cookie used for YouTube requests. Safe to call
-// per-command so config changes take effect without restart.
 func SetYouTubeCookie(s string) {
 	s = strings.TrimSpace(s)
 	youtubeCookieMu.Lock()
 	youtubeCookie = s
 	youtubeCookieMu.Unlock()
 }
-
-// YouTubeCookie returns the currently configured cookie.
 func YouTubeCookie() string {
 	youtubeCookieMu.RLock()
 	defer youtubeCookieMu.RUnlock()
 	return youtubeCookie
 }
-
-// ytApplyCookie attaches the configured cookie (if any) plus SEC-fetch browser
-// headers to a YouTube request. The cookie must be supplied via SetYouTubeCookie
-// (config "youtube_cookie"); we never bake credentials into source.
 func ytApplyCookie(req *http.Request) {
 	if req == nil {
 		return
@@ -95,13 +78,11 @@ type YouTubeMetadataResult struct {
 	IsShort      bool     `json:"is_short,omitempty"`
 	Source       string   `json:"source,omitempty"`
 }
-
 type YouTubeSearchResult struct {
 	Query  string              `json:"query"`
 	Items  []YouTubeSearchItem `json:"items"`
 	Source string              `json:"source"`
 }
-
 type YouTubeSearchItem struct {
 	ID        string `json:"id"`
 	URL       string `json:"url"`
@@ -114,7 +95,6 @@ type YouTubeSearchItem struct {
 	Thumbnail string `json:"thumbnail,omitempty"`
 	IsShort   bool   `json:"is_short,omitempty"`
 }
-
 type YouTubeChannelResult struct {
 	ID          string              `json:"id"`
 	Handle      string              `json:"handle,omitempty"`
@@ -128,14 +108,12 @@ type YouTubeChannelResult struct {
 	Latest      []YouTubeSearchItem `json:"latest_videos,omitempty"`
 	Source      string              `json:"source"`
 }
-
 type YouTubeDownloadResult struct {
 	Data     []byte
 	MIMEType string
 	FileName string
 	Metadata *YouTubeMetadataResult
 }
-
 type ytClientContext struct {
 	Client struct {
 		HL            string `json:"hl"`
@@ -151,9 +129,6 @@ func ytContext() map[string]any {
 		"hl": "en", "gl": "US", "clientName": "WEB", "clientVersion": youtubeClientVersion,
 	}}
 }
-
-// ytAndroidContext returns the ANDROID innertube context, which is not subject
-// to the WEB "Sign in to confirm you're not a bot" wall.
 func ytAndroidContext() map[string]any {
 	return map[string]any{"client": map[string]any{
 		"hl": "en", "gl": "US",
@@ -161,7 +136,6 @@ func ytAndroidContext() map[string]any {
 		"androidSdkVersion": 30,
 	}}
 }
-
 func ytRequest(ctx context.Context, endpoint string, payload map[string]any) ([]byte, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -203,10 +177,6 @@ func ytRequest(ctx context.Context, endpoint string, payload map[string]any) ([]
 	}
 	return data, nil
 }
-
-// ytRequestAndroid issues an innertube call using the ANDROID client. The
-// ANDROID client does not enforce the WEB "Sign in to confirm you're not a
-// bot" challenge, so it is used as a fallback for downloads on flagged IPs.
 func ytRequestAndroid(ctx context.Context, endpoint string, payload map[string]any) ([]byte, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -246,7 +216,6 @@ func ytRequestAndroid(ctx context.Context, endpoint string, payload map[string]a
 	}
 	return data, nil
 }
-
 func YouTubeNormalizeURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -281,7 +250,6 @@ func YouTubeNormalizeURL(raw string) (string, error) {
 	}
 	return "", errors.New("URL harus berupa video, Shorts, atau live YouTube")
 }
-
 func validYTID(s string) bool {
 	if len(s) != 11 {
 		return false
@@ -293,7 +261,6 @@ func validYTID(s string) bool {
 	}
 	return true
 }
-
 func YouTubeVideoID(raw string) (string, error) {
 	canonical, err := YouTubeNormalizeURL(raw)
 	if err != nil {
@@ -302,7 +269,6 @@ func YouTubeVideoID(raw string) (string, error) {
 	u, _ := url.Parse(canonical)
 	return u.Query().Get("v"), nil
 }
-
 func youtubeMetadataInnertube(ctx context.Context, raw string) (*YouTubeMetadataResult, error) {
 	canonical, err := YouTubeNormalizeURL(raw)
 	if err != nil {
@@ -324,10 +290,6 @@ func youtubeMetadataInnertube(ctx context.Context, raw string) (*YouTubeMetadata
 	status := ytPathString(root, "playabilityStatus", "status")
 	reason := ytPathString(root, "playabilityStatus", "reason")
 	if status != "" && status != "OK" {
-		// "Sign in to confirm you're not a bot" comes from the WEB client when
-		// the source IP is flagged as automated. The ANDROID innertube client
-		// does not perform that browser-bot check, so retry on ANDROID before
-		// giving up. The resulting metadata is the same first-party data.
 		if strings.Contains(strings.ToLower(reason), "sign in") || strings.Contains(strings.ToLower(reason), "robot") || strings.Contains(strings.ToLower(reason), "bot") {
 			if android, aerr := youtubeMetadataAndroid(ctx, id); aerr == nil && android != nil {
 				return android, nil
@@ -382,10 +344,6 @@ func youtubeMetadataInnertube(ctx context.Context, raw string) (*YouTubeMetadata
 	}
 	return result, nil
 }
-
-// youtubeMetadataAndroid hits the YouTube innertube player with the ANDROID
-// client, which does not enforce the WEB "Sign in to confirm you're not a bot"
-// challenge. Returns the same metadata shape as the WEB client.
 func youtubeMetadataAndroid(ctx context.Context, id string) (*YouTubeMetadataResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -479,7 +437,6 @@ func youtubeMetadataAndroid(ctx context.Context, id string) (*YouTubeMetadataRes
 	}
 	return res, nil
 }
-
 func youtubeSearchInnertube(ctx context.Context, query string, limit int) (*YouTubeSearchResult, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -535,19 +492,11 @@ func youtubeSearchInnertube(ctx context.Context, query string, limit int) (*YouT
 	walk(root)
 	return &YouTubeSearchResult{Query: query, Items: items, Source: "youtube_innertube_search"}, nil
 }
-
-// YouTubeMetadata first uses the public web player endpoint. If YouTube returns
-// a bot/login wall, it falls back to the official YouTube Data API for public
-// metadata. This does not bypass YouTube's access controls or retrieve streams.
 func YouTubeMetadata(ctx context.Context, raw string) (*YouTubeMetadataResult, error) {
 	result, playerErr := youtubeMetadataInnertube(ctx, raw)
 	if playerErr == nil && result != nil && result.Title != "" {
 		return result, nil
 	}
-
-	// Public oEmbed is a separate first-party YouTube endpoint. It often
-	// continues to provide title/channel/thumbnail even when player requests
-	// are temporarily restricted. It does not expose private stream URLs.
 	oembed, embedErr := youtubeMetadataOEmbed(ctx, raw)
 	if embedErr == nil {
 		if result != nil {
@@ -560,7 +509,6 @@ func YouTubeMetadata(ctx context.Context, raw string) (*YouTubeMetadataResult, e
 	}
 	return nil, fmt.Errorf("metadata YouTube tidak tersedia: %v", embedErr)
 }
-
 func YouTubeSearch(ctx context.Context, query string, limit int) (*YouTubeSearchResult, error) {
 	result, webErr := youtubeSearchInnertube(ctx, query, limit)
 	if webErr == nil && result != nil && len(result.Items) > 0 {
@@ -575,7 +523,6 @@ func YouTubeSearch(ctx context.Context, query string, limit int) (*YouTubeSearch
 	}
 	return nil, fmt.Errorf("hasil pencarian YouTube kosong; halaman publik: %v", htmlErr)
 }
-
 func youtubeMetadataOEmbed(ctx context.Context, raw string) (*YouTubeMetadataResult, error) {
 	canonical, err := YouTubeNormalizeURL(raw)
 	if err != nil {
@@ -622,7 +569,6 @@ func youtubeMetadataOEmbed(ctx context.Context, raw string) (*YouTubeMetadataRes
 		Source: "youtube_oembed",
 	}, nil
 }
-
 func mergeYTMetadata(dst, src *YouTubeMetadataResult) {
 	if dst == nil || src == nil {
 		return
@@ -656,7 +602,6 @@ func mergeYTMetadata(dst, src *YouTubeMetadataResult) {
 		dst.Keywords = src.Keywords
 	}
 }
-
 func youtubeSearchHTML(ctx context.Context, query string, limit int) (*YouTubeSearchResult, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, errors.New("kata kunci pencarian kosong")
@@ -690,7 +635,6 @@ func youtubeSearchHTML(ctx context.Context, query string, limit int) (*YouTubeSe
 		return nil, fmt.Errorf("halaman pencarian HTTP %d", resp.StatusCode)
 	}
 	page := string(body)
-	// ytInitialData is JSON embedded by YouTube in its public search page.
 	initial := extractYTInitialData(page)
 	if initial == "" {
 		return nil, errors.New("ytInitialData tidak ditemukan pada halaman pencarian")
@@ -738,7 +682,6 @@ func youtubeSearchHTML(ctx context.Context, query string, limit int) (*YouTubeSe
 	walk(root)
 	return &YouTubeSearchResult{Query: query, Items: items, Source: "youtube_public_search_html"}, nil
 }
-
 func extractYTInitialData(page string) string {
 	marker := "var ytInitialData = "
 	i := strings.Index(page, marker)
@@ -785,7 +728,6 @@ func extractYTInitialData(page string) string {
 	}
 	return ""
 }
-
 func YouTubeChannel(ctx context.Context, raw string, latestLimit int) (*YouTubeChannelResult, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -891,7 +833,6 @@ func youtubeChannelFeed(ctx context.Context, id string) ([]YouTubeSearchItem, er
 	}
 	return items, nil
 }
-
 func YouTubeDownload(ctx context.Context, raw, mode string, maxBytes int64) (*YouTubeDownloadResult, error) {
 	meta, err := YouTubeMetadata(ctx, raw)
 	if err != nil {
@@ -921,8 +862,6 @@ func YouTubeDownload(ctx context.Context, raw, mode string, maxBytes int64) (*Yo
 	if root.PlayabilityStatus.Status != "" && root.PlayabilityStatus.Status != "OK" {
 		reason := strings.TrimSpace(root.PlayabilityStatus.Reason)
 		if strings.Contains(strings.ToLower(reason), "sign in") || strings.Contains(strings.ToLower(reason), "robot") || strings.Contains(strings.ToLower(reason), "bot") {
-			// Retry the player call via the ANDROID client, which does not enforce
-			// the WEB bot wall. If it returns streams, we use them.
 			if androidData, aerr := ytRequestAndroid(ctx, "player", map[string]any{"context": ytAndroidContext(), "videoId": id, "contentCheckOk": true, "racyCheckOk": true}); aerr == nil {
 				var ar struct {
 					PlayabilityStatus struct {
@@ -976,7 +915,7 @@ func ytFormatURL(f ytFormat) string {
 	}
 	if f.SignatureCipher != "" {
 		return ""
-	} // signatureCipher needs current player-JS deciphering
+	}
 	return ""
 }
 func isYTStreamURL(raw string) bool {
@@ -987,7 +926,6 @@ func isYTStreamURL(raw string) bool {
 	h := strings.ToLower(u.Hostname())
 	return h == "googlevideo.com" || strings.HasSuffix(h, ".googlevideo.com")
 }
-
 func downloadYTAsMP4(ctx context.Context, meta *YouTubeMetadataResult, formats []ytFormat, maxBytes int64) (*YouTubeDownloadResult, error) {
 	var candidates []ytFormat
 	for _, f := range formats {
@@ -1003,8 +941,6 @@ func downloadYTAsMP4(ctx context.Context, meta *YouTubeMetadataResult, formats [
 		}
 		return &YouTubeDownloadResult{Data: data, MIMEType: "video/mp4", FileName: ytSafeName(meta.Title) + ".mp4", Metadata: meta}, nil
 	}
-	// Most YouTube qualities are adaptive (video-only + audio-only). Mux them
-	// locally with FFmpeg when both direct, deciphered URLs are available.
 	var videoFormats, audioFormats []ytFormat
 	for _, f := range formats {
 		if ytFormatURL(f) == "" {
@@ -1078,7 +1014,6 @@ func downloadYTAsMP4(ctx context.Context, meta *YouTubeMetadataResult, formats [
 	}
 	return &YouTubeDownloadResult{Data: data, MIMEType: "video/mp4", FileName: ytSafeName(meta.Title) + ".mp4", Metadata: meta}, nil
 }
-
 func downloadYTAsMP3(ctx context.Context, meta *YouTubeMetadataResult, formats []ytFormat, maxBytes int64) (*YouTubeDownloadResult, error) {
 	var candidates []ytFormat
 	for _, f := range formats {
@@ -1132,7 +1067,6 @@ func downloadYTAsMP3(ctx context.Context, meta *YouTubeMetadataResult, formats [
 	}
 	return &YouTubeDownloadResult{Data: data, MIMEType: "audio/mpeg", FileName: ytSafeName(meta.Title) + ".mp3", Metadata: meta}, nil
 }
-
 func fetchYTStream(ctx context.Context, raw string, maxBytes int64) ([]byte, error) {
 	if !isYTStreamURL(raw) {
 		return nil, errors.New("YouTube stream URL bukan domain googlevideo.com")
@@ -1145,7 +1079,6 @@ func fetchYTStream(ctx context.Context, raw string, maxBytes int64) ([]byte, err
 	req.Header.Set("Origin", youtubeBaseURL)
 	req.Header.Set("Referer", youtubeBaseURL+"/")
 	ytApplyCookie(req)
-	// Range header helps the CDN serve partial content and avoids some 403s.
 	req.Header.Set("Range", "bytes=0-")
 	client := &http.Client{Timeout: 90 * time.Second}
 	resp, err := client.Do(req)
@@ -1171,7 +1104,6 @@ func fetchYTStream(ctx context.Context, raw string, maxBytes int64) ([]byte, err
 	}
 	return data, nil
 }
-
 func ytBestThumbnail(v any) string {
 	m, ok := v.(map[string]any)
 	if !ok {

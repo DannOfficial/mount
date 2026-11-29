@@ -8,17 +8,9 @@ import (
 	"strings"
 )
 
-// projectRoots are the top-level directories whose source files may be browsed
-// and edited through the admin dashboard code editor.
 var projectRoots = []string{"plugins", "core", "lib", "commands", "database"}
-
-// rootFiles are individual files at the project root that may be edited.
 var rootFiles = map[string]bool{"main.go": true, "go.mod": true, "go.sum": true}
 
-// projectRoot returns the directory that holds the editable source tree. It
-// prefers the executable's directory (so the editor works regardless of the
-// process working directory, e.g. when launched by a service), then its parent
-// (binary placed in a bin/ subdir), and finally the current working directory.
 func projectRoot() string {
 	candidates := []string{}
 	if exe, err := os.Executable(); err == nil {
@@ -38,8 +30,6 @@ func projectRoot() string {
 	}
 	return "."
 }
-
-// isProjectDir reports whether d contains any of the allowed project roots.
 func isProjectDir(d string) bool {
 	for _, root := range projectRoots {
 		if info, err := os.Stat(filepath.Join(d, root)); err == nil && info.IsDir() {
@@ -48,10 +38,6 @@ func isProjectDir(d string) bool {
 	}
 	return false
 }
-
-// safeProjectPath resolves a relative path against the project root and ensures
-// it stays within an allowed project root (no traversal outside
-// plugins/core/lib/commands/database or the whitelisted root files).
 func safeProjectPath(rel string) (string, error) {
 	rel = strings.TrimSpace(rel)
 	rel = filepath.Clean(rel)
@@ -62,13 +48,11 @@ func safeProjectPath(rel string) (string, error) {
 		return "", errors.New("path tidak boleh keluar dari root proyek")
 	}
 	root := projectRoot()
-	// Root file?
 	base := filepath.Base(rel)
 	dir := filepath.Dir(rel)
 	if dir == "." && rootFiles[base] {
 		return filepath.Join(root, base), nil
 	}
-	// Must live under one of the allowed roots.
 	for _, sub := range projectRoots {
 		if rel == sub || strings.HasPrefix(rel, sub+string(filepath.Separator)) {
 			return filepath.Join(root, rel), nil
@@ -76,10 +60,6 @@ func safeProjectPath(rel string) (string, error) {
 	}
 	return "", errors.New("path di luar direktori yang diizinkan (plugins/core/lib/commands/database)")
 }
-
-// listProjectFiles returns every .go file (plus main.go and go.mod) under the
-// allowed project roots, as paths relative to the project root, sorted
-// alphabetically.
 func listProjectFiles() []string {
 	root := projectRoot()
 	var out []string
@@ -110,10 +90,6 @@ func listProjectFiles() []string {
 	return out
 }
 
-// editorHTML is a standalone, responsive code-editor page served at /editor.
-// It lists every editable source file and lets the admin read + write its
-// content. Writing does not auto-reload the running process; use the existing
-// plugin-reload endpoint afterward.
 const editorHTML = `<!doctype html>
 <html lang="id">
 <head>

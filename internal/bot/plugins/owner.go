@@ -5,6 +5,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/polymorfa/hypermeow/types"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"os/exec"
 	"runtime"
 	"runtime/debug"
@@ -12,10 +15,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/polymorfa/hypermeow/types"
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
 const (
@@ -24,8 +23,6 @@ const (
 	ownerEvalMaxOut  = 12 * 1024
 )
 
-// cappedBuffer prevents an owner eval/shell command from flooding WhatsApp or
-// consuming unbounded memory with stdout/stderr.
 type cappedBuffer struct {
 	mu        sync.Mutex
 	buf       strings.Builder
@@ -36,7 +33,6 @@ type cappedBuffer struct {
 func newCappedBuffer(limit int) *cappedBuffer {
 	return &cappedBuffer{remaining: limit}
 }
-
 func (b *cappedBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -54,7 +50,6 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 	}
 	return n, nil
 }
-
 func (b *cappedBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -64,12 +59,10 @@ func (b *cappedBuffer) String() string {
 	}
 	return out
 }
-
 func registerOwner(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
 	}
-
 	r.Register(commands.Command{
 		Name: "self", Description: "Aktifkan mode self (hanya owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -106,7 +99,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return c.Reply(fmt.Sprintf("*KONTAK OWNER %s* \nKartu kontak owner telah dikirim.", a.Name))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "status",
 		Description: "Status sistem bot",
@@ -126,7 +118,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "runtime",
 		Description: "Detail runtime dan penggunaan memori",
@@ -144,7 +135,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "gc",
 		Description: "Owner: jalankan garbage collector",
@@ -163,7 +153,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return c.Reply(fmt.Sprintf("GC selesai. Heap sebelum: %s | sesudah: %s | berkurang: %s", formatBytes(before.HeapAlloc), formatBytes(after.HeapAlloc), formatBytes(freed)))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "plugins", Description: "Daftar dan atur status plugin", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -203,7 +192,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return c.Reply(b.String())
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "reloadplugins",
 		Aliases:     []string{"reloadplugin"},
@@ -220,7 +208,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return c.Reply("Semua plugin berhasil dimuat ulang.")
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "eval",
 		Aliases:     []string{"js"},
@@ -235,7 +222,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return replyEvalResult(c, out, err)
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "exec",
 		Aliases:     []string{"shell", "sh"},
@@ -250,7 +236,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return replyEvalResult(c, out, err)
 		},
 	})
-
 	r.Register(commands.Command{
 		Name:        "evalhelp",
 		Description: "Bantuan eval dan shell owner",
@@ -260,9 +245,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 			return c.Reply("*OWNER EVAL / SHELL*\n$ perintah       shell (PowerShell di Windows)\n=> kode          JavaScript\n-> kode          JavaScript async\n~> kode          JavaScript async\n> kode           JavaScript tanpa prefix bot\n" + r.DisplayPrefix() + "eval kode JavaScript\n" + r.DisplayPrefix() + "exec perintah shell\n\n*KIRIM PESAN / MEDIA VIA EVAL*\n=> await app.SendMessage(chat, \"Halo!\")\n=> await app.SendText(chat, \"Teks biasa\")\n=> await app.SendImage(chat, base64, \"image/jpeg\", \"caption\")\n=> await app.SendVideo(chat, base64, \"video/mp4\", \"caption\")\n=> await app.SendAudio(chat, base64, \"audio/mpeg\")\n=> await app.SendDocument(chat, base64, \"application/pdf\", \"file.pdf\", \"\")\n=> await app.SendContact(chat, \"Nama\", \"6281234567890\")\n=> await app.SendPollTracked(chat, \"Pertanyaan?\", [\"Ya\",\"Tidak\"], 1, \"poll\")\n\n*TOMBOL INTERAKTIF VIA EVAL*\n=> await app.SendQuickReplies(chat, \"Pilih menu\", \"Footer\", [{id:\"tes_a\",text:\"A\"},{id:\"tes_b\",text:\"B\"}])\n=> await app.SendNativeFlow(chat, {body:\"Tes tombol\",footer:\"Footer\",buttons:[{name:\"quick_reply\",params:{display_text:\"Klik\",id:\"tes_klik\"}}]})\n=> await app.SendURLButton(chat, \"Kunjungi situs\", \"Buka\", \"https://example.com\")\n\n`app` dan `chat` tersedia otomatis saat eval dipanggil dari chat. Method app yang didukung: SendMessage, SendText, SendImage, SendVideo, SendAudio, SendDocument, SendContact, SendPollTracked, SendQuickReplies, SendNativeFlow, SendNativeFlowWithOptions, SendURLButton, SendCallButton, SendCopyButton. Argumen `chat` opsional (default chat aktif). Media dikirim sebagai base64. Hanya owner. JavaScript membutuhkan Node.js di PATH. Timeout 15 detik; output dibatasi.")
 		},
 	})
-
-	// Raw-message hook berjalan sebelum pemeriksaan prefix command di core.
-	// Karena itu simbol eval dapat digunakan langsung tanpa prefix bot.
 	a.OnRawMessage = func(chat types.JID, sender, message string) bool {
 		if !a.IsOwner(sender) {
 			return false
@@ -287,7 +269,6 @@ func registerOwner(a *core.App, r *commands.Registry) {
 		return true
 	}
 }
-
 func parseOwnerRawEval(message string) (mode, code string, ok bool) {
 	message = strings.TrimSpace(message)
 	switch {
@@ -313,13 +294,9 @@ type evalAction struct {
 
 const evalActionMarker = "__MOUNTBOT_EVAL_ACTIONS__="
 
-// runJavaScript keeps Node.js as the JS runtime, while exposing a small app
-// bridge. Calls made through globalThis.app are serialized by Node and then
-// executed by the Go process against the current chat and connected WA client.
 func runJavaScript(source string) (string, error) {
 	return runJavaScriptInContext(source, nil, types.JID{})
 }
-
 func runJavaScriptInContext(source string, app *core.App, currentChat types.JID) (string, error) {
 	if strings.TrimSpace(source) == "" {
 		return "", fmt.Errorf("kode JavaScript kosong")
@@ -331,7 +308,6 @@ func runJavaScriptInContext(source string, app *core.App, currentChat types.JID)
 	if err != nil {
 		return "", fmt.Errorf("Node.js tidak ditemukan di PATH; install Node.js untuk fitur JavaScript")
 	}
-
 	const runner = `const util = require('node:util');
 const src = process.argv[1] || '';
 const defaultChat = process.argv[2] || '';
@@ -369,7 +345,6 @@ const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
   if (result !== undefined) console.log(typeof result === 'string' ? result : util.inspect(result, {depth: 5, colors: false}));
   console.log('` + evalActionMarker + `' + JSON.stringify(actions));
 })().catch(err => { console.error(err && err.stack ? err.stack : err); process.exitCode = 1; });`
-
 	ctx, cancel := context.WithTimeout(context.Background(), ownerEvalTimeout)
 	defer cancel()
 	buf := newCappedBuffer(ownerEvalMaxOut)
@@ -396,7 +371,6 @@ const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
 	}
 	return strings.TrimSpace(output), err
 }
-
 func extractEvalActions(output string) (string, []evalAction, error) {
 	idx := strings.LastIndex(output, evalActionMarker)
 	if idx < 0 {
@@ -412,7 +386,6 @@ func extractEvalActions(output string) (string, []evalAction, error) {
 	}
 	return strings.TrimSpace(output[:idx]), actions, nil
 }
-
 func evalArgString(args []json.RawMessage, index int, fallback string) (string, error) {
 	if index >= len(args) || string(args[index]) == "null" {
 		return fallback, nil
@@ -423,9 +396,6 @@ func evalArgString(args []json.RawMessage, index int, fallback string) (string, 
 	}
 	return value, nil
 }
-
-// evalArgBytes decodes a base64 (standard or URL-safe) string argument into a
-// byte slice, used for media sends (SendImage/SendVideo/SendAudio/SendDocument).
 func evalArgBytes(args []json.RawMessage, index int) ([]byte, error) {
 	if index >= len(args) || string(args[index]) == "null" {
 		return nil, fmt.Errorf("argumen %d wajib diisi (base64)", index+1)
@@ -446,7 +416,6 @@ func evalArgBytes(args []json.RawMessage, index int) ([]byte, error) {
 	}
 	return nil, fmt.Errorf("argumen %d bukan base64 yang valid", index+1)
 }
-
 func evalTargetChat(args []json.RawMessage, current types.JID) (types.JID, int, error) {
 	if len(args) == 0 {
 		if current.User == "" && current.Server == "" {
@@ -467,7 +436,6 @@ func evalTargetChat(args []json.RawMessage, current types.JID) (types.JID, int, 
 	}
 	return jid, 1, nil
 }
-
 func dispatchEvalAction(ctx context.Context, app *core.App, current types.JID, action evalAction) error {
 	jid, offset, err := evalTargetChat(action.Args, current)
 	if err != nil {
@@ -672,7 +640,6 @@ func dispatchEvalAction(ctx context.Context, app *core.App, current types.JID, a
 		return fmt.Errorf("method app.%s tidak didukung", action.Method)
 	}
 }
-
 func runShell(source string) (string, error) {
 	if strings.TrimSpace(source) == "" {
 		return "", fmt.Errorf("perintah shell kosong")
@@ -682,7 +649,6 @@ func runShell(source string) (string, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), ownerEvalTimeout)
 	defer cancel()
-
 	var cmd *exec.Cmd
 	if runtime.GOOS == "windows" {
 		ps, err := exec.LookPath("powershell.exe")
@@ -708,11 +674,9 @@ func runShell(source string) (string, error) {
 	}
 	return strings.TrimSpace(buf.String()), err
 }
-
 func replyEvalResult(c *commands.Context, output string, err error) error {
 	return c.Reply(formatEvalOutput(output, err))
 }
-
 func formatEvalOutput(output string, err error) string {
 	output = strings.TrimSpace(output)
 	if output == "" {
@@ -723,7 +687,6 @@ func formatEvalOutput(output string, err error) string {
 	}
 	return "*Eval berhasil*\n" + output
 }
-
 func formatBytes(n uint64) string {
 	const unit = 1024
 	if n < unit {
@@ -736,7 +699,6 @@ func formatBytes(n uint64) string {
 	}
 	return fmt.Sprintf("%.2f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
 }
-
 func formatLastGC(ns uint64) string {
 	if ns == 0 {
 		return "belum pernah"

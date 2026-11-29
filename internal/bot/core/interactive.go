@@ -5,22 +5,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
-	"strings"
-
 	"github.com/polymorfa/hypermeow/proto/waCommon"
 	"github.com/polymorfa/hypermeow/proto/waE2E"
 	"github.com/polymorfa/hypermeow/types"
 	"github.com/polymorfa/hypermeow/types/events"
 	"google.golang.org/protobuf/proto"
+	"net/url"
+	"strings"
 )
 
 type InteractiveButton struct {
 	Name   string         `json:"name"`
 	Params map[string]any `json:"params"`
 }
-
-// InteractiveMessageOptions configures the body, header, footer and buttons.
 type InteractiveMessageOptions struct {
 	Title      string
 	ButtonText string
@@ -28,8 +25,6 @@ type InteractiveMessageOptions struct {
 	Footer     string
 	Buttons    []InteractiveButton
 }
-
-// NativeFlowButton is the friend-project compatible button definition.
 type NativeFlowButton struct {
 	Text   string
 	ID     string
@@ -39,24 +34,19 @@ type NativeFlowButton struct {
 	Name   string
 	Params map[string]any
 }
-
 type NativeFlowOptions struct {
 	Title      string
 	ButtonText string
 }
-
 type NativeFlowRow struct {
 	Title       string
 	Description string
 	ID          string
 }
-
 type NativeFlowSection struct {
 	Title string
 	Rows  []NativeFlowRow
 }
-
-// InteractiveResponse normalizes Native Flow, legacy button, template and list replies.
 type InteractiveResponse struct {
 	Event       *events.Message
 	Chat        types.JID
@@ -96,9 +86,6 @@ func NativeFlowButtonName(button NativeFlowButton) string {
 		return ""
 	}
 }
-
-// NativeFlowProblems validates the conservative quick-reply limit.
-// Keep quick replies to three buttons for compatibility across clients/accounts.
 func NativeFlowProblems(buttons []NativeFlowButton) []string {
 	if len(buttons) == 0 {
 		return []string{"native-flow requires at least one button"}
@@ -127,16 +114,12 @@ func NativeFlowProblems(buttons []NativeFlowButton) []string {
 	}
 	return problems
 }
-
 func stringPtr(value string) *string { return &value }
 func boolPtr(value bool) *bool       { return &value }
 func int32Ptr(value int32) *int32    { return &value }
-
-// NativeFlow builds the protobuf payload in the same way as the supplied helper.go.
 func NativeFlow(body, footer string, buttons []NativeFlowButton) *waE2E.Message {
 	return NativeFlowWithOptions(body, footer, buttons, NativeFlowOptions{})
 }
-
 func NativeFlowWithOptions(body, footer string, buttons []NativeFlowButton, options NativeFlowOptions) *waE2E.Message {
 	flowButtons := make([]*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton, 0, len(buttons)+1)
 	for _, button := range buttons {
@@ -156,21 +139,13 @@ func NativeFlowWithOptions(body, footer string, buttons []NativeFlowButton, opti
 		case "quick_reply":
 			params["id"] = button.ID
 		default:
-			// Preserve caller-supplied params for form, in-app, catalog and
-			// other supported Native Flow actions.
 		}
 		encoded, _ := json.Marshal(params)
 		flowButtons = append(flowButtons, &waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
 			Name: stringPtr(name), ButtonParamsJSON: stringPtr(string(encoded)),
 		})
 	}
-
-	// HyperMeow derives the <biz><interactive><native_flow> metadata from
-	// this protobuf. Keep the trailing nameless button: it is part of the
-	// wire format used by working HyperMeow Native Flow implementations and
-	// prevents HTTP 405 on accounts that reject a typed-only flow stanza.
 	flowButtons = append(flowButtons, &waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{})
-
 	version := int32(1)
 	interactive := &waE2E.InteractiveMessage{
 		Header: &waE2E.InteractiveMessage_Header{HasMediaAttachment: boolPtr(false)},
@@ -191,8 +166,6 @@ func NativeFlowWithOptions(body, footer string, buttons []NativeFlowButton, opti
 		InteractiveMessage: interactive,
 	}
 }
-
-// NativeFlowListSectionsMessage builds a single_select list payload.
 func NativeFlowListSectionsMessage(body, footer string, sections []NativeFlowSection, title string, buttonText ...string) *waE2E.InteractiveMessage {
 	sectionJSON := make([]map[string]any, 0, len(sections))
 	for _, section := range sections {
@@ -220,7 +193,7 @@ func NativeFlowListSectionsMessage(body, footer string, sections []NativeFlowSec
 		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
 			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
 				Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
-					button, {}, // trailing nameless entry used by HyperMeow's wire encoder
+					button, {},
 				},
 				MessageParamsJSON: stringPtr("{}"),
 				MessageVersion:    &version,
@@ -232,7 +205,6 @@ func NativeFlowListSectionsMessage(body, footer string, sections []NativeFlowSec
 	}
 	return interactive
 }
-
 func (a *App) sendNativeFlowMessage(ctx context.Context, jid types.JID, message *waE2E.Message, buttons []NativeFlowButton) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")
@@ -243,8 +215,6 @@ func (a *App) sendNativeFlowMessage(ctx context.Context, jid types.JID, message 
 	if problems := NativeFlowProblems(buttons); len(problems) > 0 {
 		return fmt.Errorf("native-flow button constraints: %s", strings.Join(problems, "; "))
 	}
-	// Send the protobuf Native Flow without custom biz nodes. The previous
-	// augmented payload was rejected by WhatsApp with server error 479.
 	resp, err := a.WA.SendMessage(ctx, jid, message)
 	if err != nil {
 		a.logf("INTERACTIVE", "native-flow send failed chat=%s: %v", jid, err)
@@ -253,8 +223,6 @@ func (a *App) sendNativeFlowMessage(ctx context.Context, jid types.JID, message 
 	a.logf("INTERACTIVE", "native-flow accepted by send API chat=%s messageID=%s buttons=%d (display/delivery must be verified on recipient)", jid, resp.ID, len(buttons))
 	return nil
 }
-
-// SendNativeFlow sends native-flow buttons with the additional WhatsApp biz/native_flow nodes.
 func (a *App) SendNativeFlow(ctx context.Context, jid types.JID, opts InteractiveMessageOptions) error {
 	if strings.TrimSpace(opts.Body) == "" {
 		return errors.New("interactive body tidak boleh kosong")
@@ -299,8 +267,6 @@ func (a *App) SendNativeFlow(ctx context.Context, jid types.JID, opts Interactiv
 	})
 	return a.sendNativeFlowMessage(ctx, jid, message, nativeButtons)
 }
-
-// SendNativeFlowWithOptions mirrors the helper API provided by your friend.
 func (a *App) SendNativeFlowWithOptions(ctx context.Context, jid types.JID, body string, buttons []NativeFlowButton, options NativeFlowOptions) error {
 	if strings.TrimSpace(body) == "" {
 		return errors.New("interactive body tidak boleh kosong")
@@ -311,21 +277,9 @@ func (a *App) SendNativeFlowWithOptions(ctx context.Context, jid types.JID, body
 	message := NativeFlowWithOptions(body, a.footerText(), buttons, options)
 	return a.sendNativeFlowMessage(ctx, jid, message, buttons)
 }
-
-// SendCommandReply standardizes plugin replies: decorated content plus quick
-// actions. If the account rejects native-flow payloads, it safely falls back to
-// decorated plain text so command execution is never lost.
-// defaultReplyButtons returns the quick_reply button attached to every command
-// reply so each response is actionable. Clicking it runs the "menu" command via
-// executeButtonFallback. Per-feature callers may pass their own buttons to
-// SendReplyButtons / SendReplyButtonsQuoted.
 func (a *App) defaultReplyButtons() []NativeFlowButton {
 	return []NativeFlowButton{{Text: "Menu", ID: "menu"}}
 }
-
-// SendReplyButtons sends body as a Native Flow interactive message carrying the
-// given buttons (all the same action type, max 3). If the interactive send is
-// rejected, it falls back to a plain text send so the message always lands.
 func (a *App) SendReplyButtons(ctx context.Context, chat types.JID, body, footer string, buttons []NativeFlowButton) error {
 	if ctx == nil {
 		ctx = context.Background()
@@ -339,9 +293,6 @@ func (a *App) SendReplyButtons(ctx context.Context, chat types.JID, body, footer
 	}
 	return a.SendText(ctx, chat, body)
 }
-
-// SendReplyButtonsQuoted is like SendReplyButtons but quotes the incoming event
-// (ContextInfo set on the interactive message). Falls back to plain text.
 func (a *App) SendReplyButtonsQuoted(ctx context.Context, event *events.Message, body, footer string, buttons []NativeFlowButton) error {
 	if event == nil {
 		return errors.New("quoted event tidak tersedia")
@@ -362,7 +313,6 @@ func (a *App) SendReplyButtonsQuoted(ctx context.Context, event *events.Message,
 	}
 	return a.SendText(ctx, event.Info.Chat, body)
 }
-
 func (a *App) SendCommandReply(ctx context.Context, jid types.JID, body string) error {
 	if a == nil {
 		return errors.New("app tidak tersedia")
@@ -383,17 +333,11 @@ func (a *App) SendCommandReply(ctx context.Context, jid types.JID, body string) 
 	}
 	message := fmt.Sprintf("%s %s %s %s\n%s", before, open, a.Name, close, body)
 	footer := strings.TrimSpace(a.footerText())
-	// Watermark (footer) is rendered ONCE: as the interactive message footer.
-	// Do not append it to the body — that would duplicate the watermark.
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	// Every reply carries an actionable button (Native Flow). Falls back to plain
-	// text if the interactive send is rejected. No ContextInfo/ExternalAdReply.
 	return a.SendReplyButtons(ctx, jid, message, footer, a.defaultReplyButtons())
 }
-
-// SendCommandReplyQuoted attaches the incoming message as quoted context.
 func (a *App) SendCommandReplyQuoted(ctx context.Context, event *events.Message, body string) error {
 	if a == nil || event == nil || a.WA == nil {
 		return errors.New("app atau quoted event tidak tersedia")
@@ -414,16 +358,11 @@ func (a *App) SendCommandReplyQuoted(ctx context.Context, event *events.Message,
 	}
 	message := fmt.Sprintf("%s %s %s %s\n%s", before, open, a.Name, close, body)
 	footer := strings.TrimSpace(a.footerText())
-	// Watermark rendered once via the interactive footer (no body duplication).
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	// Quoted reply carrying an actionable button. Falls back to plain text.
 	return a.SendReplyButtonsQuoted(ctx, event, message, footer, a.defaultReplyButtons())
 }
-
-// SendCommandReplyMentions sends a plain-text decorated response with mention metadata.
-// Interactive controls are sent only when a caller explicitly requests them.
 func (a *App) SendCommandReplyMentions(ctx context.Context, jid types.JID, body string, mentions []string) error {
 	if a == nil {
 		return errors.New("app tidak tersedia")
@@ -442,15 +381,12 @@ func (a *App) SendCommandReplyMentions(ctx context.Context, jid types.JID, body 
 	if close == "" {
 		close = "〕──╮"
 	}
-	// Watermark is appended exactly once at the end of the plain text body
-	// because mentions use SendTextMentions (no interactive footer slot).
 	message := fmt.Sprintf("%s %s %s %s\n%s", before, open, a.Name, close, body)
 	if footer := strings.TrimSpace(a.footerText()); footer != "" {
 		message += "\n\n" + footer
 	}
 	return a.SendTextMentions(ctx, jid, message, mentions)
 }
-
 func (a *App) SendCommandReplyMentionsQuoted(ctx context.Context, event *events.Message, body string, mentions []string) error {
 	if a == nil || event == nil || a.WA == nil {
 		return errors.New("app atau quoted event tidak tersedia")
@@ -469,7 +405,6 @@ func (a *App) SendCommandReplyMentionsQuoted(ctx context.Context, event *events.
 	if close == "" {
 		close = "〕──╮"
 	}
-	// Watermark appended exactly once (mentions path has no interactive footer).
 	message := fmt.Sprintf("%s %s %s %s\n%s", before, open, a.Name, close, body)
 	if footer := strings.TrimSpace(a.footerText()); footer != "" {
 		message += "\n\n" + footer
@@ -482,14 +417,10 @@ func (a *App) SendCommandReplyMentionsQuoted(ctx context.Context, event *events.
 	_, err := a.WA.SendMessage(ctx, event.Info.Chat, &waE2E.Message{ExtendedTextMessage: &waE2E.ExtendedTextMessage{Text: stringPtr(message), ContextInfo: ci}})
 	return err
 }
-
 func (a *App) footerText() string {
 	if a == nil {
 		return ""
 	}
-	// FooterEnabled toggles whether the watermark is appended at all. When
-	// false the bot replies with no footer line (no watermark), which is the
-	// "use footer: off" dashboard option.
 	a.settingsMu.RLock()
 	enabled := a.FooterEnabled
 	a.settingsMu.RUnlock()
@@ -498,7 +429,6 @@ func (a *App) footerText() string {
 	}
 	return a.Footer
 }
-
 func quotedContext(event *events.Message) *waE2E.ContextInfo {
 	if event == nil {
 		return nil
@@ -509,8 +439,6 @@ func quotedContext(event *events.Message) *waE2E.ContextInfo {
 	}
 	return contextInfo
 }
-
-// SendNativeFlowQuoted sends a Native Flow message with quoted-message context.
 func (a *App) SendNativeFlowQuoted(ctx context.Context, event *events.Message, body string, buttons []NativeFlowButton) error {
 	if event == nil {
 		return errors.New("event pesan tidak boleh nil")
@@ -525,8 +453,6 @@ func (a *App) SendNativeFlowQuoted(ctx context.Context, event *events.Message, b
 	message.GetInteractiveMessage().ContextInfo = quotedContext(event)
 	return a.sendNativeFlowMessage(ctx, event.Info.Chat, message, buttons)
 }
-
-// SendNativeFlowSingleSelect sends a native-flow single-select list.
 func (a *App) SendNativeFlowSingleSelect(ctx context.Context, jid types.JID, body string, sections []NativeFlowSection, title string, quoted ...*events.Message) error {
 	var quote *events.Message
 	if len(quoted) > 0 {
@@ -538,10 +464,6 @@ func (a *App) SendNativeFlowSingleSelect(ctx context.Context, jid types.JID, bod
 	}
 	return a.SendNativeFlowSingleSelectOptions(ctx, jid, body, sections, title, buttonText, quote)
 }
-
-// SendNativeFlowSingleSelectOptions sends a WhatsApp single-select Native Flow.
-// It deliberately sends only the protobuf InteractiveMessage. Custom biz
-// AdditionalNodes were previously rejected by WhatsApp with error 479.
 func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.JID, body string, sections []NativeFlowSection, title, buttonText string, quoted *events.Message) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")
@@ -558,7 +480,6 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 	if len(sections) == 0 {
 		return errors.New("single-select membutuhkan minimal satu section")
 	}
-
 	sectionJSON := make([]map[string]any, 0, len(sections))
 	totalRows := 0
 	for _, section := range sections {
@@ -591,15 +512,12 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 	if totalRows == 0 {
 		return errors.New("single-select tidak memiliki baris pilihan")
 	}
-	// WhatsApp clients accept at most 10 selectable rows in a list message.
-	// Send larger menus as paginated quick_reply messages instead.
 	if totalRows > 10 {
 		return fmt.Errorf("single-select maksimal 10 baris, diterima %d; gunakan menu quick-reply bertahap", totalRows)
 	}
 	if len(sectionJSON) > 10 {
 		return fmt.Errorf("single-select maksimal 10 section, diterima %d", len(sectionJSON))
 	}
-
 	params := map[string]any{
 		"title":      title,
 		"buttonText": buttonText,
@@ -609,7 +527,6 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 	if err != nil {
 		return fmt.Errorf("encode single-select params: %w", err)
 	}
-
 	version := int32(1)
 	interactive := &waE2E.InteractiveMessage{
 		Header: &waE2E.InteractiveMessage_Header{
@@ -620,15 +537,12 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 		},
 		InteractiveMessage: &waE2E.InteractiveMessage_NativeFlowMessage_{
 			NativeFlowMessage: &waE2E.InteractiveMessage_NativeFlowMessage{
-				// HyperMeow derives the biz/native_flow stanza name from the final
-				// button. Keep a nameless trailing button so it emits name="mixed";
-				// omitting it can make WhatsApp reject single-select with error 405.
 				Buttons: []*waE2E.InteractiveMessage_NativeFlowMessage_NativeFlowButton{
 					{
 						Name:             stringPtr("single_select"),
 						ButtonParamsJSON: stringPtr(string(encoded)),
 					},
-					{}, // required trailing nameless button
+					{},
 				},
 				MessageParamsJSON: stringPtr("{}"),
 				MessageVersion:    &version,
@@ -641,7 +555,6 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 	if quoted != nil {
 		interactive.ContextInfo = quotedContext(quoted)
 	}
-
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -657,8 +570,6 @@ func (a *App) SendNativeFlowSingleSelectOptions(ctx context.Context, jid types.J
 	a.logf("INTERACTIVE", "single-select accepted by send API chat=%s messageID=%s sections=%d rows=%d (display/delivery must be verified on recipient)", jid, resp.ID, len(sectionJSON), totalRows)
 	return nil
 }
-
-// SendListMessage sends a WhatsApp single-select list using the full sections/rows schema.
 func (a *App) SendListMessage(ctx context.Context, jid types.JID, body, title, buttonText, footer string, sections []NativeFlowSection, quoted *events.Message) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")
@@ -702,19 +613,6 @@ func (a *App) SendListMessage(ctx context.Context, jid types.JID, body, title, b
 	a.logf("INTERACTIVE", "list accepted chat=%s id=%s sections=%d rows=%d", jid, resp.ID, len(sections), rows)
 	return nil
 }
-
-// SendListMessagePaginated sends every section/row to the chat by splitting
-// the input into chunks that fit within WhatsApp's 10-sections × 10-rows-per-
-// message limit. A trailing "Halaman berikutnya" / "Halaman sebelumnya" row
-// is appended to each chunk so the user can navigate by tapping a row whose
-// ID is the next-page command (the caller is responsible for routing that
-// command back into a re-call of this helper with page+1).
-//
-// Returns the number of messages actually sent. When sections is empty it
-// returns 0 without error.
-//
-// pageIDPrefix is used to build the navigation row ID; the convention is
-// "<prefix> page <N>" where N is the next page number.
 func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body, title, buttonText, footer string, sections []NativeFlowSection, pageIDPrefix string, page int) (int, error) {
 	if a == nil || a.WA == nil {
 		return 0, errors.New("app / WA client nil")
@@ -722,7 +620,6 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 	if len(sections) == 0 {
 		return 0, nil
 	}
-	// Flatten (section, row) pairs while preserving section grouping.
 	type item struct {
 		section int
 		row     NativeFlowRow
@@ -733,8 +630,6 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 			items = append(items, item{section: si, row: r})
 		}
 	}
-	// 10 rows per page is the WhatsApp hard cap. We reserve one slot for the
-	// navigation row, so each page carries 9 data rows.
 	const dataRowsPerPage = 9
 	totalItems := len(items)
 	pages := (totalItems + dataRowsPerPage - 1) / dataRowsPerPage
@@ -752,7 +647,6 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 	if end > totalItems {
 		end = totalItems
 	}
-	// Re-group the items on this page into sections (max 10 sections/page).
 	pageSections := []NativeFlowSection{}
 	currentSection := -1
 	var current *NativeFlowSection
@@ -766,7 +660,6 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 		}
 		current.Rows = append(current.Rows, it.row)
 	}
-	// Append the navigation row as its own section so the user can tap.
 	navTitle := fmt.Sprintf("Halaman %d/%d", page, pages)
 	navRow := NativeFlowRow{Title: navTitle, ID: pageIDPrefix + " page " + fmt.Sprintf("%d", page)}
 	if page > 1 {
@@ -778,11 +671,9 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 		navRow.ID = fmt.Sprintf("%s page %d", pageIDPrefix, page+1)
 	}
 	pageSections = append(pageSections, NativeFlowSection{Title: "Navigasi", Rows: []NativeFlowRow{navRow}})
-	// Trim to 10 sections if necessary (very unlikely — 9 rows rarely span 10 sections).
 	if len(pageSections) > 10 {
 		pageSections = pageSections[:10]
 	}
-	// Trim each section to 10 rows (defensive; should not trigger).
 	for i := range pageSections {
 		if len(pageSections[i].Rows) > 10 {
 			pageSections[i].Rows = pageSections[i].Rows[:10]
@@ -794,9 +685,6 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 	}
 	return 1, a.SendListMessage(ctx, jid, caption, title, buttonText, footer, pageSections, nil)
 }
-
-// SendInteractive is the generic entry point for supported Native Flow actions.
-// For action-specific fields, pass the WhatsApp-native keys in InteractiveButton.Params.
 func (a *App) SendInteractive(ctx context.Context, jid types.JID, opts InteractiveMessageOptions) error {
 	return a.SendNativeFlow(ctx, jid, opts)
 }
@@ -821,7 +709,6 @@ func (a *App) React(ctx context.Context, chat types.JID, key *waCommon.MessageKe
 	})
 	return err
 }
-
 func messageKey(event *events.Message) *waCommon.MessageKey {
 	if event == nil {
 		return nil
@@ -833,14 +720,12 @@ func messageKey(event *events.Message) *waCommon.MessageKey {
 		Participant: stringPtr(event.Info.Sender.String()),
 	}
 }
-
 func (a *App) reactEvent(ctx context.Context, event *events.Message, emoji string) error {
 	if event == nil {
 		return errors.New("event pesan tidak boleh nil")
 	}
 	return a.React(ctx, event.Info.Chat, messageKey(event), emoji)
 }
-
 func (a *App) replyQuoted(ctx context.Context, event *events.Message) Reply {
 	return func(text string) {
 		if a == nil || a.WA == nil || !a.WA.IsConnected() || event == nil || strings.TrimSpace(text) == "" {
@@ -860,8 +745,6 @@ func (a *App) replyQuoted(ctx context.Context, event *events.Message) Reply {
 		}
 	}
 }
-
-// SendQuickReplies sends up to three quick_reply choices.
 func (a *App) SendQuickReplies(ctx context.Context, jid types.JID, body, footer string, choices ...struct{ ID, Text string }) error {
 	if len(choices) == 0 || len(choices) > 3 {
 		return errors.New("quick reply harus berisi 1 sampai 3 pilihan")
@@ -894,7 +777,6 @@ func (a *App) SendQuickReplies(ctx context.Context, jid types.JID, body, footer 
 	}
 	return nil
 }
-
 func (a *App) SendURLButton(ctx context.Context, jid types.JID, body, text, targetURL string) error {
 	u, err := url.ParseRequestURI(strings.TrimSpace(targetURL))
 	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
@@ -907,7 +789,6 @@ func (a *App) SendURLButton(ctx context.Context, jid types.JID, body, text, targ
 		}}},
 	})
 }
-
 func (a *App) SendCallButton(ctx context.Context, jid types.JID, body, text, phone string) error {
 	phone = strings.TrimSpace(phone)
 	if phone == "" {
@@ -920,9 +801,6 @@ func (a *App) SendCallButton(ctx context.Context, jid types.JID, body, text, pho
 		}}},
 	})
 }
-
-// SendNativeFlowAction exposes any supported action (for example form_message,
-// inapp_signup, cta_app or catalog_message) with its native parameter object.
 func (a *App) SendNativeFlowAction(ctx context.Context, jid types.JID, body, footer, action string, params map[string]any) error {
 	action = strings.TrimSpace(action)
 	if !webSupportedNativeFlows[action] {
@@ -939,15 +817,12 @@ func (a *App) SendNativeFlowAction(ctx context.Context, jid types.JID, body, foo
 		Buttons: []InteractiveButton{{Name: action, Params: params}},
 	})
 }
-
 func (a *App) SendFormMessage(ctx context.Context, jid types.JID, body, footer string, params map[string]any) error {
 	return a.SendNativeFlowAction(ctx, jid, body, footer, "form_message", params)
 }
-
 func (a *App) SendInAppSignup(ctx context.Context, jid types.JID, body, footer string, params map[string]any) error {
 	return a.SendNativeFlowAction(ctx, jid, body, footer, "inapp_signup", params)
 }
-
 func (a *App) SendCopyButton(ctx context.Context, jid types.JID, body, text, copyCode string) error {
 	if strings.TrimSpace(copyCode) == "" {
 		return errors.New("teks yang akan disalin tidak boleh kosong")
@@ -959,7 +834,6 @@ func (a *App) SendCopyButton(ctx context.Context, jid types.JID, body, text, cop
 		}}},
 	})
 }
-
 func parseNativeFlowResponse(raw string) (id, display string, params map[string]any) {
 	params = make(map[string]any)
 	if strings.TrimSpace(raw) == "" {
@@ -976,7 +850,6 @@ func parseNativeFlowResponse(raw string) (id, display string, params map[string]
 	}
 	return
 }
-
 func (a *App) onInteractiveEvent(evt interface{}) {
 	v, ok := evt.(*events.Message)
 	if !ok || v == nil || v.Message == nil || v.Info.IsFromMe {
@@ -1018,15 +891,11 @@ func (a *App) onInteractiveEvent(evt interface{}) {
 	default:
 		return
 	}
-
 	a.logf("INTERACTIVE", "received kind=%s chat=%s sender=%s buttonID=%q display=%q name=%q",
 		resp.Kind, resp.Chat, resp.Sender, resp.ButtonID, resp.DisplayText, resp.ButtonName)
 	if resp.ButtonID == "" {
 		a.logf("INTERACTIVE", "response parsed but has no actionable ID; raw=%q", resp.RawJSON)
 	}
-	// Callback is an observer/extension hook. Do not let it swallow the
-	// built-in command dispatcher; otherwise a parsed button appears to do
-	// nothing whenever a callback is configured.
 	if a.OnInteractiveResponse != nil {
 		a.OnInteractiveResponse(resp)
 	}

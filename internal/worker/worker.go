@@ -5,17 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
-	"time"
-
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-
+	"log"
 	"mountstore/internal/config"
 	"mountstore/internal/domain"
 	"mountstore/internal/email"
 	"mountstore/internal/repository"
 	"mountstore/internal/service"
+	"time"
 )
 
 type Worker struct {
@@ -30,11 +28,9 @@ type Worker struct {
 func New(repo *repository.Repository, cfg *config.Config, commerce *service.CommerceService, emailService *email.Service, notify *service.NotificationService) *Worker {
 	return &Worker{repo: repo, cfg: cfg, commerce: commerce, email: emailService, notify: notify, interval: time.Duration(cfg.WorkerIntervalSeconds) * time.Second}
 }
-
 func (w *Worker) Start(ctx context.Context) {
 	go w.loop(ctx)
 }
-
 func (w *Worker) loop(ctx context.Context) {
 	ticker := time.NewTicker(w.interval)
 	scheduler := time.NewTicker(time.Minute)
@@ -54,7 +50,6 @@ func (w *Worker) loop(ctx context.Context) {
 		}
 	}
 }
-
 func (w *Worker) runDue(ctx context.Context) {
 	if !w.repo.Gate.TryAcquire() {
 		return
@@ -80,7 +75,6 @@ func (w *Worker) runDue(ctx context.Context) {
 		}
 	}
 }
-
 func (w *Worker) handle(ctx context.Context, job *domain.BackgroundJob) error {
 	switch job.Type {
 	case "order.process":
@@ -135,7 +129,6 @@ func (w *Worker) handle(ctx context.Context, job *domain.BackgroundJob) error {
 		return fmt.Errorf("unknown job type: %s", job.Type)
 	}
 }
-
 func (w *Worker) monitor(ctx context.Context) {
 	if !w.repo.Gate.TryAcquire() {
 		return
@@ -170,7 +163,6 @@ func (w *Worker) monitor(ctx context.Context) {
 		}
 	}
 }
-
 func (w *Worker) schedule(ctx context.Context) {
 	if !w.repo.Gate.TryAcquire() {
 		return

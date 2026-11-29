@@ -3,15 +3,14 @@ package commands
 import (
 	"context"
 	"fmt"
+	"github.com/polymorfa/hypermeow/types"
+	"github.com/polymorfa/hypermeow/types/events"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
-
-	"github.com/polymorfa/hypermeow/types"
-	"github.com/polymorfa/hypermeow/types/events"
 )
 
 type Context struct {
@@ -22,7 +21,7 @@ type Context struct {
 	IsGroup, IsOwner, IsAdmin bool
 	IsVIP, IsPremium          bool
 	IsEnterprise              bool
-	Prefix                    string // literal prefix actually used by this incoming command
+	Prefix                    string
 	QuotedMessage             *events.Message
 	LimitRemaining            int
 	ConsumeLimit              func(int) error
@@ -30,21 +29,14 @@ type Context struct {
 	RawArgs                   string
 	Reply                     func(string) error
 	ReplyMentions             func(string, []string) error
-	// ReplyButtons sends a Native Flow interactive reply carrying the given
-	// buttons. All buttons must share one action type (quick_reply / cta_url /
-	// cta_copy / cta_call), max 3. Core wires this to App.SendReplyButtons.
-	ReplyButtons func(body, footer string, buttons []ButtonSpec) error
+	ReplyButtons              func(body, footer string, buttons []ButtonSpec) error
 }
-
-// ButtonSpec is the commands-package button definition passed to ReplyButtons.
-// Populate exactly one of ID (quick_reply), URL (cta_url), Copy (cta_copy) or
-// Phone (cta_call) per button.
 type ButtonSpec struct {
 	Text  string
-	ID    string // quick_reply
-	URL   string // cta_url
-	Copy  string // cta_copy
-	Phone string // cta_call
+	ID    string
+	URL   string
+	Copy  string
+	Phone string
 }
 type Handler func(*Context) error
 type Command struct {
@@ -58,25 +50,20 @@ type Command struct {
 	Handler                                                    Handler
 }
 type Registry struct {
-	Prefix        string // configured prefix: literal or anchored regular expression
+	Prefix        string
 	prefixDisplay string
 	lastUsedMu    sync.RWMutex
-	lastUsed      string // literal prefix most recently matched on an incoming command
+	lastUsed      string
 	pollMu        sync.RWMutex
-	polls         map[string]*TrackedPoll // poll creation message ID -> tracked poll metadata
+	polls         map[string]*TrackedPoll
 	mu            sync.RWMutex
 	items         map[string]Command
 }
-
-// TrackedPoll records a poll the bot has seen created (either via a registered
-// command through SendPollTracked, or observed in a chat via trackPollCreation).
-// Options holds the option labels in creation order so incoming vote hashes can
-// be mapped back to human-readable labels.
 type TrackedPoll struct {
-	Command   string    // lower-cased owning command name, "" for user-created polls
-	Question  string    // poll question text (best-effort)
-	Options   []string  // option labels in creation order
-	CreatedAt time.Time // when the poll was first observed
+	Command   string
+	Question  string
+	Options   []string
+	CreatedAt time.Time
 }
 
 func NewRegistry(prefix string) *Registry {
@@ -129,8 +116,6 @@ func (r *Registry) List() []Command {
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
-
-// Replace swaps the full command table atomically; used by plugin reload.
 func (r *Registry) Replace(commands []Command) {
 	if r == nil {
 		return
@@ -156,8 +141,6 @@ func (r *Registry) Replace(commands []Command) {
 	r.items = next
 	r.mu.Unlock()
 }
-
-// Remove deletes a command and all of its aliases from the active registry.
 func (r *Registry) Remove(name string) bool {
 	if r == nil {
 		return false
@@ -176,8 +159,6 @@ func (r *Registry) Remove(name string) bool {
 	}
 	return true
 }
-
-// UpdateMetadata changes only the display metadata of a registered command.
 func (r *Registry) UpdateMetadata(name, description, category string) bool {
 	if r == nil {
 		return false
@@ -200,8 +181,6 @@ func (r *Registry) UpdateMetadata(name, description, category string) bool {
 	}
 	return true
 }
-
-// CategoryForCommand keeps menu categorization consistent across all plugins.
 func CategoryForCommand(name string) string {
 	name = strings.ToLower(strings.TrimSpace(name))
 	switch name {
@@ -234,9 +213,6 @@ func CategoryForCommand(name string) string {
 		return "Lainnya"
 	}
 }
-
-// detectPrefixDisplay returns a representative literal prefix for menus/help.
-// For a regex character class it uses the first configured character.
 func detectPrefixDisplay(configured string) string {
 	p := strings.TrimSpace(configured)
 	if p == "" {
@@ -268,17 +244,12 @@ func detectPrefixDisplay(configured string) string {
 	}
 	return p
 }
-
 func firstPrefixRune(s string) (rune, int) {
 	for _, r := range s {
 		return r, len(string(r))
 	}
 	return 0, 0
 }
-
-// stripPrefix supports literal prefixes (including regex metacharacters such
-// as "."), and explicitly anchored regex patterns beginning with "^".
-// Regex matches must start at byte zero; invalid patterns fail closed.
 func stripPrefix(input, configured string) (string, string, bool) {
 	input = strings.TrimLeftFunc(input, unicode.IsSpace)
 	p := strings.TrimSpace(configured)
@@ -301,10 +272,6 @@ func stripPrefix(input, configured string) (string, string, bool) {
 	}
 	return "", "", false
 }
-
-// DisplayPrefix is intended for user-facing help and menu labels. It prefers
-// the literal prefix that was most recently matched on an incoming command,
-// so when the user types "#menu" the menus show "#menu" instead of ".".
 func (r *Registry) DisplayPrefix() string {
 	if r == nil {
 		return "."
@@ -321,9 +288,6 @@ func (r *Registry) DisplayPrefix() string {
 	}
 	return detectPrefixDisplay(r.Prefix)
 }
-
-// SetLastUsedPrefix records the literal prefix actually matched on an incoming
-// command so subsequent menus reflect what the user types.
 func (r *Registry) SetLastUsedPrefix(p string) {
 	if r == nil || strings.TrimSpace(p) == "" {
 		return
@@ -332,8 +296,6 @@ func (r *Registry) SetLastUsedPrefix(p string) {
 	r.lastUsed = p
 	r.lastUsedMu.Unlock()
 }
-
-// LastUsedPrefix returns the most recently matched literal prefix (may be empty).
 func (r *Registry) LastUsedPrefix() string {
 	if r == nil {
 		return ""
@@ -342,21 +304,12 @@ func (r *Registry) LastUsedPrefix() string {
 	defer r.lastUsedMu.RUnlock()
 	return r.lastUsed
 }
-
-// RegisterPoll associates a poll creation message ID with the command that
-// created it, plus the option labels, so vote events for that poll can be
-// routed back to the command and mapped to human-readable labels.
 func (r *Registry) RegisterPoll(pollID, commandName string, options ...string) {
 	r.registerPoll(pollID, commandName, "", options)
 }
-
-// RegisterPollCreation records a poll creation the bot observed in a chat (not
-// created by a command) so subsequent votes on it are detected and labeled.
-// commandName is left empty to mark it as a user-created poll.
 func (r *Registry) RegisterPollCreation(pollID, question string, options []string) {
 	r.registerPoll(pollID, "", question, options)
 }
-
 func (r *Registry) registerPoll(pollID, commandName, question string, options []string) {
 	if r == nil || strings.TrimSpace(pollID) == "" {
 		return
@@ -379,9 +332,6 @@ func (r *Registry) registerPoll(pollID, commandName, question string, options []
 		CreatedAt: time.Now(),
 	}
 }
-
-// LookupPoll returns the tracked poll metadata for a poll creation message ID
-// (and true), or nil / false if the poll was never observed by the bot.
 func (r *Registry) LookupPoll(pollID string) (*TrackedPoll, bool) {
 	if r == nil || strings.TrimSpace(pollID) == "" {
 		return nil, false
@@ -394,9 +344,6 @@ func (r *Registry) LookupPoll(pollID string) (*TrackedPoll, bool) {
 	p, ok := r.polls[strings.TrimSpace(pollID)]
 	return p, ok
 }
-
-// PollOptions returns the option labels stored for a tracked poll (and true),
-// or nil / false if the poll is unknown. Used to map vote hashes back to labels.
 func (r *Registry) PollOptions(pollID string) ([]string, bool) {
 	p, ok := r.LookupPoll(pollID)
 	if !ok || p == nil {
@@ -404,8 +351,6 @@ func (r *Registry) PollOptions(pollID string) ([]string, bool) {
 	}
 	return p.Options, true
 }
-
-// ForgetPoll removes a tracked poll (for example after the poll expired).
 func (r *Registry) ForgetPoll(pollID string) {
 	if r == nil {
 		return
@@ -416,8 +361,6 @@ func (r *Registry) ForgetPoll(pollID string) {
 		delete(r.polls, strings.TrimSpace(pollID))
 	}
 }
-
-// TrackedPolls returns a snapshot of all tracked poll IDs and their metadata.
 func (r *Registry) TrackedPolls() map[string]*TrackedPoll {
 	if r == nil {
 		return map[string]*TrackedPoll{}
@@ -430,13 +373,9 @@ func (r *Registry) TrackedPolls() map[string]*TrackedPoll {
 	}
 	return out
 }
-
 func StripPrefix(input, configured string) (string, string, bool) {
 	return stripPrefix(input, configured)
 }
-
-// Execute returns handled=false for ordinary chat messages. It returns true
-// only when the configured command prefix was present.
 func (r *Registry) Execute(c *Context, input string) (bool, error) {
 	if r == nil || c == nil {
 		return false, fmt.Errorf("command registry/context nil")
@@ -445,7 +384,6 @@ func (r *Registry) Execute(c *Context, input string) (bool, error) {
 	if !ok {
 		return false, nil
 	}
-	// Remember the literal prefix the user actually typed so menus/help use it.
 	r.SetLastUsedPrefix(usedPrefix)
 	body = strings.TrimSpace(body)
 	if body == "" {
@@ -455,19 +393,12 @@ func (r *Registry) Execute(c *Context, input string) (bool, error) {
 	name := strings.ToLower(parts[0])
 	raw := ""
 	if len(parts) > 1 {
-		// Keep user spacing in RawArgs while safely locating the command token.
 		trimmed := strings.TrimLeftFunc(body[len(parts[0]):], unicode.IsSpace)
 		raw = strings.TrimSpace(trimmed)
 	}
 	cmd, found := r.Get(name)
 	if !found {
-		// Similarity-based "did you mean" using the full command registry
-		// (names + aliases). Threshold 0.6 keeps the suggestions relevant;
-		// we never recommend a command whose similarity is below the cutoff.
 		suggestions := r.SuggestBySimilarity(name, 0.6, 3)
-		// Prefer buttons for "did you mean" so the user can tap to run the
-		// closest command. Falls back to a plain text hint when buttons are
-		// unavailable (e.g. no interactive socket wired).
 		if c.ReplyButtons != nil && len(suggestions) > 0 {
 			btns := make([]ButtonSpec, 0, len(suggestions))
 			for _, s := range suggestions {
@@ -475,10 +406,6 @@ func (r *Registry) Execute(c *Context, input string) (bool, error) {
 			}
 			return true, c.ReplyButtons("Perintah belum tersedia. Mungkin maksud kamu:", "", btns)
 		}
-		// Convert the "not found" path into an actionable instruction: tell the
-		// user how to discover the right command instead of stopping at "error".
-		// Each suggestion carries a one-line usage example pulled from the
-		// command's Description so the user knows what it does.
 		message := "Perintah *" + name + "* tidak dikenal.\n\nCara melanjutkan:\n• Ketik " + usedPrefix + "menu untuk melihat semua kategori.\n• Ketik " + usedPrefix + "help <nama> untuk panduan singkat sebuah perintah.\n• Periksa ejaan; prefix aktif adalah \"" + usedPrefix + "\"."
 		if len(suggestions) > 0 {
 			message += "\n\nMungkin maksud kamu:"
@@ -521,9 +448,6 @@ func (r *Registry) Execute(c *Context, input string) (bool, error) {
 		}
 		return true, nil
 	}
-	// Daily limit (default 1000/day) applies to every command. Owners and admins
-	// are exempt. A command may declare a higher LimitCost; otherwise the cost
-	// defaults to 1 per invocation.
 	if !c.IsOwner && !c.IsAdmin {
 		cost := cmd.LimitCost
 		if cost <= 0 {
@@ -554,9 +478,6 @@ func (r *Registry) Execute(c *Context, input string) (bool, error) {
 	}
 	return true, cmd.Handler(c)
 }
-
-// Suggest returns the closest registered command when its edit distance is small.
-// It is advisory only: misspelled commands are never executed automatically.
 func (r *Registry) Suggest(input string, maxDistance int) string {
 	if r == nil {
 		return ""
@@ -583,10 +504,6 @@ func (r *Registry) Suggest(input string, maxDistance int) string {
 	}
 	return best
 }
-
-// SuggestList returns up to limit command names whose edit distance to input is
-// <= maxDistance, sorted by closeness then alphabetically. Used to render
-// "did you mean" buttons.
 func (r *Registry) SuggestList(input string, maxDistance, limit int) []string {
 	if r == nil {
 		return nil
@@ -621,7 +538,6 @@ func (r *Registry) SuggestList(input string, maxDistance, limit int) []string {
 			}
 		}
 	}
-	// Sort by distance then name.
 	for i := 1; i < len(out); i++ {
 		for j := i; j > 0; j-- {
 			if out[j].dist < out[j-1].dist || (out[j].dist == out[j-1].dist && out[j].name < out[j-1].name) {
@@ -640,7 +556,6 @@ func (r *Registry) SuggestList(input string, maxDistance, limit int) []string {
 	}
 	return res
 }
-
 func editDistance(a, b string) int {
 	ra, rb := []rune(a), []rune(b)
 	prev := make([]int, len(rb)+1)
@@ -662,21 +577,12 @@ func editDistance(a, b string) int {
 	return prev[len(rb)]
 }
 
-// SuggestionResult is one ranked "did you mean" entry returned by
-// SuggestBySimilarity. Score is 0..1 (higher = closer).
 type SuggestionResult struct {
 	Name  string
-	Alias string // empty when the match is the primary name
+	Alias string
 	Score float64
 }
 
-// SuggestBySimilarity ranks every registered command (by name AND alias) by
-// normalized similarity to the input and returns the top `limit` whose score
-// is >= threshold. Use this instead of SuggestList when you want richer
-// "did you mean" output: it considers prefixes (e.g. "men" -> "menu"),
-// transpositions, and partial matches, not just edit distance.
-//
-// threshold defaults to 0.6 when zero/negative; limit defaults to 5.
 func (r *Registry) SuggestBySimilarity(input string, threshold float64, limit int) []SuggestionResult {
 	if r == nil {
 		return nil
@@ -714,7 +620,6 @@ func (r *Registry) SuggestBySimilarity(input string, threshold float64, limit in
 			}
 		}
 	}
-	// Sort by score desc then name asc.
 	for i := 1; i < len(out); i++ {
 		for j := i; j > 0; j-- {
 			if out[j].res.Score > out[j-1].res.Score ||
@@ -734,10 +639,6 @@ func (r *Registry) SuggestBySimilarity(input string, threshold float64, limit in
 	}
 	return res
 }
-
-// similarityScore returns a 0..1 closeness score between two strings. It
-// combines normalized Levenshtein (1 - dist/maxLen) with a prefix bonus so
-// short typos like "men" -> "menu" score high without false positives.
 func similarityScore(a, b string) float64 {
 	if a == b {
 		return 1
@@ -752,14 +653,9 @@ func similarityScore(a, b string) float64 {
 	}
 	dist := editDistance(a, b)
 	score := 1 - float64(dist)/float64(maxLen)
-	// Prefix bonus: when the shorter string is a prefix of the longer one
-	// (e.g. "men" / "menu"), the edit distance is small but the relative
-	// penalty can still push the score below the threshold. Bump it up.
 	if strings.HasPrefix(a, b) || strings.HasPrefix(b, a) {
 		score += 0.15
 	}
-	// Substring bonus: when one is contained in the other (e.g. "men"
-	// inside "menu"), the typo is almost certainly the intended command.
 	if strings.Contains(a, b) || strings.Contains(b, a) {
 		score += 0.05
 	}
@@ -768,10 +664,6 @@ func similarityScore(a, b string) float64 {
 	}
 	return score
 }
-
-// SuggestExample returns a human-readable usage hint for a suggestion, e.g.
-// "men" -> ".menu <arg>" or ".owner". Falls back to just the name when no
-// description is available.
 func (r *Registry) SuggestExample(prefix, name string) string {
 	if r == nil {
 		return prefix + name
@@ -786,7 +678,6 @@ func (r *Registry) SuggestExample(prefix, name string) string {
 	}
 	return ex
 }
-
 func minInt(values ...int) int {
 	m := values[0]
 	for _, v := range values[1:] {

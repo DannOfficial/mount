@@ -5,17 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"io"
+	"mountstore/internal/repository"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
-
-	"gorm.io/gorm"
-
-	"mountstore/internal/repository"
 )
 
 var productCSVColumns = []string{
@@ -49,14 +47,12 @@ type ProductImportRow struct {
 	Errors         []string
 	input          repository.ProductUpsert
 }
-
 type ProductImportPreview struct {
 	Rows    []ProductImportRow
 	Valid   int
 	Created int
 	Updated int
 }
-
 type ProductImportResult struct {
 	Created int
 	Updated int
@@ -72,7 +68,6 @@ func parseCSVBool(value string) (bool, error) {
 		return strconv.ParseBool(strings.TrimSpace(value))
 	}
 }
-
 func validateProductImageURL(value string) bool {
 	if value == "" {
 		return true
@@ -80,7 +75,6 @@ func validateProductImageURL(value string) bool {
 	parsed, err := url.Parse(value)
 	return err == nil && parsed.Host != "" && (parsed.Scheme == "https" || parsed.Scheme == "http")
 }
-
 func (s *AdminService) parseProductImport(reader io.Reader) (*ProductImportPreview, error) {
 	csvReader := csv.NewReader(reader)
 	csvReader.TrimLeadingSpace = true
@@ -296,11 +290,9 @@ func (s *AdminService) parseProductImport(reader io.Reader) (*ProductImportPrevi
 	}
 	return preview, nil
 }
-
 func (s *AdminService) PreviewProductImport(reader io.Reader) (*ProductImportPreview, error) {
 	return s.parseProductImport(reader)
 }
-
 func (s *AdminService) ImportProducts(reader io.Reader) (*ProductImportResult, error) {
 	preview, err := s.parseProductImport(reader)
 	if err != nil {
@@ -319,7 +311,6 @@ func (s *AdminService) ImportProducts(reader io.Reader) (*ProductImportResult, e
 	}
 	return &ProductImportResult{Created: result.Created, Updated: result.Updated}, nil
 }
-
 func (s *AdminService) WriteProductCSV(writer io.Writer, search, category string) error {
 	csvWriter := csv.NewWriter(writer)
 	if err := csvWriter.Write(productCSVColumns); err != nil {
@@ -353,14 +344,12 @@ func (s *AdminService) WriteProductCSV(writer io.Writer, search, category string
 	csvWriter.Flush()
 	return csvWriter.Error()
 }
-
 func csvTime(value *time.Time) string {
 	if value == nil || value.IsZero() {
 		return ""
 	}
 	return value.UTC().Format(time.RFC3339)
 }
-
 func (s *AdminService) WriteOrderCSV(writer io.Writer, filter repository.OrderFilter) error {
 	csvWriter := csv.NewWriter(writer)
 	if err := csvWriter.Write([]string{"order_number", "user_name", "user_email", "product_name", "product_code", "quantity", "unit_price", "total", "status", "payment_status", "expires_at", "paid_at", "created_at"}); err != nil {
@@ -388,7 +377,6 @@ func (s *AdminService) WriteOrderCSV(writer io.Writer, filter repository.OrderFi
 	csvWriter.Flush()
 	return csvWriter.Error()
 }
-
 func databaseCSVValue(value interface{}) string {
 	switch typed := value.(type) {
 	case nil:
@@ -401,7 +389,6 @@ func databaseCSVValue(value interface{}) string {
 		return fmt.Sprint(typed)
 	}
 }
-
 func (s *AdminService) WriteDatabaseExport(writer io.Writer, table, format, search string) error {
 	first, err := s.ExplorePage(table, search, 1, 0)
 	if err != nil {
@@ -466,7 +453,6 @@ func (s *AdminService) WriteDatabaseExport(writer io.Writer, table, format, sear
 	_, err = io.WriteString(writer, "]}")
 	return err
 }
-
 func (s *AdminService) BackupPath(id string) (string, error) {
 	backup, err := s.repo.FindBackup(id)
 	if err != nil {
@@ -503,11 +489,9 @@ func (s *AdminService) BackupPath(id string) (string, error) {
 	}
 	return canonicalPath, nil
 }
-
 func ProductCSVColumns() []string {
 	return append([]string(nil), productCSVColumns...)
 }
-
 func DatabaseExportTables() []string {
 	return []string{"categories", "products", "orders", "payments", "notifications", "audit_logs", "system_logs", "suppliers", "supplier_sync_logs", "broadcasts", "marquees", "database_backups", "email_templates", "email_delivery_logs"}
 }

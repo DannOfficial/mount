@@ -1,9 +1,7 @@
 (() => {
   const fields = Array.from(document.querySelectorAll('.cf-turnstile'));
   if (!fields.length) return;
-
   const state = new WeakMap();
-
   const setStatus = (field, message, tone = 'muted') => {
     let status = state.get(field)?.status;
     if (!status) {
@@ -16,7 +14,6 @@
     status.textContent = message;
     status.dataset.tone = tone;
   };
-
   const renderFields = () => {
     fields.forEach((field) => {
       if (field.dataset.rendered === 'true') return;
@@ -46,7 +43,6 @@
       });
     });
   };
-
   const load = () => {
     if (window.turnstile) {
       renderFields();
@@ -60,6 +56,5 @@
     script.onerror = () => fields.forEach((field) => setStatus(field, 'Verifikasi Cloudflare tidak dapat dimuat.', 'danger'));
     document.head.appendChild(script);
   };
-
   load();
 })();

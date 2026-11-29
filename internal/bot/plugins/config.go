@@ -2,21 +2,16 @@ package plugins
 
 import (
 	"fmt"
-	"strings"
-	"time"
-
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
+	"time"
 )
 
-// registerConfig wires the runtime configuration commands: autoread, plugins
-// enable/disable, viewonce catcher toggle, profile/bio updates, and the
-// sendpoll helper that creates a tracked poll bound to a command.
 func registerConfig(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
 	}
-
 	toggleReply := func(label string, enabled bool) string {
 		state := "nonaktif"
 		if enabled {
@@ -33,7 +28,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 		}
 		return false, false
 	}
-
 	r.Register(commands.Command{
 		Name: "autoread", Aliases: []string{"read"}, Description: "Aktif/nonaktifkan auto-read pesan masuk (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -50,7 +44,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply(toggleReply("Auto-read", enabled))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "viewonce", Aliases: []string{"vo", "antivo"}, Description: "Aktif/nonaktifkan view-once catcher (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -67,7 +60,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply(toggleReply("View-once catcher", enabled))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "setbio", Aliases: []string{"bio"}, Description: "Ubah bio / status bot (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -80,7 +72,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply("Bio diperbarui: " + c.RawArgs)
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "setname", Aliases: []string{"setpushname"}, Description: "Ubah push name / display name bot (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -93,7 +84,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply("Push name diperbarui: " + c.RawArgs)
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "setpp", Aliases: []string{"setprofilepic", "setavatar"}, Description: "Ubah foto profil bot dari URL (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -106,7 +96,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply("Permintaan ubah foto profil diterima.")
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "sendpoll", Description: "Kirim polling native (admin+) — polling akan dilacak bot", Category: "Group & Moderasi", AdminOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -132,7 +121,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply("Polling dibuat dan sedang dilacak.")
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "role", Description: "Atur role pengguna: vip/premium/enterprise/admin (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -167,7 +155,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 			return c.Reply(fmt.Sprintf("Role *%s* %s untuk %s.", role, state, target))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "broadcaststats", Aliases: []string{"bcstats"}, Description: "Statistik broadcast & view-once catcher (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -182,7 +169,6 @@ func registerConfig(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
 func fallbackEmpty(s string) string {
 	s = strings.TrimSpace(s)
 	if s == "" {

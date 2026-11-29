@@ -28,14 +28,22 @@
 <form class="glass-card settings-form" method="post" action="/admin/settings/navbar">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Navbar (menu atas situs)</h2>
-  <p class="microcopy">Isi label + link internal (contoh: /products, /faq). Kosongkan label untuk menghapus baris. Bila semua kosong, menu default (Bantuan, Kontak) dipakai. Link eksternal tidak diizinkan demi keamanan.</p>
-  <div class="form-grid">
+  <p class="microcopy">Isi label + link internal (contoh: /products, /faq) dan pilih ikon untuk tiap menu. Kosongkan label untuk menghapus baris. Bila semua kosong, menu default (Bantuan, Kontak) dipakai. Link eksternal tidak diizinkan demi keamanan.</p>
+  <div class="navbar-edit-rows">
     {{$nav := .NavbarLinks}}
     {{range $i, $n := slice "1" "2" "3" "4" "5" "6"}}
     <div class="navbar-edit-row">
       <small>Menu {{add $i 1}}</small>
       <input name="nav_label{{add $i 1}}" value="{{index $nav $i "label"}}" placeholder="Label (contoh: Produk)" maxlength="30">
       <input name="nav_link{{add $i 1}}" value="{{index $nav $i "link"}}" placeholder="/products" maxlength="200">
+      <label class="navbar-icon-pick"><span>Ikon</span>
+        <select name="nav_icon{{add $i 1}}">
+          <option value="">Tanpa ikon</option>
+          {{$current := index $nav $i "icon"}}
+          {{range $.NavbarIcons}}<option value="{{.Value}}" {{if eq $current .Value}}selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </label>
+      <span class="navbar-icon-preview">{{navIcon (index $nav $i "icon")}}</span>
     </div>
     {{end}}
   </div>
@@ -75,6 +83,19 @@
   <button class="button button-primary">Simpan Gambar Pratinjau</button>
 </form>
 </div>
+
+<form class="glass-card settings-form reseller-config-card" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Konfigurasi Reseller</h2>
+  <p class="microcopy">Atur harga paket reseller. Pembelian paket di halaman /reseller dibayar lewat payment gateway Kasera — otomatis aktif saat kredensial Kasera terisi. Potongan harga reseller berlaku untuk semua produk.</p>
+  <div class="form-grid">
+    <label><span>Harga paket reseller (Rp)</span><input type="number" name="reseller_plan_price" value="{{settingValue (index .Settings "reseller_plan_price")}}" min="0" inputmode="numeric"></label>
+    <label><span>Durasi paket (hari)</span><input type="number" name="reseller_plan_days" value="{{settingValue (index .Settings "reseller_plan_days")}}" min="1" inputmode="numeric"></label>
+    <label><span>Potongan harga reseller (%)</span><input type="number" name="reseller_discount_percent" value="{{settingValue (index .Settings "reseller_discount_percent")}}" min="0" max="95" inputmode="numeric"></label>
+    <label><span>Program reseller</span><select name="reseller_enabled"><option value="true" {{if eq (settingValue (index .Settings "reseller_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "reseller_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>
+  </div>
+  <button class="button button-primary">Simpan Konfigurasi Reseller</button>
+</form>
 
 <form class="glass-card settings-form" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">

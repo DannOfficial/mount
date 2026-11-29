@@ -17,9 +17,28 @@
 </div>
 
 <div class="glass-card form-card qris-config">
-  <h2>QRIS v2 — string QRIS merchant</h2>
-  <p class="microcopy">Tempel string QRIS (payload EMV) dari QR statis merchant kamu. Sistem otomatis menyuntikkan nominal invoice (harga produk + biaya metode) dan menghitung ulang CRC saat pembeli membuka QR. Simpan lewat form mana pun di bawah ini.</p>
-  <form method="post" action="/admin/payments">
+  <h2>QRIS v2 — generator &amp; pratinjau</h2>
+  <p class="microcopy">Tempel string QRIS (payload EMV) dari QR statis merchant kamu. Masukkan nominal untuk meng-generate QRIS dinamis — nominal disuntikkan otomatis ke tag 54 dan CRC dihitung ulang. Pratinjau QR digambar di canvas beserta data lengkap merchant.</p>
+  <div class="qris-tool">
+    <div class="qris-tool-row">
+      <label>String QRIS dasar (payload EMV)<textarea id="qrisBaseInput" rows="4" placeholder="00020101021126...6304XXXX" maxlength="600">{{.QRISString}}</textarea></label>
+    </div>
+    <div class="qris-tool-row">
+      <label>Nominal (Rp, opsional — 0 = QR statis tanpa nominal)<input type="number" id="qrisAmountInput" min="0" placeholder="15000" inputmode="numeric"></label>
+      <button class="button button-primary" type="button" id="qrisGenerateBtn">Generate QRIS</button>
+      <button class="button button-ghost" type="button" id="qrisCopyBtn">Salin String</button>
+    </div>
+    <p class="qris-status" id="qrisToolStatus"></p>
+    <div class="qris-preview">
+      <div class="qris-preview-canvas-wrap"><canvas id="qrisPreviewCanvas" width="230" height="230"></canvas></div>
+      <div class="qris-preview-data">
+        <div id="qrisDataRows"></div>
+        <small class="microcopy">String QRIS dinamis (siap dipakai / disimpan):</small>
+        <div class="qris-string-box" id="qrisGeneratedString"></div>
+      </div>
+    </div>
+  </div>
+  <form method="post" action="/admin/payments" style="margin-top:14px">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <input type="hidden" name="code" value="qris">
     <input type="hidden" name="name" value="QRIS — Semua aplikasi bank/e-wallet">
@@ -28,10 +47,12 @@
     <input type="hidden" name="fee_percent" value="0">
     <input type="hidden" name="sort_order" value="1">
     <input type="hidden" name="active" value="on">
-    <label>String QRIS (payload)<textarea name="qris_v2_string" rows="4" placeholder="00020101021126...6304XXXX" maxlength="600">{{.QRISString}}</textarea></label>
-    <button class="button button-primary">Simpan String QRIS</button>
+    <label>String QRIS (payload) — disimpan ke konfigurasi invoice<input type="text" name="qris_v2_string" value="{{.QRISString}}" maxlength="600" placeholder="00020101021126...6304XXXX"></label>
+    <button class="button button-primary" type="submit">Simpan String QRIS</button>
   </form>
 </div>
+
+<script src="/static/js/qris.js" defer></script>
 
 <div class="admin-two-col">
   <form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/payments/{{.Edit.ID}}{{else}}/admin/payments{{end}}" enctype="multipart/form-data">

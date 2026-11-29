@@ -30,7 +30,6 @@
   const sumFeeRow = document.getElementById('sumFeeRow');
   const sumTotal = document.getElementById('sumTotal');
   const methodRows = Array.from(form.querySelectorAll('.wt-method-row'));
-
   let methodInput = form.querySelector('[name="payment_method"]');
   if (!methodInput) {
     methodInput = document.createElement('input');
@@ -46,13 +45,7 @@
     pinInput.name = 'pin';
     form.appendChild(pinInput);
   }
-
   let appliedVoucher = { code: '', discount: 0, valid: false };
-
-  // Validasi ulang voucher ke server terhadap produk (denominasi) yang
-  // sedang dipilih. Dipanggil saat apply manual maupun otomatis saat
-  // denominasi berganti — agar diskon & syarat min. belanja selalu
-  // dihitung dari nominal yang benar (bukan nominal lama).
   async function revalidateVoucher(code, options) {
     const opts = options || {};
     if (!code) {
@@ -96,11 +89,9 @@
     }
     renderTotals();
   }
-
   function input(name) {
     return form.querySelector('[data-checkout="' + name + '"]');
   }
-
   function basePrice() {
     const reseller = document.getElementById('resellerPrice')?.value;
     const base = Number(document.getElementById('basePrice')?.value || 0);
@@ -123,11 +114,9 @@
     const percent = Number(input.dataset.feePercent || 0);
     return Math.ceil(flat + total * (percent / 100));
   }
-
   function money(number) {
     return 'Rp ' + Number(number || 0).toLocaleString('id-ID');
   }
-
   function currentTotal() {
     const base = originalBase();
     if (!base) return null;
@@ -142,11 +131,9 @@
     if (input.value === 'wallet') return 'Saldo MOUNT STORE';
     return row.querySelector('.wt-method-name')?.textContent.trim() || 'Payment gateway';
   }
-
   function selectedMethod() {
     return methodInput.value || 'gateway';
   }
-
   function renderTotals() {
     const totalEl = document.querySelector('.checkout-total strong');
     if (totalEl) totalEl.textContent = money(currentTotal());
@@ -162,7 +149,6 @@
       sumFeeRow.hidden = fee === 0;
     }
     if (sumTotal) sumTotal.textContent = money(net + fee);
-    // Perbarui harga total di setiap baris metode saat nominal/voucher berubah.
     document.querySelectorAll('.wt-method-total-price').forEach((el) => {
       const flat = Number(el.dataset.feeFlat || 0);
       const percent = Number(el.dataset.feePercent || 0);
@@ -174,7 +160,6 @@
       if (appliedVoucher.valid) discountEl.textContent = 'Diskon voucher: -' + money(appliedVoucher.discount);
     }
   }
-
   voucherApply?.addEventListener('click', () => {
     const code = (voucherInput?.value || '').trim().toUpperCase();
     if (!code) {
@@ -184,7 +169,6 @@
     voucherApply.classList.add('is-loading');
     revalidateVoucher(code).finally(() => voucherApply.classList.remove('is-loading'));
   });
-
   const methodCards = document.querySelectorAll('.pay-method');
   methodCards.forEach((card) => {
     card.addEventListener('click', () => {
@@ -201,8 +185,6 @@
   const checkedCard = checkedRadio?.closest('.pay-method');
   if (checkedCard) checkedCard.classList.add('selected');
   if (checkedRadio) methodInput.value = checkedRadio.value;
-
-  // Webtopup-style denomination selection: switch product_id + price.
   function selectDenomination(radio) {
     denomRadios.forEach((r) => r.closest('.wt-denom')?.classList.toggle('is-selected', r === radio));
     if (productIdField) productIdField.value = radio.value;
@@ -210,9 +192,6 @@
     if (baseField) baseField.value = radio.dataset.price;
     const reseller = document.getElementById('resellerPrice');
     if (reseller) reseller.value = '';
-    // Voucher divalidasi ulang otomatis (realtime) terhadap nominal baru:
-    // diskon persen berubah, dan syarat min. belanja bisa gagal di nominal
-    // yang lebih kecil — jangan biarkan diskon basi tampil di total.
     if (appliedVoucher.valid && appliedVoucher.code) {
       revalidateVoucher(appliedVoucher.code, { silent: true, reason: 'Nominal berubah' });
     } else {
@@ -223,8 +202,6 @@
     radio.addEventListener('change', () => { if (radio.checked) selectDenomination(radio); });
     if (radio.checked) radio.checked = true;
   });
-
-  // Webtopup-style payment method rows.
   methodRows.forEach((row) => {
     row.addEventListener('click', () => {
       methodRows.forEach((r) => r.classList.remove('is-selected'));
@@ -252,7 +229,6 @@
     const v = initialChecked.querySelector('input').value;
     if (v.startsWith('gateway:')) methodInput.value = v.split(':')[1];
   }
-  // Default: metode pembayaran pertama (mis. QRIS) terpilih otomatis.
   if (!initialChecked) {
     const firstGateway = form.querySelector('[name="pay_method_choice"][value^="gateway:"]');
     if (firstGateway) {
@@ -263,7 +239,6 @@
   }
   const firstDenom = denomRadios.find((r) => r.checked) || denomRadios[0];
   if (firstDenom && !firstDenom.checked) { firstDenom.checked = true; selectDenomination(firstDenom); }
-
   document.querySelectorAll('.topup-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       const target = document.getElementById('topupAmount');
@@ -272,7 +247,6 @@
       chip.classList.add('selected');
     });
   });
-
   function fieldLabels() {
     const labels = {};
     form.querySelectorAll('label').forEach((label) => {
@@ -283,7 +257,6 @@
     });
     return labels;
   }
-
   function fillPreview() {
     const labels = fieldLabels();
     previewGrid.replaceChildren();
@@ -316,7 +289,6 @@
       addRow('Total', money(total));
     }
   }
-
   function openPreview() {
     if (!form.reportValidity()) return;
     if (selectedMethod() === 'wallet') {
@@ -331,23 +303,19 @@
     previewModal.hidden = false;
     document.body.classList.add('modal-open');
   }
-
   function closePreview() {
     previewModal.hidden = true;
     document.body.classList.remove('modal-open');
   }
-
   function collectPin() {
     let pin = '';
     pinBoxes.forEach((box) => { pin += box.value.trim(); });
     return pin;
   }
-
   function clearPin() {
     pinBoxes.forEach((box) => { box.value = ''; });
     if (pinError) pinError.textContent = '';
   }
-
   function openPin() {
     if (!pinModal) { form.requestSubmit(); return; }
     clearPin();
@@ -355,17 +323,14 @@
     document.body.classList.add('modal-open');
     pinBoxes[0]?.focus();
   }
-
   function closePin() {
     if (pinModal) pinModal.hidden = true;
     document.body.classList.remove('modal-open');
   }
-
   function submitForm() {
     if (appliedVoucher.valid && voucherInput) voucherInput.value = appliedVoucher.code;
     form.requestSubmit();
   }
-
   previewSubmit?.addEventListener('click', openPreview);
   previewCancel?.addEventListener('click', closePreview);
   previewModal?.addEventListener('click', (event) => { if (event.target === previewModal) closePreview(); });
@@ -379,7 +344,6 @@
     previewConfirm.classList.add('is-loading');
     submitForm();
   });
-
   pinBoxes.forEach((box, index) => {
     box.addEventListener('input', () => {
       box.value = box.value.replace(/\D/g, '').slice(0, 1);
@@ -389,7 +353,6 @@
       if (event.key === 'Backspace' && !box.value && index > 0) pinBoxes[index - 1].focus();
     });
   });
-
   document.getElementById('pinConfirm')?.addEventListener('click', () => {
     const pin = collectPin();
     if (pin.length !== 6) {
@@ -402,7 +365,6 @@
   });
   document.getElementById('pinCancel')?.addEventListener('click', closePin);
   pinModal?.addEventListener('click', (event) => { if (event.target === pinModal) closePin(); });
-
   function fillAccount(data) {
     accountNickname.textContent = data.nickname || data.username || data.customer_name || data.carrier || data.riot_id || data.phone || '—';
     accountGrid.replaceChildren();
@@ -424,21 +386,15 @@
       inline.className = 'checker-inline-result ok';
     }
   }
-
   accountClose?.addEventListener('click', () => {
     accountModal.hidden = true;
     document.body.classList.remove('modal-open');
   });
-
   checkerBtn?.addEventListener('click', async () => {
     if (!checkerType) return;
     const region = document.getElementById('checkerRegion')?.value.trim() || '';
     const payload = { type: checkerType, region };
     if (checkerType === 'ml') {
-      // Joki/akun forms carry explicit user_id + zone_id inputs; regular ML
-      // top-up forms use id (User ID) + other_id (Server ID). Never fall back
-      // to other_id when the form has its own user_id field — for joki
-      // products other_id is the account password.
       const explicitForm = !!input('user_id');
       let userID, zoneID;
       if (explicitForm) {
@@ -498,10 +454,8 @@
       checkerBtn.classList.remove('is-loading');
     }
   });
-
   document.querySelectorAll('.wt-collapse-head').forEach((head) => {
     head.addEventListener('click', () => head.parentElement.classList.toggle('is-open'));
   });
-
   renderTotals();
 })();

@@ -3,17 +3,12 @@ package core
 import (
 	"context"
 	"fmt"
-	"strings"
-
-	"mountstore/internal/bot/lib"
-
 	whatsmeow "github.com/polymorfa/hypermeow"
 	"github.com/polymorfa/hypermeow/types"
+	"mountstore/internal/bot/lib"
+	"strings"
 )
 
-// GeneratePairingCode requests a real WhatsApp companion pairing code for the
-// given phone (international format, no leading 0). The returned code links the
-// sub-bot operator's device. Requires an active primary session.
 func (a *App) GeneratePairingCode(ctx context.Context, phone string) (string, error) {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return "", fmt.Errorf("WhatsApp belum terhubung")
@@ -27,11 +22,6 @@ func (a *App) GeneratePairingCode(ctx context.Context, phone string) (string, er
 	}
 	return a.WA.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, a.Name+" SubBot")
 }
-
-// SendBypass scrapes targetURL by rotating realistic browser user-agents and
-// headers until one gets through (HTTP 200). It returns the response body, the
-// final status code, the final URL and the UA that succeeded. Use this for
-// downloader/scraper features whose target blocks the default bot UA.
 func (a *App) SendBypass(ctx context.Context, targetURL string) (*lib.BypassResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -44,10 +34,6 @@ func (a *App) SendBypass(ctx context.Context, targetURL string) (*lib.BypassResu
 	a.logf("BYPASS", "fetched url=%s status=%d ua=%s attempts=%d", targetURL, res.Status, res.UA, res.Attempts)
 	return res, nil
 }
-
-// GetProfilePictureURL fetches the full profile picture URL of a target JID
-// (user or group) via GetProfilePictureInfo. Returns "" when the target has no
-// picture set or hides it.
 func (a *App) GetProfilePictureURL(ctx context.Context, jid types.JID) (string, error) {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return "", fmt.Errorf("WhatsApp belum terhubung")
@@ -65,13 +51,9 @@ func (a *App) GetProfilePictureURL(ctx context.Context, jid types.JID) (string, 
 	}
 	return info.URL, nil
 }
-
-// IsGroup reports whether chat is a group JID.
 func (a *App) IsGroup(chat types.JID) bool {
 	return chat.Server == types.GroupServer
 }
-
-// IsPrivate reports whether chat is a 1:1 user chat (not group/status/newsletter).
 func (a *App) IsPrivate(chat types.JID) bool {
 	if chat.User == "status" && chat.Server == "broadcast" {
 		return false
@@ -81,9 +63,6 @@ func (a *App) IsPrivate(chat types.JID) bool {
 	}
 	return chat.Server == types.DefaultUserServer
 }
-
-// IsBotAdmin reports whether the bot itself is an admin/super-admin of the
-// given group. It performs a GetGroupInfo network round-trip.
 func (a *App) IsBotAdmin(ctx context.Context, group types.JID) bool {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return false
@@ -115,10 +94,6 @@ func (a *App) IsBotAdmin(ctx context.Context, group types.JID) bool {
 	}
 	return false
 }
-
-// trackChat records every group/private chat the bot interacts with so the
-// broadcast-to-all feature can reach them. Groups go into bot_groups; private
-// chats into bot_users. Fire-and-forget; errors are only logged.
 func (a *App) trackChat(chat types.JID) {
 	if a == nil || a.DB == nil {
 		return
@@ -132,14 +107,9 @@ func (a *App) trackChat(chat types.JID) {
 		_, _ = a.DB.Exec(`INSERT INTO bot_users(jid,last_seen) VALUES(?,CURRENT_TIMESTAMP) ON CONFLICT(jid) DO UPDATE SET last_seen=CURRENT_TIMESTAMP`, chat.String())
 	}
 }
-
-// BroadcastGroupJIDs returns every group JID the bot has seen (bot_groups).
 func (a *App) BroadcastGroupJIDs() []string {
 	return a.collectJIDs(`SELECT jid FROM bot_groups`)
 }
-
-// BroadcastUserJIDs returns every private-chat user JID the bot has seen
-// (bot_users), plus every JID known from profiles and user_roles, de-duplicated.
 func (a *App) BroadcastUserJIDs() []string {
 	out := a.collectJIDs(`SELECT jid FROM bot_users`)
 	for _, q := range []string{`SELECT jid FROM profiles`, `SELECT DISTINCT jid FROM user_roles`} {
@@ -147,7 +117,6 @@ func (a *App) BroadcastUserJIDs() []string {
 	}
 	return dedupStrings(out)
 }
-
 func (a *App) collectJIDs(query string) []string {
 	if a == nil || a.DB == nil {
 		return nil
@@ -169,7 +138,6 @@ func (a *App) collectJIDs(query string) []string {
 	}
 	return out
 }
-
 func dedupStrings(in []string) []string {
 	seen := make(map[string]bool, len(in))
 	out := in[:0]

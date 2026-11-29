@@ -2,15 +2,12 @@ package core
 
 import (
 	"fmt"
-	"reflect"
-	"strings"
-
 	"github.com/polymorfa/hypermeow/types"
 	"github.com/polymorfa/hypermeow/types/events"
+	"reflect"
+	"strings"
 )
 
-// SMessage is a normalized, read-only view of an incoming WhatsApp event.
-// It deliberately does not expose decrypted ephemeral media or bypass view-once.
 type SMessage struct {
 	Event      *events.Message
 	Chat       types.JID
@@ -28,7 +25,7 @@ type SMessage struct {
 	IsEdited   bool
 	IsDelete   bool
 	IsViewOnce bool
-	IsViowonce bool // legacy spelling alias for IsViewOnce
+	IsViowonce bool
 	IsPoll     bool
 }
 
@@ -64,7 +61,6 @@ func (a *App) Smsg(ev *events.Message) *SMessage {
 		IsViewOnce: isViewOnceMessage(ev), IsViowonce: isViewOnceMessage(ev), IsPoll: hasMessageField(ev, "PollUpdateMessage"),
 	}
 }
-
 func isRevokeMessage(ev *events.Message) bool {
 	if ev == nil || ev.Message == nil {
 		return false
@@ -85,7 +81,6 @@ func isEditedMessage(ev *events.Message) bool {
 	pm := reflectField(reflect.ValueOf(ev.Message), "ProtocolMessage")
 	return strings.Contains(strings.ToUpper(strings.TrimSpace(toString(valueOf(reflectField(pm, "Type"))))), "MESSAGE_EDIT") || hasMessageField(ev, "EditedMessage")
 }
-
 func hasMessageField(ev *events.Message, name string) bool {
 	if ev == nil || ev.Message == nil {
 		return false
@@ -96,7 +91,6 @@ func isViewOnceMessage(ev *events.Message) bool {
 	if ev == nil {
 		return false
 	}
-	// HyperMeow unwraps ephemeral wrappers and exposes these event flags.
 	if ev.IsViewOnce || ev.IsViewOnceV2 || ev.IsViewOnceV2Extension {
 		return true
 	}

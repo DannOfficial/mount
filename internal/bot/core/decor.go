@@ -6,9 +6,6 @@ import (
 	"time"
 )
 
-// DecorationStyle centralizes the visual chrome used across all bot replies.
-// The defaults produce a rounded "card" with emoji accents instead of the flat
-// ASCII box used previously.
 type DecorationStyle struct {
 	HeaderOpen  string
 	HeaderClose string
@@ -17,8 +14,6 @@ type DecorationStyle struct {
 	Accent      string
 }
 
-// Decor returns the active decoration style, falling back to a polished default
-// when the runtime fields are empty so replies never look unstyled.
 func (a *App) Decor() DecorationStyle {
 	d := DecorationStyle{
 		HeaderOpen:  a.HeaderOpen,
@@ -41,13 +36,6 @@ func (a *App) Decor() DecorationStyle {
 	}
 	return d
 }
-
-// DecorHeader builds a single-line titled header banner, e.g.
-//
-//	╭━━「 MOUNTBOT MENU 」━━╮
-//
-// The emoji parameter is accepted for backward compatibility but ignored: the
-// bot no longer renders emoji accents in any feature.
 func (a *App) DecorHeader(emoji, title string) string {
 	d := a.Decor()
 	title = strings.TrimSpace(title)
@@ -57,16 +45,11 @@ func (a *App) DecorHeader(emoji, title string) string {
 	_ = emoji
 	return d.HeaderOpen + title + d.HeaderClose
 }
-
-// DecorLine formats a single body line with the active left rule (Before). The
-// emoji parameter is ignored (no emoji accents anywhere).
 func (a *App) DecorLine(emoji, text string) string {
 	d := a.Decor()
 	_ = emoji
 	return d.Before + " " + text
 }
-
-// DecorSection returns a category sub-header inside the card body (no emoji).
 func (a *App) DecorSection(emoji, title string) string {
 	d := a.Decor()
 	_ = emoji
@@ -76,8 +59,6 @@ func (a *App) DecorSection(emoji, title string) string {
 	}
 	return d.Before + " *" + title + "*"
 }
-
-// DecorItem renders a command/option row indented under a section.
 func (a *App) DecorItem(prefix, name, desc string, last bool) string {
 	d := a.Decor()
 	bullet := "├"
@@ -91,10 +72,6 @@ func (a *App) DecorItem(prefix, name, desc string, last bool) string {
 	}
 	return fmt.Sprintf("%s   %s %s — %s", d.Before, bullet, prefix+name, desc)
 }
-
-// DecorFooter builds the closing banner line, e.g.
-//
-//	╰━━「 Powered by MountBot 」━━╯
 func (a *App) DecorFooter() string {
 	footer := strings.TrimSpace(a.Footer)
 	if footer == "" {
@@ -102,9 +79,6 @@ func (a *App) DecorFooter() string {
 	}
 	return "╰━━「 " + footer + " 」━━╯"
 }
-
-// DecorCard assembles a full card: header banner, blank line, body lines, and
-// footer banner. Body lines are joined with newlines.
 func (a *App) DecorCard(emoji, title string, body []string) string {
 	var b strings.Builder
 	b.WriteString(a.DecorHeader(emoji, title))
@@ -116,8 +90,6 @@ func (a *App) DecorCard(emoji, title string, body []string) string {
 	b.WriteString(a.DecorFooter())
 	return b.String()
 }
-
-// DecorGreeting returns a localized Indonesian greeting based on the hour.
 func DecorGreeting(t time.Time) string {
 	h := t.Hour()
 	switch {

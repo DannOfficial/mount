@@ -24,7 +24,6 @@ type Product struct {
 	StockKnown     bool
 	Available      bool
 }
-
 type TransactionRequest struct {
 	OrderID     string
 	SKU         string
@@ -35,7 +34,6 @@ type TransactionRequest struct {
 	CallbackURL string
 	Testing     bool
 }
-
 type TransactionResult struct {
 	ReferenceID      string
 	CustomerNo       string
@@ -49,14 +47,12 @@ type TransactionResult struct {
 	Raw              []byte
 	MayHaveProcessed bool
 }
-
 type Health struct {
 	Available bool
 	Balance   int64
 	LatencyMS int64
 	Message   string
 }
-
 type Adapter interface {
 	Code() string
 	Configured() bool
@@ -81,7 +77,6 @@ func NormalizeStatus(status, code string) string {
 	}
 	return "unknown"
 }
-
 func MayHaveProcessed(code string) bool {
 	if code == "" || code == "00" || code == "03" || code == "99" {
 		return true
@@ -98,7 +93,6 @@ func MayHaveProcessed(code string) bool {
 	}
 	return number >= 84 && number <= 86
 }
-
 func Latency(start time.Time) int64 {
 	return time.Since(start).Milliseconds()
 }

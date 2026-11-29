@@ -2,15 +2,14 @@ package plugins
 
 import (
 	"fmt"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"os"
 	"runtime"
 	"runtime/debug"
 	"sort"
 	"strings"
 	"time"
-
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
 func registerBasic(a *core.App, r *commands.Registry) {
@@ -27,10 +26,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 			prefix = a.Registry.DisplayPrefix()
 		}
 		arg := strings.ToLower(strings.TrimSpace(c.RawArgs))
-
-		// Consolidated category groups. The top-level WhatsApp list is capped at
-		// ten selectable rows, so minor categories are folded into a group. Each
-		// group carries a URL-safe slug used as the list row ID (".menu <slug>").
 		type menuGroup struct {
 			Display string
 			Slug    string
@@ -72,9 +67,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 			}
 			return n
 		}
-
-		// Info header (bot/device/greeting/total/users/uptime) — commands are NOT
-		// listed as plain text; they live in the interactive list sections below.
 		users := countRegisteredUsers(a)
 		info := []string{
 			a.DecorLine("", fmt.Sprintf("Halo! Selamat %s.", core.DecorGreeting(a.Now()))),
@@ -88,7 +80,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 			a.DecorLine("", "Role kamu: "+roleLabel(c)),
 			a.DecorLine("", "Diperbarui: "+a.Now().Format("02 Jan 2006 15:04 MST")),
 		}
-
 		if arg == "" {
 			info = append(info, a.DecorLine("", "Pilih kategori di bawah untuk melihat daftar perintah."))
 			card := a.DecorCard("", a.Name+" MENU", info)
@@ -113,13 +104,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 			}
 			return c.Reply(a.DecorCard("", a.Name+" MENU", fb))
 		}
-
-		// Category view: list the commands in the matched group as rows.
-		// WhatsApp caps a single list message at 10 sections × 10 rows, so
-		// when a category has more than 9 commands we paginate across
-		// multiple list messages. The convention is:
-		//   .menu <slug>            -> page 1
-		//   .menu <slug> page <N>   -> page N (used by the nav row)
 		var sel *menuGroup
 		var page int = 1
 		slugFields := strings.Fields(arg)
@@ -164,9 +148,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 		}
 		card := a.DecorCard("", a.Name+" — "+sel.Display, catBody)
 		sections := []core.NativeFlowSection{section}
-		// Use the paginated sender so all commands are reachable even when
-		// the category has more than 9 entries. The page ID prefix routes
-		// "next page" taps back into this same handler.
 		pageIDPrefix := prefix + "menu " + sel.Slug
 		if _, err := a.SendListMessagePaginated(c.Context, c.Chat, card, sel.Display, "Pilih perintah", a.Footer, sections, pageIDPrefix, page); err == nil {
 			return nil
@@ -188,7 +169,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 		if a.Registry != nil {
 			prefix = a.Registry.DisplayPrefix()
 		}
-		// DB status: ping the database once so the report reflects reality.
 		dbStatus, dbLatency := "N/A", "N/A"
 		if a.DB != nil {
 			dbStart := time.Now()
@@ -199,9 +179,6 @@ func registerBasic(a *core.App, r *commands.Registry) {
 				dbLatency = time.Since(dbStart).Round(time.Microsecond).String()
 			}
 		}
-		// WA connection latency: we don't have a cheap public ping API on
-		// the whatsmeow client, so report the connection state only. The
-		// response-time field below already measures end-to-end handling.
 		waLatency := "N/A"
 		body := []string{
 			a.DecorSection("", "Device"),
@@ -352,10 +329,7 @@ func registerBasic(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(a.DecorCard("", "PREFIX INFO", body))
 	})
-
 }
-
-// roleLabel renders a friendly summary of the caller's access tier.
 func roleLabel(c *commands.Context) string {
 	if c == nil {
 		return "Free"
@@ -375,7 +349,6 @@ func roleLabel(c *commands.Context) string {
 		return "Free"
 	}
 }
-
 func bytesHuman(n uint64) string {
 	const unit = 1024
 	if n < unit {
@@ -388,18 +361,13 @@ func bytesHuman(n uint64) string {
 	}
 	return fmt.Sprintf("%.2f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
 }
-
-// durHuman formats a nanosecond duration (e.g. GC pause total) human-readable.
 func durHuman(ns uint64) string { return time.Duration(ns).Round(time.Millisecond).String() }
-
 func nonEmpty(s, fallback string) string {
 	if strings.TrimSpace(s) == "" {
 		return fallback
 	}
 	return s
 }
-
-// hostName returns the server hostname (best-effort).
 func hostName() string {
 	h, err := os.Hostname()
 	if err != nil || h == "" {
@@ -407,8 +375,6 @@ func hostName() string {
 	}
 	return h
 }
-
-// cpuModel reads the CPU model name from /proc/cpuinfo (Linux). Returns "" off-Linux.
 func cpuModel() string {
 	data, err := os.ReadFile("/proc/cpuinfo")
 	if err != nil {
@@ -423,8 +389,6 @@ func cpuModel() string {
 	}
 	return ""
 }
-
-// memTotal reads MemTotal from /proc/meminfo (Linux). Returns "" off-Linux.
 func memTotal() string {
 	data, err := os.ReadFile("/proc/meminfo")
 	if err != nil {
@@ -440,9 +404,6 @@ func memTotal() string {
 	}
 	return ""
 }
-
-// buildInfo returns the Go version, main module path, VCS revision and build
-// time from runtime/debug build info when available.
 func buildInfo() (goVer, mainPath, vcsRev, buildTime string) {
 	goVer = runtime.Version()
 	info, ok := debug.ReadBuildInfo()
@@ -460,9 +421,6 @@ func buildInfo() (goVer, mainPath, vcsRev, buildTime string) {
 	}
 	return
 }
-
-// botVersion returns a short version string derived from the VCS revision.
-// Falls back to "dev" when no build info is available.
 func botVersion() string {
 	_, _, vcsRev, _ := buildInfo()
 	if vcsRev == "" {
@@ -473,9 +431,6 @@ func botVersion() string {
 	}
 	return vcsRev
 }
-
-// strconvAtoiLocal parses an integer without importing strconv into the
-// already-large basic.go import list.
 func strconvAtoiLocal(s string) (int, error) {
 	n := 0
 	for _, r := range s {
@@ -486,7 +441,6 @@ func strconvAtoiLocal(s string) (int, error) {
 	}
 	return n, nil
 }
-
 func buildTimeOrRev(bt, rev string) string {
 	if bt != "" {
 		return bt
@@ -499,8 +453,6 @@ func buildTimeOrRev(bt, rev string) string {
 	}
 	return "-"
 }
-
-// botJIDDisplay returns the bot's own JID user (phone) without @s.whatsapp.net.
 func botJIDDisplay(a *core.App) string {
 	if a == nil || a.WA == nil || a.WA.Store == nil || a.WA.Store.ID == nil {
 		return "-"
@@ -510,8 +462,6 @@ func botJIDDisplay(a *core.App) string {
 	}
 	return a.WA.Store.ID.String()
 }
-
-// deviceField returns the bot device platform or push name.
 func deviceField(a *core.App, field string) string {
 	if a == nil || a.WA == nil || a.WA.Store == nil {
 		return "-"
@@ -530,24 +480,18 @@ func deviceField(a *core.App, field string) string {
 	}
 	return "-"
 }
-
-// countRegisteredUsers returns the number of users known to the bot (RPG
-// profiles table is the broadest per-user store). Returns 0 if the DB is nil.
 func countRegisteredUsers(a *core.App) int {
 	if a == nil || a.DB == nil {
 		return 0
 	}
 	var n int
 	if err := a.DB.QueryRow(`SELECT COUNT(*) FROM profiles`).Scan(&n); err != nil {
-		// Fall back to the role table if the profiles table is empty/missing.
 		if e2 := a.DB.QueryRow(`SELECT COUNT(DISTINCT jid) FROM user_roles`).Scan(&n); e2 != nil {
 			return 0
 		}
 	}
 	return n
 }
-
-// botDeviceInfo summarizes the bot's WhatsApp identity for the menu header.
 func botDeviceInfo(a *core.App) string {
 	if a == nil || a.WA == nil || a.WA.Store == nil {
 		return "—"
@@ -567,8 +511,6 @@ func botDeviceInfo(a *core.App) string {
 	}
 	return strings.Join(parts, " · ")
 }
-
-// formatUptime renders a duration as a compact human string (e.g. "2j 15m 4d").
 func formatUptime(d time.Duration) string {
 	if d < 0 {
 		d = 0

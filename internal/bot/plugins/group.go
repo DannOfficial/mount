@@ -3,15 +3,14 @@ package plugins
 import (
 	"context"
 	"fmt"
-	"reflect"
-	"sort"
-	"strconv"
-	"strings"
-
 	"github.com/polymorfa/hypermeow"
 	"github.com/polymorfa/hypermeow/types"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"reflect"
+	"sort"
+	"strconv"
+	"strings"
 )
 
 const maxGroupTargets = 20
@@ -23,7 +22,6 @@ func registerGroup(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, handler func(*commands.Context) error) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, GroupOnly: true, Handler: handler})
 	}
-
 	reg("group", []string{"groupmenu", "gmenu"}, "Menu tombol fitur grup", func(c *commands.Context) error {
 		page := 0
 		if len(c.Args) > 0 {
@@ -155,15 +153,9 @@ func registerGroup(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(b.String())
 	})
-
-	// tag mentions a single target (the replied user, or a number given in args)
-	// and guarantees the target is in the mentions list even when the message
-	// body does not literally contain @user — "jika tidak termention maka jadi
-	// termention".
 	reg("tag", []string{"sttag", "totag"}, "Tag pengguna tertentu (auto-mention)", func(c *commands.Context) error {
 		var targetJID types.JID
 		msg := strings.TrimSpace(c.RawArgs)
-		// Prefer the replied message's sender.
 		if c.QuotedMessage != nil && !c.QuotedMessage.Info.Sender.IsEmpty() {
 			targetJID = c.QuotedMessage.Info.Sender
 			if msg == "" {
@@ -190,7 +182,6 @@ func registerGroup(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(body)
 	})
-
 	participantAction := func(name string, aliases []string, desc string, action whatsmeow.ParticipantChange) {
 		reg(name, aliases, desc, func(c *commands.Context) error {
 			if err := requireGroupAdmin(a, c); err != nil {
@@ -224,7 +215,6 @@ func registerGroup(a *core.App, r *commands.Registry) {
 	participantAction("promote", []string{"angkatadmin"}, "Jadikan admin", whatsmeow.ParticipantChangePromote)
 	participantAction("demote", []string{"turunkanadmin"}, "Turunkan admin", whatsmeow.ParticipantChangeDemote)
 	participantAction("add", []string{"invite", "addmember"}, "Tambahkan anggota", whatsmeow.ParticipantChangeAdd)
-
 	reg("setgroupname", []string{"setname", "gname"}, "Ubah nama grup", func(c *commands.Context) error {
 		if err := requireGroupAdmin(a, c); err != nil {
 			return err
@@ -291,7 +281,6 @@ func registerGroup(a *core.App, r *commands.Registry) {
 		}
 		return a.WA.SetGroupMemberAddMode(c.Context, c.Chat, mode)
 	})
-
 	reg("grouprequests", []string{"joinrequests", "requests"}, "Lihat permintaan bergabung", func(c *commands.Context) error {
 		if err := requireGroupAdmin(a, c); err != nil {
 			return err
@@ -338,7 +327,6 @@ func registerGroup(a *core.App, r *commands.Registry) {
 		return a.WA.LeaveGroup(c.Context, c.Chat)
 	})
 }
-
 func sendGroupMenu(a *core.App, c *commands.Context, page int) error {
 	prefix := strings.TrimSpace(a.Prefix)
 	if prefix == "" {
@@ -387,12 +375,8 @@ func sendGroupMenu(a *core.App, c *commands.Context, page int) error {
 	for _, button := range buttons {
 		fmt.Fprintf(&body, "\n• %s ketik `%s`", button.Text, button.ID)
 	}
-	// Footer (watermark) is appended exactly once by c.Reply -> SendCommandReply,
-	// so we do NOT append it to the body here. Appending it would duplicate the
-	// watermark in the outgoing message.
 	return c.Reply(body.String())
 }
-
 func requireSenderGroupAdmin(a *core.App, c *commands.Context) error {
 	if a == nil || a.WA == nil {
 		return fmt.Errorf("WhatsApp client tidak tersedia")
@@ -410,7 +394,6 @@ func requireSenderGroupAdmin(a *core.App, c *commands.Context) error {
 	}
 	return fmt.Errorf("perintah ini hanya untuk admin grup")
 }
-
 func requireGroupAdmin(a *core.App, c *commands.Context) error {
 	if a == nil || a.WA == nil {
 		return fmt.Errorf("WhatsApp client tidak tersedia")
@@ -429,8 +412,6 @@ func requireGroupAdmin(a *core.App, c *commands.Context) error {
 			sameGroupUserJID(c.Context, a, p.LID, c.Sender) {
 			senderAdmin = senderAdmin || isGroupAdmin(p)
 		}
-		// Participant data can expose either the primary JID, phone-number JID,
-		// or LID. Check all identities against both local device identities.
 		if sameGroupUserJID(c.Context, a, p.JID, botJID) ||
 			sameGroupUserJID(c.Context, a, p.PhoneNumber, botJID) ||
 			sameGroupUserJID(c.Context, a, p.LID, botJID) ||
@@ -448,7 +429,6 @@ func requireGroupAdmin(a *core.App, c *commands.Context) error {
 	}
 	return nil
 }
-
 func sameGroupUserJID(ctx context.Context, a *core.App, left, right types.JID) bool {
 	left = left.ToNonAD()
 	right = right.ToNonAD()
@@ -458,7 +438,6 @@ func sameGroupUserJID(ctx context.Context, a *core.App, left, right types.JID) b
 	if a == nil || a.WA == nil || a.WA.Store == nil {
 		return false
 	}
-
 	leftPN, rightPN := left, right
 	if left.Server == types.HiddenUserServer {
 		if pn, err := a.WA.Store.LIDs.GetPNForLID(ctx, left); err == nil && !pn.IsEmpty() {
@@ -473,8 +452,6 @@ func sameGroupUserJID(ctx context.Context, a *core.App, left, right types.JID) b
 	if leftPN == rightPN {
 		return true
 	}
-
-	// Also compare LIDs when either side is represented by a phone number.
 	leftLID, rightLID := left, right
 	if left.Server == types.DefaultUserServer || left.Server == types.LegacyUserServer {
 		if lid, err := a.WA.Store.LIDs.GetLIDForPN(ctx, left); err == nil && !lid.IsEmpty() {
@@ -488,7 +465,6 @@ func sameGroupUserJID(ctx context.Context, a *core.App, left, right types.JID) b
 	}
 	return leftLID == rightLID
 }
-
 func parseGroupTargets(raw string) ([]types.JID, error) {
 	fields := strings.Fields(strings.ReplaceAll(strings.ReplaceAll(raw, ",", " "), "\n", " "))
 	if len(fields) == 0 {
@@ -528,7 +504,6 @@ func parseGroupTargets(raw string) ([]types.JID, error) {
 	}
 	return out, nil
 }
-
 func parseOnOff(raw string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(raw)) {
 	case "on", "yes", "true", "1", "aktif":

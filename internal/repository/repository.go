@@ -1,9 +1,8 @@
 package repository
 
 import (
-	"sync"
-
 	"gorm.io/gorm"
+	"sync"
 )
 
 type DatabaseGate struct {
@@ -14,11 +13,9 @@ type DatabaseGate struct {
 func (g *DatabaseGate) TryAcquire() bool {
 	return g.mu.TryRLock()
 }
-
 func (g *DatabaseGate) Release() {
 	g.mu.RUnlock()
 }
-
 func (g *DatabaseGate) AcquireRestore() func() {
 	g.restoreMu.Lock()
 	g.mu.Lock()

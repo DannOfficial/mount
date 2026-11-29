@@ -3,22 +3,17 @@ package plugins
 import (
 	"context"
 	"fmt"
-	"strings"
-	"time"
-
 	"github.com/polymorfa/hypermeow/types"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
+	"time"
 )
 
-// registerBroadcast wires the broadcast feature: an owner-only command that
-// ships a text (or templated) message to every JID on the broadcast target
-// list. Targets are persisted in bot_config so they survive restarts.
 func registerBroadcast(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
 	}
-
 	loadTargets := func() []string {
 		raw := strings.TrimSpace(a.GetConfig("broadcast_targets"))
 		if raw == "" {
@@ -52,11 +47,9 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 			return types.JID{}, fmt.Errorf("jid kosong")
 		}
 		if !strings.Contains(s, "@") {
-			// Allow plain group IDs or phone numbers; default to group server.
 			if strings.HasSuffix(s, "@g.us") || strings.HasSuffix(s, "@s.whatsapp.net") || strings.HasSuffix(s, "@lid") {
 				return types.ParseJID(s)
 			}
-			// Heuristic: long numeric => group id, else phone.
 			if isAllDigits(s) && len(s) >= 8 {
 				return types.ParseJID(s + "@s.whatsapp.net")
 			}
@@ -64,7 +57,6 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 		}
 		return types.ParseJID(s)
 	}
-
 	r.Register(commands.Command{
 		Name: "broadcast", Aliases: []string{"bc"}, Description: "Kirim pesan broadcast ke semua target terdaftar (owner)", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -105,7 +97,6 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 					}
 					return c.Reply("Target ditambahkan: " + targetStr)
 				}
-				// del / remove
 				next := make([]string, 0, len(targets))
 				for _, t := range targets {
 					if t != targetStr {
@@ -117,11 +108,6 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 				}
 				return c.Reply("Target dihapus: " + targetStr)
 			}
-			// default: send broadcast. Supports an audience prefix:
-			//   broadcast all <pesan>    -> users + groups + manual targets
-			//   broadcast users <pesan>  -> all known private users
-			//   broadcast groups <pesan> -> all known groups
-			//   broadcast <pesan>        -> manual targets only
 			audience := "targets"
 			message := strings.TrimSpace(arg)
 			if fields := strings.Fields(message); len(fields) > 1 {
@@ -175,7 +161,6 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 						continue
 					}
 					delivered++
-					// Pace delivery to avoid WhatsApp rate limiting.
 					time.Sleep(800 * time.Millisecond)
 				}
 				_, _ = a.DB.Exec(`INSERT INTO broadcast_log(sender,target,message,audience,delivered) VALUES(?,?,?,?,?)`,
@@ -186,7 +171,6 @@ func registerBroadcast(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
 func containsString(list []string, v string) bool {
 	for _, x := range list {
 		if x == v {
@@ -195,7 +179,6 @@ func containsString(list []string, v string) bool {
 	}
 	return false
 }
-
 func isAllDigits(s string) bool {
 	if s == "" {
 		return false

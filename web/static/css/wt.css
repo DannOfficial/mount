@@ -1,5 +1,4 @@
-/* wt.css — webtopup-style storefront layout (home, catalog, brand detail, invoice).
-   Loaded after app.css; scoped with .wt-* classes so admin/auth pages keep the old theme. */
+
 
 :root {
   --wt-bg: #0b0f19;
@@ -20,7 +19,6 @@
 
 .wt-page { background: var(--wt-bg); }
 
-/* ---------- Generic wt building blocks ---------- */
 .wt-container { max-width: 1152px; margin: 0 auto; padding: 0 16px; }
 .wt-section { margin-bottom: 32px; }
 .wt-section-title { font-size: 20px; font-weight: 700; color: var(--wt-foreground); margin: 0 0 16px; letter-spacing: -0.01em; }
@@ -34,7 +32,6 @@
 .wt-btn-outline:hover { border-color: var(--wt-primary); color: var(--wt-primary); }
 .wt-btn:disabled, .wt-btn.is-disabled { opacity: .5; pointer-events: none; }
 
-/* ---------- Hero banner (sliders) ---------- */
 .wt-hero { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--wt-border); background: var(--wt-card); margin-bottom: 32px; box-shadow: var(--wt-shadow); }
 .wt-hero-track { display: flex; transition: transform .45s ease; }
 .wt-hero-slide { flex: 0 0 100%; }
@@ -47,7 +44,6 @@
 .wt-hero-empty p { color: var(--wt-muted); margin: 0 0 16px; }
 @media (max-width: 640px) { .wt-hero-slide img { height: auto; } .wt-hero-empty h1 { font-size: 24px; } }
 
-/* ---------- Category chips ---------- */
 .wt-categories { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
 .wt-categories::-webkit-scrollbar { display: none; }
 .wt-category-chip { flex: 0 0 auto; min-width: 148px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-radius: var(--wt-radius); border: 1px solid var(--wt-border); background: var(--wt-card); text-decoration: none; transition: all .2s ease; }
@@ -56,7 +52,6 @@
 .wt-category-chip .wt-cat-name { font-size: 13px; font-weight: 600; color: var(--wt-foreground); text-align: center; }
 .wt-category-chip .wt-cat-count { font-size: 11px; color: var(--wt-muted); }
 
-/* ---------- Brand cards ---------- */
 .wt-brands-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
 .wt-brand-card { position: relative; overflow: hidden; border-radius: var(--wt-radius); border: 1px solid var(--wt-border); background: var(--wt-card); text-decoration: none; transition: all .25s ease; display: block; }
 .wt-brand-card:hover { transform: scale(1.03); border-color: rgba(59,130,246,.55); box-shadow: var(--wt-shadow); }
@@ -70,7 +65,6 @@
 @media (max-width: 900px) { .wt-brands-grid { grid-template-columns: repeat(4, 1fr); } }
 @media (max-width: 640px) { .wt-brands-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; } }
 
-/* ---------- Brand detail (webtopup BrandDetail) ---------- */
 .wt-brand-page { display: grid; grid-template-columns: 1fr; gap: 24px; padding: 24px 0 48px; }
 @media (min-width: 960px) { .wt-brand-page { grid-template-columns: 340px 1fr; align-items: start; } }
 .wt-brand-banner { position: sticky; top: 84px; border-radius: 16px; overflow: hidden; border: 1px solid var(--wt-border); background: var(--wt-card); }
@@ -97,7 +91,6 @@
 .wt-nickname.ok { color: #34d399; font-size: 13px; font-weight: 600; }
 .wt-nickname.err { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.35); color: #f87171; }
 
-/* Denomination grid */
 .wt-denom-group { margin-bottom: 16px; }
 .wt-denom-group:last-child { margin-bottom: 0; }
 .wt-denom-group-title { font-size: 13px; font-weight: 700; color: var(--wt-foreground); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
@@ -111,7 +104,6 @@
 .wt-denom.is-selected { border-color: var(--wt-primary); background: rgba(59,130,246,.1); }
 .wt-denom.is-selected .wt-denom-price { color: var(--wt-primary); font-weight: 700; }
 
-/* Payment methods */
 .wt-method-row { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 2px solid var(--wt-border); background: #0d1320; border-radius: 10px; padding: 14px; margin-bottom: 10px; cursor: pointer; transition: all .15s ease; }
 .wt-method-row:hover { border-color: rgba(59,130,246,.55); }
 .wt-method-row img { height: 34px; width: 58px; object-fit: contain; flex: 0 0 58px; border-radius: 10px; padding: 3px; }
@@ -122,7 +114,6 @@
 .wt-method-fee { font-size: 13px; font-weight: 600; color: var(--wt-success); white-space: nowrap; }
 .wt-method-row.is-selected { border-color: var(--wt-primary); background: rgba(59,130,246,.08); }
 
-/* Summary */
 .wt-summary-row { display: flex; justify-content: space-between; font-size: 14px; color: var(--wt-muted); padding: 8px 0; border-bottom: 1px dashed var(--wt-border); }
 .wt-summary-row strong { color: var(--wt-foreground); font-weight: 600; }
 .wt-summary-total { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 4px; font-size: 16px; }
@@ -133,7 +124,6 @@
 .wt-voucher { display: flex; gap: 8px; margin-bottom: 12px; }
 .wt-voucher .wt-input { flex: 1; }
 
-/* Collapsible (FAQ / data kontak) */
 .wt-collapse { border: 1px solid var(--wt-border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #0d1320; }
 .wt-collapse-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--wt-foreground); }
 .wt-collapse-head::after { content: "▾"; color: var(--wt-muted); }
@@ -141,7 +131,6 @@
 .wt-collapse-body { display: none; padding: 0 16px 14px; }
 .wt-collapse.is-open .wt-collapse-body { display: block; }
 
-/* ---------- Invoice / TransactionShow ---------- */
 .wt-invoice-grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 24px 0 48px; }
 @media (min-width: 900px) { .wt-invoice-grid { grid-template-columns: 1fr 1fr; } }
 .wt-order-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 13px; border-bottom: 1px dashed var(--wt-border); }
@@ -161,7 +150,6 @@
 .wt-status-dot { width: 8px; height: 8px; border-radius: 999px; background: currentColor; animation: wtPulse 1.6s infinite; }
 @keyframes wtPulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
-/* ---------- Catalog page ---------- */
 .wt-catalog-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
 .wt-catalog-toolbar .wt-input { max-width: 340px; flex: 1; }
 .wt-chip { display: inline-flex; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--wt-border); font-size: 12.5px; font-weight: 600; color: var(--wt-muted); text-decoration: none; transition: all .15s ease; background: #0d1320; }
@@ -169,16 +157,13 @@
 .wt-chip.is-active { background: var(--wt-primary); border-color: var(--wt-primary); color: #fff; }
 .wt-pagination { display: flex; gap: 6px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
 
-/* ---------- Home stats strip ---------- */
 .wt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 30px; }
 .wt-stat { background: var(--wt-card); border: 1px solid var(--wt-border); border-radius: var(--wt-radius); padding: 14px; text-align: center; }
 .wt-stat strong { display: block; font-size: 20px; color: var(--wt-foreground); }
 .wt-stat span { font-size: 11.5px; color: var(--wt-muted); }
 
-
-/* ---------- Responsive fixes for shared header/footer/bottom-nav ---------- */
 @media (max-width: 900px) {
-  body { padding-bottom: 76px; } /* room for fixed bottom nav */
+  body { padding-bottom: 76px; } 
   .site-header { padding: 0 14px; gap: 14px; height: 64px; }
   .site-header .main-nav { display: none; }
   .site-header .nav-actions { gap: 8px; }
@@ -201,12 +186,10 @@
   body { padding-bottom: 0; }
 }
 
-/* CS widget sits above the bottom nav on mobile without covering content */
 @media (max-width: 900px) {
   .cs-widget { right: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 
-/* ---------- Region flag badges (brand tiles & banner) ---------- */
 .wt-flag-badge {
   position: absolute;
   top: 6px;
@@ -223,20 +206,17 @@
 .wt-flag-badge img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wt-flag-badge.wt-flag-lg { width: 30px; height: 30px; top: 10px; left: 10px; }
 
-/* ---------- Category SVG icons (pengganti emoji) ---------- */
 .cat-icon { width: 1.15em; height: 1.15em; fill: currentColor; vertical-align: -0.18em; flex: 0 0 auto; }
 .wt-cat-icon { display: inline-flex; align-items: center; justify-content: center; }
 .wt-cat-icon .cat-icon { width: 20px; height: 20px; }
 .wt-chip .cat-icon { width: 14px; height: 14px; margin-right: 6px; }
 .wt-brand-fallback .cat-icon { width: 34px; height: 34px; opacity: .5; }
 
-/* ---------- Home section heads ---------- */
 .wt-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
 .wt-section-head .wt-section-title { margin-bottom: 12px; }
 .wt-section-count { font-size: 12px; color: var(--wt-muted); }
 .wt-page-dots { color: var(--wt-muted); padding: 0 2px; }
 
-/* ---------- Admin chrome (navbar/footer/drawer) ---------- */
 .admin-top-links { gap: 4px; }
 .admin-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -249,7 +229,6 @@
   .admin-footer { flex-direction: column; align-items: flex-start; }
 }
 
-/* ---------- Mobile tidy-up ---------- */
 @media (max-width: 640px) {
   .wt-catalog-toolbar { gap: 8px; }
   .wt-catalog-toolbar .wt-input { max-width: none; width: 100%; }

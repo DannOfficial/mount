@@ -1,4 +1,3 @@
-
 (() => {
   const modal = document.getElementById('pinLoginModal');
   if (!modal) return;

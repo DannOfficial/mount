@@ -12,11 +12,11 @@ import (
 )
 
 type RobloxProfile struct {
-	UserID     int64  `json:"user_id"`
-	Username   string `json:"username"`
-	DisplayName string `json:"display_name"`
-	HasVerifiedBadge bool `json:"has_verified_badge"`
-	CreatedAt  string `json:"created_at"`
+	UserID           int64  `json:"user_id"`
+	Username         string `json:"username"`
+	DisplayName      string `json:"display_name"`
+	HasVerifiedBadge bool   `json:"has_verified_badge"`
+	CreatedAt        string `json:"created_at"`
 }
 
 func RobloxCheckUsername(ctx context.Context, username string) (RobloxProfile, error) {
@@ -59,9 +59,9 @@ func RobloxCheckUsername(ctx context.Context, username string) (RobloxProfile, e
 	for _, entry := range payload.Data {
 		if strings.EqualFold(entry.Name, username) || strings.EqualFold(entry.RequestedUsername, username) {
 			profile = RobloxProfile{
-				UserID:     entry.ID,
-				Username:   entry.Name,
-				DisplayName: entry.DisplayName,
+				UserID:           entry.ID,
+				Username:         entry.Name,
+				DisplayName:      entry.DisplayName,
 				HasVerifiedBadge: entry.HasVerifiedBadge,
 			}
 			return profile, nil

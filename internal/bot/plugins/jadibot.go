@@ -2,29 +2,22 @@ package plugins
 
 import (
 	"fmt"
-	"strings"
-	"time"
-
 	"github.com/polymorfa/hypermeow/types"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
+	"time"
 )
 
-// registerJadibot wires the "jadibot" rental/queue feature: a user requests to
-// become a sub-bot operator, the request is stored in jadibot_sessions, and the
-// owner approves or rejects it. Approved operators receive an elevated role so
-// they can use a restricted command set while their session is active.
 func registerJadibot(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
 	}
-
 	r.Register(commands.Command{
 		Name: "jadibot", Aliases: []string{"rentbot", "subbot"}, Description: "Daftar / kelola jadibot (rental sub-bot)", Category: "Owner",
 		Handler: func(c *commands.Context) error {
 			arg := strings.TrimSpace(c.RawArgs)
 			if arg == "" {
-				// User-facing request flow.
 				if a == nil || a.DB == nil {
 					return c.Reply("Database tidak tersedia.")
 				}
@@ -32,8 +25,6 @@ func registerJadibot(a *core.App, r *commands.Registry) {
 				if phone == "" {
 					return c.Reply("Nomor pengirim tidak terdeteksi.")
 				}
-				// If already approved, do NOT re-request approval — return the
-				// existing pairing code (or note it is pending regeneration).
 				var existStatus, existCode string
 				_ = a.DB.QueryRow(`SELECT status, COALESCE(pairing_code,'') FROM jadibot_sessions WHERE phone=?`, phone).Scan(&existStatus, &existCode)
 				if existStatus == "approved" {
@@ -50,7 +41,6 @@ func registerJadibot(a *core.App, r *commands.Registry) {
 				}
 				return c.Reply(fmt.Sprintf("*PERMINTAAN JADIBOT*\nNomor: %s\nJID: %s\nStatus: pending\n\nOwner akan meninjau. Setelah disetujui, kode pairing langsung dikirim ke kamu.", phone, c.Sender.String()))
 			}
-			// Owner management subcommands.
 			if !c.IsOwner {
 				return c.Reply(core.PermissionMessages["owner"])
 			}
@@ -89,13 +79,10 @@ func registerJadibot(a *core.App, r *commands.Registry) {
 				if err != nil {
 					return c.Reply("Gagal menyetujui: " + err.Error())
 				}
-				// Promote to enterprise role so the operator unlocks premium-tier commands.
 				jid := types.NewJID(phone, types.DefaultUserServer).String()
 				if err := a.SetUserRole(jid, "enterprise", true); err != nil {
 					return c.Reply("Disetujui, tetapi gagal memberikan role: " + err.Error())
 				}
-				// Generate a real pairing code and ship it to the operator so they
-				// can link their device immediately — no second approval needed.
 				var ownerJID string
 				_ = a.DB.QueryRow(`SELECT owner_jid FROM jadibot_sessions WHERE phone=?`, phone).Scan(&ownerJID)
 				deliverJID, derr := types.ParseJID(ownerJID)
@@ -135,7 +122,6 @@ func registerJadibot(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
 func normalizeDigits(s string) string {
 	var b strings.Builder
 	for _, r := range s {

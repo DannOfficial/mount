@@ -6,7 +6,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/chromedp/cdproto/network"
+	"github.com/chromedp/cdproto/page"
+	"github.com/chromedp/chromedp"
+	"github.com/polymorfa/hypermeow/proto/waE2E"
+	"github.com/polymorfa/hypermeow/types"
+	"github.com/polymorfa/hypermeow/types/events"
+	"google.golang.org/protobuf/proto"
 	"io"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,34 +24,20 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/chromedp/cdproto/network"
-	"github.com/chromedp/cdproto/page"
-	"github.com/chromedp/chromedp"
-	"github.com/polymorfa/hypermeow/proto/waE2E"
-	"github.com/polymorfa/hypermeow/types"
-	"github.com/polymorfa/hypermeow/types/events"
-	"google.golang.org/protobuf/proto"
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
 const (
-	winkBaseURL     = "https://wink.ai/"
-	winkWorkspace   = "https://wink.ai/workspace"
-	winkVideoRepair = "https://wink.ai/video-repair/upload"
-
-	winkOauthURL    = "https://account.meitu.com/oauth/access_token"
-	winkUserInfoAPI = "/api/user/info.json?client_id=1189857605&version=5.11.1&client_language=en_US"
-	winkClientId    = "1189857605"
-
+	winkBaseURL      = "https://wink.ai/"
+	winkWorkspace    = "https://wink.ai/workspace"
+	winkVideoRepair  = "https://wink.ai/video-repair/upload"
+	winkOauthURL     = "https://account.meitu.com/oauth/access_token"
+	winkUserInfoAPI  = "/api/user/info.json?client_id=1189857605&version=5.11.1&client_language=en_US"
+	winkClientId     = "1189857605"
 	winkUploadSubdir = "wink-uploads"
-
-	winkFlowTimeout = 10 * time.Minute
+	winkFlowTimeout  = 10 * time.Minute
 )
 
 var winkUploadTmpDir = filepath.Join(os.TempDir(), winkUploadSubdir)
-
 var winkChromeSearchPaths = winkChromeSearchPathsFor(runtime.GOOS)
 
 func winkChromeSearchPathsFor(goos string) []string {
@@ -88,7 +83,6 @@ func winkChromeSearchPathsFor(goos string) []string {
 		}
 	}
 }
-
 func winkExpandEnvPath(p string) string {
 	for _, name := range []string{"LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES_X86", "APPDATA", "HOME", "USERPROFILE"} {
 		marker := "$(" + name + ")"
@@ -102,7 +96,6 @@ func winkExpandEnvPath(p string) string {
 }
 
 var winkBrowserMu sync.Mutex
-
 var (
 	winkResolvedChromeMu sync.Mutex
 	winkResolvedChrome   string
@@ -111,7 +104,6 @@ var (
 func resolveWinkChrome(a *core.App) (string, error) {
 	winkResolvedChromeMu.Lock()
 	defer winkResolvedChromeMu.Unlock()
-
 	if a != nil {
 		if v := strings.TrimSpace(a.GetConfig("wink_chrome_bin")); v != "" {
 			if isExecutable(v) {
@@ -121,12 +113,10 @@ func resolveWinkChrome(a *core.App) (string, error) {
 			winkResolvedChrome = ""
 		}
 	}
-
 	if winkResolvedChrome != "" && isExecutable(winkResolvedChrome) {
 		return winkResolvedChrome, nil
 	}
 	winkResolvedChrome = ""
-
 	var tried []string
 	for _, p := range winkChromeSearchPaths {
 		expanded := winkExpandEnvPath(p)
@@ -143,7 +133,6 @@ func resolveWinkChrome(a *core.App) (string, error) {
 	hint := "Install Chrome/Edge (Windows: unduh dari google.com/chrome atau pakai Microsoft Edge bawaan; Linux: `apt install chromium-browser`; macOS: brew install chromium), atau set config `wink_chrome_bin` ke path binary."
 	return "", fmt.Errorf("chromium/chrome binary tidak ditemukan. %s Path dicoba: %s", hint, strings.Join(tried, ", "))
 }
-
 func isExecutable(path string) bool {
 	if path == "" {
 		return false
@@ -222,7 +211,6 @@ func downloadWinkMedia(a *core.App, ctx context.Context, ev *events.Message, kin
 	}
 	return out
 }
-
 func winkMediaType(ev *events.Message) (bool, string) {
 	if ev == nil || ev.Message == nil {
 		return false, ""
@@ -238,7 +226,6 @@ func winkMediaType(ev *events.Message) (bool, string) {
 	}
 	return false, ""
 }
-
 func winkMIMEAcceptsUpload(mime string) bool {
 	m := strings.ToLower(strings.TrimSpace(mime))
 	if m == "" {
@@ -258,7 +245,6 @@ func winkMIMEAcceptsUpload(mime string) bool {
 	}
 	return false
 }
-
 func winkPersistMedia(media winkMediaPayload) (string, error) {
 	if len(media.Data) == 0 {
 		return "", fmt.Errorf("media kosong")
@@ -274,7 +260,6 @@ func winkPersistMedia(media winkMediaPayload) (string, error) {
 	}
 	return path, nil
 }
-
 func winkExtForMIME(mime, fileName string) string {
 	mime = strings.ToLower(strings.TrimSpace(mime))
 	switch {
@@ -302,7 +287,6 @@ func winkExtForMIME(mime, fileName string) string {
 	}
 	return ".bin"
 }
-
 func winkSanitizeCookieStr(raw string) string {
 	cleaned := strings.ReplaceAll(raw, "\r", "\n")
 	cleaned = stripLineNumberPrefixes(cleaned)
@@ -340,7 +324,6 @@ func winkSanitizeCookieStr(raw string) string {
 	}
 	return strings.Join(keep, "; ")
 }
-
 func splitMergedCookiePairs(s string) string {
 	var out strings.Builder
 	out.Grow(len(s) + 16)
@@ -372,7 +355,6 @@ func splitMergedCookiePairs(s string) string {
 	}
 	return out.String()
 }
-
 func stripLineNumberPrefixes(s string) string {
 	lines := strings.Split(s, "\n")
 	for i, ln := range lines {
@@ -395,7 +377,6 @@ func stripLineNumberPrefixes(s string) string {
 	}
 	return strings.Join(lines, "\n")
 }
-
 func winkInjectCookies(ctx context.Context, cookieStr string) (int, error) {
 	clean := winkSanitizeCookieStr(cookieStr)
 	if clean == "" {
@@ -437,14 +418,12 @@ func winkInjectCookies(ctx context.Context, cookieStr string) (int, error) {
 	}
 	return count, nil
 }
-
 func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, featureURL, modeName string, logf func(string, ...any)) (metaURL string, metaStatus int, resultURL string, authed bool, err error) {
 	chromeBin, err := resolveWinkChrome(a)
 	if err != nil {
 		return "", 0, "", false, err
 	}
 	logf("chromium binary: %s", chromeBin)
-
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(chromeBin),
 		chromedp.Flag("headless", "new"),
@@ -458,7 +437,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	bctx, cancel := chromedp.NewContext(allocCtx)
 	defer cancel()
 	defer chromedp.Cancel(bctx)
-
 	var (
 		metaMu      sync.Mutex
 		metaHits    []string
@@ -484,7 +462,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	}); listenErr != nil {
 		return "", 0, "", false, fmt.Errorf("listen network: %w", listenErr)
 	}
-
 	logf("opening %s ...", winkWorkspace)
 	if err := winkInstallPersistentSpy(bctx); err != nil {
 		logf("WARN: persistent spy install failed: %v", err)
@@ -500,7 +477,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 		logf("WARN: post-navigate sleep failed: %v", e)
 	}
 	logf("workspace loaded")
-
 	if cookieStr != "" {
 		lsJSON := a.GetConfig("wink_local_storage")
 		if lsJSON != "" {
@@ -565,7 +541,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			logf("session invalid — upload-only mode (HD enhancement disabled)")
 		}
 	}
-
 	targetURL := winkVideoRepair
 	if strings.TrimSpace(featureURL) != "" {
 		if strings.HasPrefix(featureURL, "http") {
@@ -602,7 +577,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			return fmt.Errorf("navigate upload page: %w", e)
 		}
 		_, _ = chromedp.Run(bctx, chromedp.Sleep(3*time.Second))
-
 		if strings.TrimSpace(modeName) != "" {
 			logf("selecting mode: %s", modeName)
 			modeSelectJS := fmt.Sprintf(`(function(){
@@ -647,7 +621,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			logf("mode selection: %s", modeRes)
 			_, _ = chromedp.Run(bctx, chromedp.Sleep(2*time.Second))
 		}
-
 		snapshotTemp()
 		uploadMark := tempCount()
 		logf("setting files on <input type=file>: %s", filepath.Base(mediaPath))
@@ -660,12 +633,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			return fmt.Errorf("setUploadFiles: %w", e)
 		}
 		logf("upload dispatched, polling for meta_info.json ...")
-
-		// Modal-detection JS: looks for the "Upgrade" / "Insufficient credits"
-		// / "Subscribe" pricing modal that wink.ai shows when the account has
-		// no credits left. When this modal appears, enhancement never starts
-		// and meta_info.json is never produced — so we surface a clear error
-		// instead of waiting the full 40s with a generic message.
 		modalCheckJS := `(function(){
 			var all = document.querySelectorAll('*');
 			for (var i = 0; i < all.length; i++) {
@@ -684,7 +651,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			}
 			return '';
 		})()`
-
 		deadline := time.Now().Add(40 * time.Second)
 		var modalSeen string
 		for time.Now().Before(deadline) {
@@ -694,9 +660,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			if n > 0 {
 				break
 			}
-			// Check for the Upgrade/credits-exhausted modal — if it is showing,
-			// enhancement cannot proceed (no credits), so we abort early with
-			// a clear message instead of waiting the full 40s.
 			if modalSeen == "" {
 				if md, _ := chromedp.Run(bctx, chromedp.Evaluate[string](modalCheckJS)); strings.TrimSpace(md) != "" {
 					modalSeen = strings.TrimSpace(md)
@@ -704,8 +667,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 				}
 			}
 			if modalSeen != "" {
-				// Give it a couple more polls in case meta_info lands anyway
-				// (some accounts get a preview even with the modal up).
 				earlyDeadline := time.Now().Add(5 * time.Second)
 				for time.Now().Before(earlyDeadline) {
 					metaMu.Lock()
@@ -735,7 +696,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 		if len(hits) == 0 {
 			return fmt.Errorf("meta_info.json tidak terdeteksi dalam 40s (mungkin file ditolak oleh validasi Wink, mis. <64px untuk gambar, atau akun kehabisan kredit)")
 		}
-
 		first := hits[0]
 		for _, part := range strings.Split(first, " ") {
 			if strings.HasPrefix(part, "url=") {
@@ -745,7 +705,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			}
 		}
 		logf("meta_info.json: %s (status=%d)", metaURL, metaStatus)
-
 		logf("waiting for initial result URL on mt-wink-storage.meitudata.com/temp/ ...")
 		originalURL = ""
 		resultURL = ""
@@ -778,7 +737,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	if err := uploadFile(); err != nil {
 		return "", 0, "", false, err
 	}
-
 	logf("checking if feature page needs login (after upload)...")
 	if winkAutoLoginOnPage(bctx, a, logf) {
 		authed = true
@@ -789,7 +747,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	} else {
 		logf("auto-login not needed or failed, current authed=%v", authed)
 	}
-
 	if cookieStr != "" && authed {
 		snapshotTemp()
 		startMark := tempCount()
@@ -828,7 +785,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
                         return 'NO_TRIGGER_FOUND';
                 })()`))
 		logf("enhancement trigger: %s", clickRes)
-
 		baseList := make([]string, 0, len(baseStems))
 		for k := range baseStems {
 			baseList = append(baseList, k)
@@ -858,7 +814,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 			}
 			return 'WAIT';
 		})()`
-
 		hdDeadline := time.Now().Add(300 * time.Second)
 		resultURL = ""
 		candidate := ""
@@ -900,20 +855,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 		if resultURL == "" && candidate != "" {
 			resultURL = candidate
 		}
-
-		// PREFERRED: extract the unwatermarked full-resolution HD result from
-		// the captured query_batch.json response. wink.ai's feature page does
-		// NOT expose a "Download result" button to the browser — the result
-		// file URL is only available inside /api/meitu_ai/query_batch.json
-		// (field data.item_list[].media_info_list[].raw_media_data), captured
-		// by the persistent spy. This gives us the full-resolution, watermark-
-		// free HD file directly.
-		//
-		// This runs UNCONDITIONALLY whenever we have a candidate (watermarked
-		// preview or original). If query_batch returns a URL, it OVERRIDES
-		// the candidate (which is watermarked/low-res). If query_batch fails,
-		// we fall through to the existing watermarked-preview logic below so
-		// the user still gets a result (the working behavior they had before).
 		var qbResultURL string
 		if cookieStr != "" && authed && (resultURL != "" || candidate != "") {
 			logf("extracting unwatermarked HD result from query_batch.json (response captured by persistent spy)...")
@@ -925,15 +866,7 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 				logf("query_batch did not return result URL; falling back to captured candidate (may be watermarked preview)")
 			}
 		}
-
-		// IMPORTANT: only run winkBestResultURL on the watermarked-preview
-		// candidate, NOT on the query_batch HD result. winkBestResultURL
-		// strips ?k=...&t=... access parameters when it sees imageView2/,
-		// which would break the signed URL. The query_batch raw_media_data
-		// URL is already the correct full-resolution unwatermarked HD file,
-		// so we return it as-is.
 		if qbResultURL != "" {
-			// query_batch result — use as-is, no further processing
 		} else if resultURL == "" || resultURL == originalURL {
 			logf("WARN: HD result URL not captured in 300s; enhancement may still be processing")
 			if resultURL == "" {
@@ -945,7 +878,6 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	} else if cookieStr != "" && !authed {
 		logf("session invalid — upload-only mode (original file only)")
 	}
-
 	if resultURL == "" {
 		logf("WARN: no result URL captured — owner can open https://wink.ai/video-repair/upload manually")
 	} else if resultURL == originalURL {
@@ -968,14 +900,12 @@ type WinkSession struct {
 
 func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) (WinkSession, error) {
 	var s WinkSession
-
 	if _, err := chromedp.RunResponse(ctx, chromedp.Navigate(winkWorkspace)); err != nil {
 		return s, fmt.Errorf("navigate workspace: %w", err)
 	}
 	if _, err := chromedp.Run(ctx, chromedp.Sleep(3*time.Second)); err != nil {
 		return s, err
 	}
-
 	if localStorageJSON != "" {
 		escaped := strings.ReplaceAll(localStorageJSON, "\\", "\\\\")
 		escaped = strings.ReplaceAll(escaped, "'", "\\'")
@@ -1001,13 +931,11 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 			return s, fmt.Errorf("localStorage injection failed: %w", lsErr)
 		}
 	}
-
 	if strings.TrimSpace(cookieStr) != "" {
 		if _, injErr := winkInjectCookies(ctx, cookieStr); injErr != nil {
 			return s, fmt.Errorf("cookie injection failed: %w", injErr)
 		}
 	}
-
 	if _, err := chromedp.RunResponse(ctx, chromedp.Navigate(winkWorkspace)); err != nil {
 		return s, fmt.Errorf("reload after inject: %w", err)
 	}
@@ -1018,16 +946,13 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 		return s, fmt.Errorf("oauth spy install failed (post-reload): %w", err)
 	}
 	_, _ = chromedp.Run(ctx, chromedp.Sleep(2*time.Second))
-
 	uiStatus, uiBody := winkWaitTrackedResponse(ctx, "/api/user/info", 0, 25*time.Second)
 	authRes := fmt.Sprintf("HTTP %d body=%s", uiStatus, uiBody)
 	s.RawBody = authRes
-
 	if uiBody == "TIMEOUT" || uiBody == "CTX_DONE" || uiBody == "" {
 		authRes = winkCheckAuth(ctx, 1500, 12*time.Second)
 		s.RawBody = authRes
 	}
-
 	if strings.Contains(authRes, "(pending)") || strings.HasPrefix(authRes, "ERR:") {
 		return s, fmt.Errorf("verify fetch did not complete: %s", authRes)
 	}
@@ -1041,7 +966,6 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 		s.Who = "(unexpected response — no code:0)"
 		return s, nil
 	}
-
 	parsed := winkParseUserInfo(uiBody)
 	if parsed.OK {
 		s.OK = true
@@ -1052,7 +976,6 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 		s.DaysLeft = parsed.DaysLeft
 		return s, nil
 	}
-
 	s.OK = true
 	for _, marker := range []string{"\"screen_name\":", "\"nickname\":", "\"email\":", "\"uid\":"} {
 		if idx := strings.Index(authRes, marker); idx >= 0 {
@@ -1070,7 +993,6 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 	if s.Who == "" {
 		s.Who = "(account ok)"
 	}
-
 	bodyLower := strings.ToLower(authRes)
 	switch {
 	case strings.Contains(bodyLower, "\"vip_type\":1") || strings.Contains(bodyLower, "\"vip_type\": 1"):
@@ -1086,7 +1008,6 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 			s.Plan = "free"
 		}
 	}
-
 	expiryMarkers := []string{
 		"\"vip_invalid_time\":", "\"vip_end_time\":", "\"vip_end\":", "\"vip_expire\":",
 		"\"pro_end_time\":", "\"pro_end\":", "\"pro_expire\":",
@@ -1187,7 +1108,6 @@ func winkTagInputJS(kind string) string {
         return 'TAGGED';
 })()`
 }
-
 func winkSetValueJS(kind, value string) string {
 	v, _ := json.Marshal(value)
 	return `(function(){
@@ -1201,7 +1121,6 @@ func winkSetValueJS(kind, value string) string {
         return el.value===` + string(v) + ` ? 'FILLED' : 'MISMATCH';
 })()`
 }
-
 func winkClearValueJS(kind string) string {
 	return `(function(){
         var el=document.querySelector('[data-wink-target="` + kind + `"]');
@@ -1212,7 +1131,6 @@ func winkClearValueJS(kind string) string {
         return 'CLEARED';
 })()`
 }
-
 func winkCheckValueJS(kind, value string) string {
 	v, _ := json.Marshal(value)
 	return `(function(){
@@ -1221,7 +1139,6 @@ func winkCheckValueJS(kind, value string) string {
         return el.value===` + string(v) + ` ? 'FILLED' : 'MISMATCH';
 })()`
 }
-
 func winkEval(bctx context.Context, js string) string {
 	r, err := chromedp.Run(bctx, chromedp.Evaluate[string](js))
 	if err != nil {
@@ -1229,7 +1146,6 @@ func winkEval(bctx context.Context, js string) string {
 	}
 	return r
 }
-
 func winkFillField(bctx context.Context, kind, value string, timeout time.Duration) string {
 	sel := `[data-wink-target="` + kind + `"]`
 	deadline := time.Now().Add(timeout)
@@ -1261,7 +1177,6 @@ func winkFillField(bctx context.Context, kind, value string, timeout time.Durati
 	}
 	return last
 }
-
 func winkClickAny(bctx context.Context, texts []string) string {
 	b, _ := json.Marshal(texts)
 	return winkEval(bctx, `(function(){`+winkJSLib+`
@@ -1277,7 +1192,6 @@ func winkClickAny(bctx context.Context, texts []string) string {
         return 'NOT_FOUND';
 })()`)
 }
-
 func winkClickSel(bctx context.Context, sel string) string {
 	b, _ := json.Marshal(sel)
 	return winkEval(bctx, `(function(){`+winkJSLib+`
@@ -1288,7 +1202,6 @@ func winkClickSel(bctx context.Context, sel string) string {
         return 'CLICKED';
 })()`)
 }
-
 func winkDOMDump(bctx context.Context) string {
 	return winkEval(bctx, `(function(){
         var inputs=Array.prototype.slice.call(document.querySelectorAll('input'));
@@ -1298,7 +1211,6 @@ func winkDOMDump(bctx context.Context) string {
         }).join(' ');
 })()`)
 }
-
 func winkCheckAuth(bctx context.Context, maxChars int, wait time.Duration) string {
 	js := fmt.Sprintf(`(function(){
         window.__winkauth='(pending)';
@@ -1320,45 +1232,16 @@ func winkCheckAuth(bctx context.Context, maxChars int, wait time.Duration) strin
 	}
 	return res
 }
-
 func winkAuthOK(res string) bool {
 	compact := strings.ReplaceAll(strings.ReplaceAll(res, " ", ""), `\"`, `"`)
 	return strings.Contains(compact, `"code":0`)
 }
-
 func winkURLStem(u string) string {
 	if i := strings.Index(u, "?"); i >= 0 {
 		return u[:i]
 	}
 	return u
 }
-
-// winkWaitQueryBatchResult polls the persistent spy's captured query_batch.json
-// responses and parses out the unwatermarked HD result URL from the most
-// recent item. The actual HD result file lives in
-// media_info_list[].raw_media_data (unwatermarked full-res). The
-// watermarked_* siblings are the watermarked variants the SPA shows in the
-// browser; thumb_* and *_cover_pic / *_thumb_pic are low-res thumbnails.
-//
-// Why this exists: wink.ai's feature page does NOT expose a "Download result"
-// button to the browser — the "Download Desktop" button visible in the UI is
-// for downloading the Wink desktop app, NOT the processed media. The result
-// file URL is only available inside /api/meitu_ai/query_batch.json, which the
-// SPA polls after processing completes. By capturing that response (via the
-// persistent fetch/XHR spy installed in winkInstallPersistentSpy) and parsing
-// it, we obtain the unwatermarked HD result directly — no need to click any
-// button.
-//
-// Field priority (per item):
-//  1. raw_media_data       — full-resolution UNWATERMARKED HD result (preferred)
-//  2. media_data           — full-resolution watermarked HD (fallback if no raw)
-//  3. raw_cover_pic        — cover image, unwatermarked (last resort, smaller)
-//
-// We scan ALL captured query_batch responses (no baseline skip) because the
-// baseline was taken after processing completed, so the result-bearing response
-// would be skipped. We exclude thumb_*.jpg (low-res preview thumbnails) and
-// any URL containing an imageView2/ resize parameter — those are NOT the
-// full-resolution HD result.
 func winkWaitQueryBatchResult(bctx context.Context, timeout time.Duration, logf func(string, ...any)) string {
 	type mediaInfo struct {
 		MediaData      string `json:"media_data"`
@@ -1436,7 +1319,6 @@ func winkWaitQueryBatchResult(bctx context.Context, timeout time.Duration, logf 
 			time.Sleep(800 * time.Millisecond)
 			continue
 		}
-		// Walk newest-first across ALL captured query_batch responses.
 		for i := len(arr) - 1; i >= 0; i-- {
 			if !strings.Contains(arr[i].URL, "query_batch") {
 				continue
@@ -1448,18 +1330,11 @@ func winkWaitQueryBatchResult(bctx context.Context, timeout time.Duration, logf 
 			if qb.Code != 0 {
 				continue
 			}
-			// Find the most recent item that has at least one media_info entry.
-			// Skip items where media_info_list is empty — those are placeholder
-			// entries the SPA returns while processing is still in-flight.
 			for j := len(qb.Data.ItemList) - 1; j >= 0; j-- {
 				it := qb.Data.ItemList[j]
 				if len(it.MediaInfoList) == 0 {
 					continue
 				}
-				// Pick the unwatermarked HD result by priority:
-				//   1. raw_media_data      (preferred — full-res unwatermarked HD)
-				//   2. media_data          (watermarked HD fallback)
-				//   3. raw_cover_pic       (unwatermarked cover, smaller)
 				mi := it.MediaInfoList[len(it.MediaInfoList)-1]
 				var pick string
 				var pickLabel string
@@ -1494,12 +1369,7 @@ func winkWaitQueryBatchResult(bctx context.Context, timeout time.Duration, logf 
 	}
 	return ""
 }
-
 func winkBestResultURL(raw string, logf func(string, ...any)) string {
-	// Only build candidate list (stripped URL) for non-wink-storage URLs
-	// (e.g. qbox-style URLs that use imageView2/ for resizing). For wink.ai
-	// storage URLs the ?k=...&t=... parameters are signed access tokens and
-	// must NOT be stripped — doing so returns a 403.
 	var cands []string
 	if i := strings.Index(raw, "imageView2/"); i > 0 && !strings.Contains(raw, "meitudata.com/temp/") {
 		cands = append(cands, strings.TrimRight(raw[:i], "&?"))
@@ -1514,7 +1384,6 @@ func winkBestResultURL(raw string, logf func(string, ...any)) string {
 			logf("result size check build req failed for %s: %v", u, err)
 			continue
 		}
-		// wink.ai CDN requires a Referer header for temp/ URLs
 		req.Header.Set("Referer", "https://wink.ai/")
 		req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
 		resp, err := client.Do(req)
@@ -1532,7 +1401,6 @@ func winkBestResultURL(raw string, logf func(string, ...any)) string {
 	}
 	return best
 }
-
 func winkSaveBrowserSession(bctx context.Context, a *core.App) {
 	var parts []string
 	var jar []winkCookieRecord
@@ -1574,13 +1442,11 @@ func winkSaveBrowserSession(bctx context.Context, a *core.App) {
 	}
 	_ = a.SetConfig("wink_last_login", time.Now().UTC().Format(time.RFC3339))
 }
-
 func winkClearSession(a *core.App) {
 	for _, k := range []string{"wink_session_cookie", "wink_cookie_jar", "wink_local_storage", "wink_plan", "wink_expiry_unix", "wink_expiry_str", "wink_last_login", "wink_last_warn", "wink_access_token", "wink_uid"} {
 		_ = a.SetConfig(k, "")
 	}
 }
-
 func winkInjectCookieJar(ctx context.Context, jarJSON string) (int, error) {
 	var recs []winkCookieRecord
 	if err := json.Unmarshal([]byte(jarJSON), &recs); err != nil {
@@ -1625,7 +1491,6 @@ func winkInjectCookieJar(ctx context.Context, jarJSON string) (int, error) {
 	}
 	return len(params), nil
 }
-
 func winkInjectSavedSession(ctx context.Context, a *core.App, cookieStr string) (int, error) {
 	if jar := strings.TrimSpace(a.GetConfig("wink_cookie_jar")); jar != "" {
 		if n, err := winkInjectCookieJar(ctx, jar); err == nil {
@@ -1639,11 +1504,9 @@ type winkOauthMeta struct {
 	Code int    `json:"code"`
 	Msg  string `json:"msg"`
 }
-
 type winkOauthResp struct {
 	Meta winkOauthMeta `json:"meta"`
 }
-
 type winkUserInfoData struct {
 	UID            string `json:"uid"`
 	ScreenName     string `json:"screen_name"`
@@ -1652,7 +1515,6 @@ type winkUserInfoData struct {
 	VipStatus      *int   `json:"vip_status"`
 	VipInvalidTime int64  `json:"vip_invalid_time"`
 }
-
 type winkUserInfoResp struct {
 	ReqID string           `json:"reqid"`
 	Code  int              `json:"code"`
@@ -1710,7 +1572,6 @@ type winkFeature struct {
 	Desc string
 	Href string
 }
-
 type winkFeatureGroup struct {
 	Title    string
 	Features []winkFeature
@@ -1789,7 +1650,6 @@ func winkExtractFeatures(bctx context.Context) []winkFeatureGroup {
 	}
 	return groups
 }
-
 func winkGroupsToSections(groups []winkFeatureGroup) []core.NativeFlowSection {
 	var sections []core.NativeFlowSection
 	for _, g := range groups {
@@ -1819,7 +1679,6 @@ func winkGroupsToSections(groups []winkFeatureGroup) []core.NativeFlowSection {
 	}
 	return sections
 }
-
 func winkSendFeaturesList(a *core.App, chat types.JID, groups []winkFeatureGroup) error {
 	if len(groups) == 0 {
 		return nil
@@ -1845,7 +1704,6 @@ func winkSendFeaturesList(a *core.App, chat types.JID, groups []winkFeatureGroup
 	_, err := a.SendListMessagePaginated(ctx, chat, body, title, buttonText, footer, sections, "wink_features", 1)
 	return err
 }
-
 func sanitizeFeatureID(name string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(name) {
@@ -1864,7 +1722,6 @@ func sanitizeFeatureID(name string) string {
 	}
 	return s
 }
-
 func winkSendSubscriptionImage(a *core.App, chat types.JID, s WinkSession) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -1889,7 +1746,6 @@ func winkSendSubscriptionImage(a *core.App, chat types.JID, s WinkSession) error
 	}
 	return nil
 }
-
 func winkParseOauthResp(body string) (int, string) {
 	var r winkOauthResp
 	if err := json.Unmarshal([]byte(body), &r); err != nil {
@@ -1897,7 +1753,6 @@ func winkParseOauthResp(body string) (int, string) {
 	}
 	return r.Meta.Code, r.Meta.Msg
 }
-
 func winkExtractAccessToken(body string) string {
 	var r struct {
 		Response struct {
@@ -1924,7 +1779,6 @@ func winkExtractOauthData(body string) winkOauthResponseData {
 	json.Unmarshal([]byte(body), &r)
 	return r.Response
 }
-
 func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ...any)) bool {
 	email := strings.TrimSpace(a.GetConfig("wink_login_email"))
 	password := a.GetConfig("wink_login_password")
@@ -1932,7 +1786,6 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 		logf("auto-login: no saved credentials, skipping")
 		return false
 	}
-
 	loginModalCheck := winkEval(bctx, `(function(){
                 var btn = document.querySelector('[class*="submitButton"]');
                 if (!btn) return 'NO_SUBMIT_BTN';
@@ -1942,20 +1795,16 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
                 return 'UNKNOWN:' + t;
         })()`)
 	logf("auto-login check: %s", loginModalCheck)
-
 	if !strings.Contains(loginModalCheck, "NEEDS_LOGIN") {
 		return false
 	}
-
 	logf("auto-login: clicking submit button to trigger login modal...")
 	winkClickSel(bctx, `[class*="submitButton"]`)
 	_, _ = chromedp.Run(bctx, chromedp.Sleep(3*time.Second))
-
 	emailBtnTexts := []string{"continue with email", "log in with email", "sign in with email", "use email", "email login", "email"}
 	hasEmailField := func() bool {
 		return winkEval(bctx, winkTagInputJS("email")) == "TAGGED"
 	}
-
 	modalSeen := false
 	for i := 0; i < 10 && !modalSeen; i++ {
 		if hasEmailField() {
@@ -1980,7 +1829,6 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 		logf("auto-login: login modal did not appear (maybe already logged in or different flow): %s", winkDOMDump(bctx))
 		return false
 	}
-
 	logf("auto-login: login modal detected, opening email form...")
 	emailRes := "NO_FIELD"
 	for attempt := 1; attempt <= 3 && emailRes != "FILLED"; attempt++ {
@@ -1999,13 +1847,11 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 	if emailRes != "FILLED" {
 		return false
 	}
-
 	passRes := winkFillField(bctx, "password", password, 8*time.Second)
 	logf("auto-login: password fill: %s", passRes)
 	if passRes != "FILLED" {
 		return false
 	}
-
 	agree := winkEval(bctx, `(function(){`+winkJSLib+`
         var el=document.querySelector('[class*="agreement-policy-checkbox"]');
         if(!el||!wkVisible(el)) return 'NONE';
@@ -2017,14 +1863,12 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 })()`)
 	logf("auto-login: agreement: %s", agree)
 	time.Sleep(time.Second)
-
 	sub := winkClickSel(bctx, `[class*="email-password-login-view-submit"]`)
 	if sub != "CLICKED" {
 		sub = winkClickAny(bctx, []string{"log in", "login", "sign in", "continue", "submit"})
 	}
 	logf("auto-login: submit: %s", sub)
 	time.Sleep(3 * time.Second)
-
 	attentionCheck := winkEval(bctx, `(function(){
                 var nodes = document.querySelectorAll('[class*="popuper"], [class*="modal"], [class*="dialog"]');
                 for (var i = 0; i < nodes.length; i++) {
@@ -2066,13 +1910,11 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 		}
 		logf("auto-login: re-submit: %s", sub)
 	}
-
 	oauthBaseline := winkOauthCount(bctx)
 	logf("auto-login: waiting for oauth response (baseline=%d)...", oauthBaseline)
 	_, body := winkWaitOauthResponse(bctx, oauthBaseline, 45*time.Second)
 	code, msg := winkParseOauthResp(body)
 	logf("auto-login: oauth code=%d msg=%q", code, msg)
-
 	if code == 0 {
 		if at := winkExtractAccessToken(body); at != "" {
 			_ = a.SetConfig("wink_access_token", at)
@@ -2086,7 +1928,6 @@ func winkAutoLoginOnPage(bctx context.Context, a *core.App, logf func(string, ..
 	logf("auto-login: login failed on feature page (code=%d msg=%q)", code, msg)
 	return false
 }
-
 func winkOauthClassify(code int, msg string) string {
 	switch code {
 	case 0:
@@ -2112,7 +1953,6 @@ func winkOauthClassify(code int, msg string) string {
 		return "UNKNOWN:" + msg
 	}
 }
-
 func winkInstallOauthSpy(bctx context.Context) error {
 	js := `(function(){
         if (window.__winkOauthSpy) return 'already';
@@ -2172,7 +2012,6 @@ func winkInstallOauthSpy(bctx context.Context) error {
 	_, err := chromedp.Run(bctx, chromedp.Evaluate[string](js))
 	return err
 }
-
 func winkInstallPersistentSpy(bctx context.Context) error {
 	js := `(function(){
         if (window.__winkOauthSpy) return;
@@ -2240,7 +2079,6 @@ func winkInstallPersistentSpy(bctx context.Context) error {
         })()`))
 	return nil
 }
-
 func winkExtractModes(bctx context.Context) []winkFeature {
 	js := `(function(){
         var modes = [];
@@ -2309,7 +2147,6 @@ func winkExtractModes(bctx context.Context) []winkFeature {
 	}
 	return modes
 }
-
 func winkWaitOauthResponse(bctx context.Context, baseline int, timeout time.Duration) (status int, body string) {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
@@ -2336,7 +2173,6 @@ func winkWaitOauthResponse(bctx context.Context, baseline int, timeout time.Dura
 	}
 	return 0, "TIMEOUT"
 }
-
 func winkWaitTrackedResponse(bctx context.Context, urlSubstr string, baseline int, timeout time.Duration) (status int, body string) {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
@@ -2366,7 +2202,6 @@ func winkWaitTrackedResponse(bctx context.Context, urlSubstr string, baseline in
 	}
 	return 0, "TIMEOUT"
 }
-
 func winkTrackedCount(bctx context.Context, urlSubstr string) int {
 	r, _ := chromedp.Run(bctx, chromedp.Evaluate[string](`(function(){
         var arr = window.__winkOauthResponses || [];
@@ -2392,18 +2227,15 @@ func winkTrackedCount(bctx context.Context, urlSubstr string) int {
 	}
 	return n
 }
-
 func winkOauthCount(bctx context.Context) int {
 	r, _ := chromedp.Run(bctx, chromedp.Evaluate[string](`window.__winkOauthResponses ? window.__winkOauthResponses.length : 0`))
 	n, _ := strconv.Atoi(strings.TrimSpace(r))
 	return n
 }
-
 func winkMD5Password(password string) string {
 	sum := md5.Sum([]byte(password))
 	return hex.EncodeToString(sum[:])
 }
-
 func winkDirectOauthLogin(bctx context.Context, email, password string) (int, string, error) {
 	js := fmt.Sprintf(`(function(){
         window.__winkDirectLogin = '(pending)';
@@ -2466,7 +2298,6 @@ func winkDirectOauthLogin(bctx context.Context, email, password string) (int, st
 	}
 	return -1, "TIMEOUT", nil
 }
-
 func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string, otpCh chan string, report func(string)) (string, error) {
 	chromeBin, err := resolveWinkChrome(a)
 	if err != nil {
@@ -2476,7 +2307,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 	_ = os.RemoveAll(profileDir)
 	_ = os.MkdirAll(profileDir, 0755)
 	defer os.RemoveAll(profileDir)
-
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(chromeBin),
 		chromedp.Flag("headless", "new"),
@@ -2493,7 +2323,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 	defer cancel()
 	bctx, cancel := chromedp.NewContext(ctx)
 	defer cancel()
-
 	openWorkspace := func() error {
 		if _, err := chromedp.RunResponse(bctx, chromedp.Navigate(winkWorkspace)); err != nil {
 			return err
@@ -2501,24 +2330,20 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 		_, _ = chromedp.Run(bctx, chromedp.Sleep(4*time.Second))
 		return nil
 	}
-
 	report("Wink: membuka workspace...")
 	if err := openWorkspace(); err != nil {
 		return "", fmt.Errorf("navigate workspace: %w", err)
 	}
-
 	if err := winkInstallPersistentSpy(bctx); err != nil {
 		report("Wink: WARN gagal install oauth spy: " + err.Error())
 	} else {
 		report("Wink: oauth spy terpasang (akan capture response /oauth/access_token).")
 	}
-
 	hasField := func(kind string) bool {
 		return winkEval(bctx, winkTagInputJS(kind)) == "TAGGED"
 	}
 	acceptTexts := []string{"accept cookies", "accept all", "accept", "agree", "got it"}
 	emailBtnTexts := []string{"continue with email", "log in with email", "sign in with email", "use email", "email login", "email"}
-
 	openEmailForm := func() {
 		if hasField("email") {
 			return
@@ -2554,7 +2379,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 			time.Sleep(time.Second)
 		}
 	}
-
 	emailOK := false
 	var lastFill string
 	for attempt := 1; attempt <= 3 && !emailOK; attempt++ {
@@ -2574,7 +2398,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 	if !emailOK {
 		return "", fmt.Errorf("field email tidak ditemukan setelah 3 percobaan (%s). DOM: %s", lastFill, winkDOMDump(bctx))
 	}
-
 	report("Wink: mengisi password...")
 	passRes := winkFillField(bctx, "password", password, 6*time.Second)
 	if passRes != "FILLED" {
@@ -2586,7 +2409,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 	if passRes != "FILLED" {
 		return "", fmt.Errorf("field password tidak ditemukan (%s). DOM: %s", passRes, winkDOMDump(bctx))
 	}
-
 	agree := winkEval(bctx, `(function(){`+winkJSLib+`
         var el=document.querySelector('[class*="agreement-policy-checkbox"]');
         if(!el||!wkVisible(el)) return 'NONE';
@@ -2598,7 +2420,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 })()`)
 	report("Wink: agreement: " + agree)
 	time.Sleep(time.Second)
-
 	oauthBaseline := winkOauthCount(bctx)
 	sub := winkClickSel(bctx, `[class*="email-password-login-view-submit"]`)
 	if sub != "CLICKED" {
@@ -2609,11 +2430,9 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 		sub = "ENTER_KEY"
 	}
 	report("Wink: submit: " + sub)
-
 	report("Wink: menunggu response /oauth/access_token dari server Meitu...")
 	status, body := winkWaitOauthResponse(bctx, oauthBaseline, 45*time.Second)
 	report(fmt.Sprintf("Wink: oauth response: HTTP %d body=%s", status, body))
-
 	if body == "TIMEOUT" || body == "CTX_DONE" || body == "" {
 		report("Wink: tidak ada response /oauth/access_token dalam 45s. Mencoba polling /api/user/info.json sebagai fallback...")
 		authRes := winkCheckAuth(bctx, 600, 8*time.Second)
@@ -2623,11 +2442,9 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 		}
 		return "", fmt.Errorf("tidak ada response dari /oauth/access_token dan /api/user/info.json juga gagal. Submit button mungkin tidak ter-trigger; coba ulang atau gunakan .winklogin <cookie_string>")
 	}
-
 	code, msg := winkParseOauthResp(body)
 	klass := winkOauthClassify(code, msg)
 	report(fmt.Sprintf("Wink: server Meitu code=%d msg=%q klasifikasi=%s", code, msg, strings.SplitN(klass, ":", 2)[0]))
-
 	if code == 0 {
 		if at := winkExtractAccessToken(body); at != "" {
 			_ = a.SetConfig("wink_access_token", at)
@@ -2636,7 +2453,6 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 		report("Wink: login berhasil di server Meitu. Memverifikasi sesi + mengambil subscription...")
 		return winkFinishLogin(bctx, a, chat, report)
 	}
-
 	if strings.HasPrefix(klass, "OTP:") {
 		report("🔐 Wink meminta kode OTP/verifikasi. Cek email " + email + " untuk kode 4-8 digit, lalu kirim `.winkotp <kode>` dalam 5 menit.")
 		select {
@@ -2696,21 +2512,17 @@ func winkLoginEmailPassword(a *core.App, chat types.JID, email, password string,
 			return "", fmt.Errorf("timeout menunggu OTP (5 menit). Jalankan ulang .winklogin dan kirim .winkotp lebih cepat")
 		}
 	}
-
 	if strings.HasPrefix(klass, "CAPTCHA:") {
 		return "", fmt.Errorf("Wink meminta CAPTCHA (code=%d msg=%q). Bot tidak bisa solve CAPTCHA otomatis — login manual di browser lalu `.winklogin <cookie_string>`.", code, msg)
 	}
-
 	return "", fmt.Errorf("login ditolak server (code=%d msg=%q). Klasifikasi: %s", code, msg, klass)
 }
-
 func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report func(string)) (string, error) {
 	userInfoBaseline := winkTrackedCount(bctx, "/api/user/info")
 	report("Wink: menunggu SPA fetch /api/user/info.json sendiri (dengan auth header dari localStorage)...")
 	uiStatus, uiBody := winkWaitTrackedResponse(bctx, "/api/user/info", userInfoBaseline, 30*time.Second)
 	authRes := fmt.Sprintf("HTTP %d body=%s", uiStatus, uiBody)
 	report("Wink: user/info response: " + authRes)
-
 	if uiBody == "TIMEOUT" || uiBody == "CTX_DONE" || uiBody == "" {
 		report("Wink: SPA tidak otomatis fetch /api/user/info.json. Coba trigger via reload workspace...")
 		if _, err := chromedp.RunResponse(bctx, chromedp.Navigate(winkWorkspace)); err != nil {
@@ -2721,14 +2533,12 @@ func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report f
 		authRes = fmt.Sprintf("HTTP %d body=%s", uiStatus, uiBody)
 		report("Wink: user/info response (post-reload): " + authRes)
 	}
-
 	if !winkAuthOK(authRes) {
 		if strings.Contains(authRes, "\"code\":10111") {
 			return "", fmt.Errorf("server Meitu menerima login (oauth code=0) tapi SPA gagal fetch /api/user/info.json dengan auth (status=%d body=%.300s). Kemungkinan response oauth tidak terbaca oleh SPA. Coba ulang atau inject manual via .winklogin <cookie>", uiStatus, uiBody)
 		}
 		return "", fmt.Errorf("auth check gagal setelah login (response: %s)", authRes)
 	}
-
 	report("Wink: login berhasil, mengambil sesi...")
 	getRes, _ := chromedp.Call(bctx, network.GetCookies, network.GetCookiesParams{})
 	var cookieParts []string
@@ -2774,7 +2584,6 @@ func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report f
 	_ = a.SetConfig("wink_last_login", time.Now().UTC().Format(time.RFC3339))
 	_ = a.SetConfig("wink_last_warn", "")
 	report(fmt.Sprintf("Wink: %d cookie + %d char localStorage tersimpan. Memparsing subscription dari response SPA...", len(cookieParts), len(lsJSON)))
-
 	s := winkParseUserInfo(uiBody)
 	if !s.OK {
 		report("Wink: login berhasil tapi detail subscription tidak terbaca dari response SPA (sesi tetap disimpan).")
@@ -2786,7 +2595,6 @@ func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report f
 	if s.UID != "" {
 		_ = a.SetConfig("wink_uid", s.UID)
 	}
-
 	if chat.Server != "" {
 		if err := winkSendSubscriptionImage(a, chat, s); err != nil {
 			report("Wink: WARN gagal kirim subscription image: " + err.Error())
@@ -2813,7 +2621,6 @@ func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report f
 		}
 		report(subMsg)
 	}
-
 	if chat.Server != "" {
 		report("Wink: mengambil daftar fitur workspace...")
 		groups := winkExtractFeatures(bctx)
@@ -2832,7 +2639,6 @@ func winkFinishLogin(bctx context.Context, a *core.App, chat types.JID, report f
 	}
 	return cookieStr, nil
 }
-
 func winkEnsureSession(a *core.App, c *commands.Context, report func(string), force bool) string {
 	if !force {
 		if existing := strings.TrimSpace(a.GetConfig("wink_session_cookie")); existing != "" {
@@ -2854,37 +2660,30 @@ func winkEnsureSession(a *core.App, c *commands.Context, report func(string), fo
 	}
 	return cookieStr
 }
-
 func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind string) error {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), winkFlowTimeout)
 		defer cancel()
-
 		report := func(msg string) { _ = a.SendMessage(context.Background(), c.Chat, msg) }
 		logf := func(f string, args ...any) {
 			msg := fmt.Sprintf(f, args...)
 			a.Logf("WINK", "%s", msg)
 		}
-
 		winkBrowserMu.Lock()
 		defer winkBrowserMu.Unlock()
-
 		if _, err := resolveWinkChrome(a); err != nil {
 			report("❌ Wink: " + err.Error())
 			return
 		}
-
 		media := downloadWinkMedia(a, ctx, ev, kind)
 		if len(media.Data) == 0 {
 			report("Wink: media tidak dapat diunduh. Coba kirim ulang sebagai image/video.")
 			return
 		}
-
 		if !winkMIMEAcceptsUpload(media.MIMEType) {
 			report(fmt.Sprintf("Wink: tipe MIME %q tidak didukung. Hanya image/* dan video/*.", media.MIMEType))
 			return
 		}
-
 		path, err := winkPersistMedia(media)
 		if err != nil {
 			report("Wink: gagal menulis media ke disk: " + err.Error())
@@ -2892,7 +2691,6 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 		}
 		defer os.Remove(path)
 		logf("media persisted to %s", path)
-
 		cookieStr := strings.TrimSpace(a.GetConfig("wink_session_cookie"))
 		email := strings.TrimSpace(a.GetConfig("wink_login_email"))
 		password := a.GetConfig("wink_login_password")
@@ -2909,7 +2707,6 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 				return
 			}
 		}
-
 		featureHref := ""
 		featureName := "Video Repair (default)"
 		modeName := ""
@@ -2935,17 +2732,13 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 		} else {
 			report(fmt.Sprintf("✨ Wink: memproses media via *%s* (HD enhancement)...", featureName))
 		}
-
 		metaURL, metaStatus, resultURL, authed, err := winkBypassUpload(ctx, a, path, cookieStr, featureHref, modeName, logf)
 		if err != nil {
 			report("❌ Wink: upload gagal — " + err.Error())
 			return
 		}
 		_ = metaURL
-
 		if authed && resultURL != "" {
-			// Indicate whether the result is the unwatermarked HD (from
-			// query_batch.json raw_media_data) or a fallback watermarked preview.
 			wmNote := ""
 			if strings.Contains(resultURL, "/watermark_") {
 				wmNote = " (⚠️ watermarked preview — query_batch tidak tersedia, fallback)"
@@ -2963,7 +2756,6 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 			}
 			return
 		}
-
 		if !authed {
 			report("⚠️ Wink: sesi tidak valid untuk HD enhancement. Upload berhasil (HTTP " + strconv.Itoa(metaStatus) +
 				") tapi hasil HD tidak tersedia. Jalankan `.winklogin` lagi untuk refresh sesi.")
@@ -2971,7 +2763,6 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 			report("⚠️ Wink: upload berhasil (HTTP " + strconv.Itoa(metaStatus) +
 				") tapi result URL tidak ter-capture. Coba ulang atau buka " + winkVideoRepair + " manual.")
 		}
-
 		if err := winkForwardLocalMedia(a, c.Chat, media, kind); err != nil {
 			logf("forward local media failed: %v", err)
 		}
@@ -2979,7 +2770,6 @@ func runWinkWithMedia(a *core.App, c *commands.Context, ev *events.Message, kind
 	}()
 	return nil
 }
-
 func winkForwardLocalMedia(a *core.App, chat types.JID, media winkMediaPayload, kind string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -2995,7 +2785,6 @@ func winkForwardLocalMedia(a *core.App, chat types.JID, media winkMediaPayload, 
 		return a.SendDocument(ctx, chat, media.Data, media.MIMEType, "wink-upload", caption)
 	}
 }
-
 func winkSendResultURL(a *core.App, chat types.JID, url, kind, origFileName string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -3011,7 +2800,6 @@ func winkSendResultURL(a *core.App, chat types.JID, url, kind, origFileName stri
 		return a.SendDocumentFromUrl(ctx, chat, url, "wink-result", caption)
 	}
 }
-
 func registerWink(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -3019,15 +2807,12 @@ func registerWink(a *core.App, r *commands.Registry) {
 	register := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Wink AI", Handler: fn})
 	}
-
 	register("wink", []string{"winkai", "winkworkspace", "videorepair"}, "Buka Wink AI workspace + kirim list fitur, lalu kirim media", func(c *commands.Context) error {
-
 		if c.QuotedMessage != nil {
 			if ok, kind := winkMediaType(c.QuotedMessage); ok {
 				return runWinkWithMedia(a, c, c.QuotedMessage, kind)
 			}
 		}
-
 		winkPendingStore.set(c.Chat.String(), c.Sender.String())
 		cookieStr := strings.TrimSpace(a.GetConfig("wink_session_cookie"))
 		if cookieStr == "" {
@@ -3107,18 +2892,15 @@ func registerWink(a *core.App, r *commands.Registry) {
 		}()
 		return nil
 	})
-
 	register("winkclose", []string{"winkexit"}, "Reset pending wink media state", func(c *commands.Context) error {
 		winkPendingStore.clear(c.Chat.String())
 		return c.Reply("Wink: state pending media direset. (Chromedp menutup Chromium otomatis setelah setiap flow.)")
 	})
-
 	register("winklogin", []string{"winksetcookie", "winksession"}, "Login Wink via email+password (auto form-fill + OTP), atau simpan cookie langsung (owner)", func(c *commands.Context) error {
 		if !c.IsOwner {
 			return c.Reply(core.PermissionMessages["owner"])
 		}
 		arg := strings.TrimSpace(c.RawArgs)
-
 		if arg == "" {
 			savedEmail := strings.TrimSpace(a.GetConfig("wink_login_email"))
 			savedPass := a.GetConfig("wink_login_password")
@@ -3137,17 +2919,13 @@ func registerWink(a *core.App, r *commands.Registry) {
 			}
 			arg = savedEmail + " " + savedPass
 		}
-
 		parts := strings.Fields(arg)
 		isEmailMode := len(parts) >= 2 && strings.Contains(parts[0], "@") && !strings.Contains(parts[0], "=") && !strings.HasSuffix(parts[0], ";")
-
 		if isEmailMode {
 			email := parts[0]
 			password := strings.Join(parts[1:], " ")
-
 			_ = a.SetConfig("wink_login_email", email)
 			_ = a.SetConfig("wink_login_password", password)
-
 			otpCh := winkOTPPendingStore.set(c.Chat.String(), c.Sender.String())
 			go func(email, password string, otpCh chan string) {
 				report := func(msg string) { _ = a.SendMessage(context.Background(), c.Chat, msg) }
@@ -3164,13 +2942,11 @@ func registerWink(a *core.App, r *commands.Registry) {
 			}(email, password, otpCh)
 			return c.Reply("Wink: login dimulai di background. Bot akan update progres via chat.")
 		}
-
 		argLower := strings.ToLower(arg)
 		hasAuth := strings.Contains(argLower, "auth_token=") ||
 			strings.Contains(argLower, "auth-token=") ||
 			strings.Contains(argLower, "sessionid=") ||
 			strings.Contains(argLower, "token=")
-
 		hint := ""
 		if !hasAuth {
 			hint = "\n\n⚠️ Cookie tidak mengandung 'auth_token' (nama cookie sesi Wink). " +
@@ -3211,13 +2987,11 @@ func registerWink(a *core.App, r *commands.Registry) {
 				report("❌ Wink: cookie ditolak server (code 10111). Wink menyimpan access_token di localStorage (BUKAN cookies), jadi cookie-only mode jarang works.\n\nGunakan mode email+password: `.winklogin email@anda.com password` — bot akan capture localStorage lengkap otomatis.")
 				return
 			}
-
 			_ = a.SetConfig("wink_plan", s.Plan)
 			_ = a.SetConfig("wink_expiry_unix", strconv.FormatInt(s.ExpiryUnix, 10))
 			_ = a.SetConfig("wink_expiry_str", s.ExpiryStr)
 			_ = a.SetConfig("wink_last_login", time.Now().UTC().Format(time.RFC3339))
 			_ = a.SetConfig("wink_last_warn", "")
-
 			msg := "✅ Wink: sesi valid!\n"
 			msg += "👤 Akun: " + s.Who + "\n"
 			msg += "📋 Plan: " + s.Plan
@@ -3239,13 +3013,11 @@ func registerWink(a *core.App, r *commands.Registry) {
 		}(arg)
 		return nil
 	})
-
 	register("winkotp", []string{"winkcode"}, "Kirim kode OTP Wink saat bot menunggu (owner)", func(c *commands.Context) error {
 		if !c.IsOwner {
 			return c.Reply(core.PermissionMessages["owner"])
 		}
 		code := strings.TrimSpace(c.RawArgs)
-
 		var digits strings.Builder
 		for _, r := range code {
 			if r >= '0' && r <= '9' {
@@ -3260,7 +3032,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 		if !ok {
 			return c.Reply("Wink: tidak ada login OTP yang sedang menunggu di chat ini. Jalankan `.winklogin email password` dulu.")
 		}
-
 		select {
 		case ch <- code:
 			return c.Reply("Wink: kode OTP diterima, melanjutkan login...")
@@ -3268,7 +3039,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 			return c.Reply("Wink: kode diterima tapi login sudah timeout/sudah selesai. Coba `.winklogin` lagi.")
 		}
 	})
-
 	register("winklogout", []string{"winkclearcookie"}, "Hapus cookie sesi Wink (owner)", func(c *commands.Context) error {
 		if !c.IsOwner {
 			return c.Reply(core.PermissionMessages["owner"])
@@ -3278,31 +3048,26 @@ func registerWink(a *core.App, r *commands.Registry) {
 		_ = a.SetConfig("wink_login_password", "")
 		return c.Reply("Wink: sesi + metadata subscription dihapus. Bot balik ke mode upload-only (HD butuh `.winklogin` lagi).")
 	})
-
 	register("winkstatus", []string{"winkstat", "winkcheck"}, "Status sesi + subscription Wink: plan, sisa trial, last-login (owner)", func(c *commands.Context) error {
 		if !c.IsOwner {
 			return c.Reply(core.PermissionMessages["owner"])
 		}
 		cookieStr := strings.TrimSpace(a.GetConfig("wink_session_cookie"))
 		chromeBin, _ := resolveWinkChrome(a)
-
 		var sb strings.Builder
 		sb.WriteString("*WINK STATUS*\n\n")
-
 		if chromeBin == "" {
 			sb.WriteString("❌ Chromium: TIDAK ditemukan. Install dulu.\n")
 		} else {
 			sb.WriteString("✅ Chromium: " + chromeBin + "\n")
 		}
 		sb.WriteString("📁 Upload dir: " + winkUploadTmpDir + "\n\n")
-
 		if cookieStr == "" {
 			sb.WriteString("🔒 Sesi: BELUM login (mode upload-only).\n")
 			sb.WriteString("\nUntuk HD: `.winklogin email@anda.com password`")
 			return c.Reply(sb.String())
 		}
 		sb.WriteString("🔑 Sesi: cookie tersimpan di config (persisten across restarts).\n")
-
 		plan := a.GetConfig("wink_plan")
 		if plan == "" {
 			plan = "(belum terverifikasi)"
@@ -3338,7 +3103,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 		sb.WriteString("jalankan `.winklogin <cookie_lama>` lagi, atau langsung `.wink` lalu kirim media.")
 		return c.Reply(sb.String())
 	})
-
 	register("winkfeature", []string{"winkf"}, "Pilih fitur Wink AI dari list", func(c *commands.Context) error {
 		featureID := strings.TrimSpace(c.RawArgs)
 		if featureID == "" {
@@ -3444,7 +3208,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 		}(feature.Name, href)
 		return c.Reply("⏳ Wink: membuka halaman fitur untuk extract mode...")
 	})
-
 	register("winkmode", []string{"winkm"}, "Pilih mode/resolusi Wink AI", func(c *commands.Context) error {
 		modeID := strings.TrimSpace(c.RawArgs)
 		if modeID == "" {
@@ -3467,7 +3230,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 		winkModeStore.setPending(c.Chat.String(), modeID)
 		return c.Reply("✅ Wink: mode *" + selected.Name + "* dipilih. Kirim gambar/video sekarang untuk diproses.")
 	})
-
 	register("wink_features", nil, "Navigasi pagination list fitur Wink", func(c *commands.Context) error {
 		args := strings.Fields(strings.TrimSpace(c.RawArgs))
 		pageNum := 1
@@ -3500,7 +3262,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 		}
 		return nil
 	})
-
 	register("winkhelp", nil, "Panduan Wink AI", func(c *commands.Context) error {
 		return c.Reply("*WINK AI (chromedp bypass)*\n" +
 			"• Pastikan Chromium/Chrome for Testing terinstall (cek `.winkstatus`).\n" +
@@ -3511,7 +3272,6 @@ func registerWink(a *core.App, r *commands.Registry) {
 			"• Override binary via config `wink_chrome_bin` bila Chrome ada di lokasi lain.")
 	})
 }
-
 func checkWinkChrome(a *core.App) string {
 	bin, err := resolveWinkChrome(a)
 	if err != nil {
@@ -3556,7 +3316,6 @@ type winkFeatureEntry struct {
 	Href string
 	Desc string
 }
-
 type winkFeatureStoreT struct {
 	mu       sync.Mutex
 	features map[string]winkFeatureEntry
@@ -3584,7 +3343,6 @@ func (s *winkFeatureStoreT) setFeatures(groups []winkFeatureGroup) {
 		}
 	}
 }
-
 func (s *winkFeatureStoreT) getGroups() []winkFeatureGroup {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -3592,27 +3350,23 @@ func (s *winkFeatureStoreT) getGroups() []winkFeatureGroup {
 	copy(out, s.groups)
 	return out
 }
-
 func (s *winkFeatureStoreT) get(id string) (winkFeatureEntry, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	f, ok := s.features[id]
 	return f, ok
 }
-
 func (s *winkFeatureStoreT) setPending(chat, featureID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.pending[chat] = featureID
 }
-
 func (s *winkFeatureStoreT) getPending(chat string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	id, ok := s.pending[chat]
 	return id, ok
 }
-
 func (s *winkFeatureStoreT) clearPending(chat string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -3635,32 +3389,27 @@ func (s *winkModeStoreT) setModes(chat string, modes []winkFeature) {
 	defer s.mu.Unlock()
 	s.modes[chat] = modes
 }
-
 func (s *winkModeStoreT) getModes(chat string) []winkFeature {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.modes[chat]
 }
-
 func (s *winkModeStoreT) setPending(chat, modeID string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.pending[chat] = modeID
 }
-
 func (s *winkModeStoreT) getPending(chat string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	id, ok := s.pending[chat]
 	return id, ok
 }
-
 func (s *winkModeStoreT) clearPending(chat string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.pending, chat)
 }
-
 func (w *winkOTPPending) set(chat, sender string) chan string {
 	ch := make(chan string, 1)
 	w.mu.Lock()
@@ -3683,7 +3432,6 @@ func (w *winkOTPPending) clear(chat string) {
 		delete(w.cfg, chat)
 	}
 }
-
 func HookWinkMedia(ev *events.Message) bool {
 	a := winkApp
 	if a == nil || ev == nil || ev.Message == nil {
@@ -3710,7 +3458,6 @@ func HookWinkMedia(ev *events.Message) bool {
 	_ = runWinkWithMedia(a, c, ev, kind)
 	return true
 }
-
 func normalizeNumberWink(s string) string {
 	var b strings.Builder
 	for _, r := range s {

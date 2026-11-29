@@ -6,14 +6,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/google/uuid"
+	"mountstore/internal/domain"
+	"mountstore/internal/repository"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/google/uuid"
-	"mountstore/internal/domain"
-	"mountstore/internal/repository"
 )
 
 type Hub struct {
@@ -24,7 +23,6 @@ type Hub struct {
 func NewHub() *Hub {
 	return &Hub{clients: make(map[string]map[chan []byte]struct{})}
 }
-
 func (h *Hub) Subscribe(userID string) (chan []byte, func()) {
 	channel := make(chan []byte, 16)
 	h.mu.Lock()
@@ -42,7 +40,6 @@ func (h *Hub) Subscribe(userID string) (chan []byte, func()) {
 		h.mu.Unlock()
 	}
 }
-
 func (h *Hub) Publish(userID string, event interface{}) {
 	payload, err := json.Marshal(event)
 	if err != nil {
@@ -61,7 +58,6 @@ func (h *Hub) Publish(userID string, event interface{}) {
 type BroadcastEmailQueue interface {
 	QueueBroadcastTemplate(deliveryID, to string, data map[string]string, availableAt time.Time) error
 }
-
 type NotificationService struct {
 	repo       *repository.Repository
 	hub        *Hub
@@ -77,12 +73,10 @@ func NewNotificationService(repo *repository.Repository, hub *Hub, queues ...Bro
 	}
 	return service
 }
-
 func (s *NotificationService) Configure(appURL, appSecret string) {
 	s.appURL = strings.TrimRight(appURL, "/")
 	s.appSecret = appSecret
 }
-
 func (s *NotificationService) Notify(userID, kind, title, message string) error {
 	notification := &domain.Notification{
 		ID: uuid.NewString(), UserID: userID, Type: kind,
@@ -94,7 +88,6 @@ func (s *NotificationService) Notify(userID, kind, title, message string) error 
 	s.hub.Publish(userID, map[string]interface{}{"type": "notification", "data": notification})
 	return nil
 }
-
 func (s *NotificationService) Broadcast(broadcast *domain.Broadcast) error {
 	claimed, err := s.repo.MarkBroadcastSending(broadcast.ID)
 	if err != nil || !claimed {
@@ -175,7 +168,6 @@ func (s *NotificationService) Broadcast(broadcast *domain.Broadcast) error {
 	}
 	return nil
 }
-
 func (s *NotificationService) UnsubscribeToken(userID string) string {
 	expires := time.Now().UTC().Add(30 * 24 * time.Hour).Unix()
 	payload := userID + "." + strconv.FormatInt(expires, 10)
@@ -183,7 +175,6 @@ func (s *NotificationService) UnsubscribeToken(userID string) string {
 	_, _ = mac.Write([]byte(payload))
 	return base64.RawURLEncoding.EncodeToString([]byte(payload)) + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
-
 func (s *NotificationService) UnsubscribeUserID(token string, now time.Time) (string, error) {
 	if s.appSecret == "" || len(token) > 512 {
 		return "", fmt.Errorf("tautan unsubscribe tidak valid")

@@ -4,10 +4,9 @@ import (
 	"crypto/rand"
 	"fmt"
 	"math/big"
-	"strings"
-
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
 )
 
 func registerFun(a *core.App, r *commands.Registry) {

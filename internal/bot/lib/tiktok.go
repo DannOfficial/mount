@@ -42,7 +42,6 @@ func TikTokExtractID(raw string) string {
 	}
 	return m[1]
 }
-
 func TikTokFormatDuration(seconds int64) string {
 	if seconds < 0 {
 		seconds = 0
@@ -52,14 +51,12 @@ func TikTokFormatDuration(seconds int64) string {
 	}
 	return fmt.Sprintf("%02d:%02d", seconds/60, seconds%60)
 }
-
 func TikTokFormatUploadDate(ts int64) string {
 	if ts <= 0 {
 		return ""
 	}
 	return time.Unix(ts, 0).UTC().Format("2006-01-02 15:04:05 UTC")
 }
-
 func TikTokDetermineResolution(ratio string, width, height int) string {
 	r := strings.ToLower(strings.TrimSpace(ratio))
 	if strings.Contains(r, "p") || strings.Contains(r, "k") {
@@ -85,7 +82,6 @@ func TikTokDetermineResolution(ratio string, width, height int) string {
 	}
 	return "unknown"
 }
-
 func TikTokSanitizeFilename(s string) string {
 	var b strings.Builder
 	for _, r := range s {
@@ -104,7 +100,6 @@ func TikTokSanitizeFilename(s string) string {
 	}
 	return v
 }
-
 func newTikTokHTTPClient() *http.Client {
 	return &http.Client{Timeout: 35 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 8 {
@@ -116,7 +111,6 @@ func newTikTokHTTPClient() *http.Client {
 		return nil
 	}}
 }
-
 func tiktokGet(ctx context.Context, rawURL, referer string, limit int64) ([]byte, *http.Response, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
@@ -138,7 +132,7 @@ func tiktokGet(ctx context.Context, rawURL, referer string, limit int64) ([]byte
 		return nil, nil, err
 	}
 	defer func() {
-		if resp.Body != nil { /* body is closed by caller after read */
+		if resp.Body != nil {
 		}
 	}()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -155,7 +149,6 @@ func tiktokGet(ctx context.Context, rawURL, referer string, limit int64) ([]byte
 	}
 	return body, resp, nil
 }
-
 func TikTokResolveVideoID(ctx context.Context, raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
@@ -189,7 +182,6 @@ func TikTokResolveVideoID(ctx context.Context, raw string) (string, error) {
 	}
 	return "", errors.New("ID video tidak ditemukan; URL mungkin bukan post publik")
 }
-
 func TikTokMetadata(ctx context.Context, raw string) (*TikTokMetadataResult, error) {
 	id, err := TikTokResolveVideoID(ctx, raw)
 	if err != nil {
@@ -302,9 +294,6 @@ func TikTokMetadata(ctx context.Context, raw string) (*TikTokMetadataResult, err
 	}
 	return out, nil
 }
-
-// TikTokMetadataTikWM is a secondary resolver used when TikTok's public embed
-// changes shape. It only handles public URLs and never bypasses private posts.
 func TikTokMetadataTikWM(ctx context.Context, raw string) (*TikTokMetadataResult, error) {
 	form := url.Values{"url": {strings.TrimSpace(raw)}, "hd": {"1"}}
 	req, err := newRequest(ctx, http.MethodPost, "https://www.tikwm.com/api/", bytes.NewBufferString(form.Encode()))
@@ -378,7 +367,6 @@ func TikTokMetadataTikWM(ctx context.Context, raw string) (*TikTokMetadataResult
 	}
 	return out, nil
 }
-
 func objMap(v any) map[string]any { m, _ := v.(map[string]any); return m }
 func anySlice(v any) []any        { s, _ := v.([]any); return s }
 func str(v any) string            { s, _ := v.(string); return s }
@@ -412,9 +400,6 @@ func optionalInt(v any) *int64 {
 	return nil
 }
 
-// FetchTikTokMedia downloads public TikTok media into memory. It deliberately
-// does not create files or a downloads directory; callers can send the bytes
-// directly to WhatsApp and release them after the send completes.
 type TikTokMedia struct {
 	Data     []byte
 	MIMEType string
@@ -447,7 +432,6 @@ func FetchTikTokMedia(ctx context.Context, meta *TikTokMetadataResult, audio boo
 	default:
 		return nil, errors.New("media publik tidak tersedia")
 	}
-
 	base := TikTokSanitizeFilename(meta.Author) + "_" + TikTokSanitizeFilename(meta.ID)
 	items := make([]TikTokMedia, 0, len(urls))
 	for i, mediaURL := range urls {
@@ -463,7 +447,6 @@ func FetchTikTokMedia(ctx context.Context, meta *TikTokMetadataResult, audio boo
 	}
 	return items, nil
 }
-
 func fetchTikTokBytes(ctx context.Context, rawURL string, maxBytes int64) ([]byte, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil || u.Scheme != "https" || u.Host == "" {

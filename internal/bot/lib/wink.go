@@ -3,17 +3,14 @@ package lib
 import (
 	"context"
 	"fmt"
+	"golang.org/x/net/html"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
-
-	"golang.org/x/net/html"
 )
 
-// WinkPage is a compact, public-page scrape. It intentionally excludes login
-// forms, cookies, tokens, private endpoints and account-specific information.
 type WinkPage struct {
 	URL         string
 	Title       string
@@ -51,8 +48,6 @@ func ScrapeWinkPublic(ctx context.Context) (*WinkPage, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
 		return nil, fmt.Errorf("Wink HTTP %d", resp.StatusCode)
 	}
-	// Bound response size so a changed or unexpectedly large page cannot
-	// consume unbounded memory.
 	root, err := html.Parse(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
 		return nil, fmt.Errorf("parse HTML Wink: %w", err)
@@ -122,7 +117,6 @@ func ScrapeWinkPublic(ctx context.Context) (*WinkPage, error) {
 	}
 	return page, nil
 }
-
 func nodeText(n *html.Node) string {
 	if n == nil {
 		return ""
@@ -137,10 +131,6 @@ func nodeText(n *html.Node) string {
 	}
 	return b.String()
 }
-
-// CheckWinkPublic checks reachability of Wink's public homepage and returns
-// the final HTTP status and URL. Some hosts reject HEAD requests, so it falls
-// back to a small GET request. It never logs in or accesses private endpoints.
 func CheckWinkPublic(ctx context.Context) (int, string, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -171,7 +161,6 @@ func CheckWinkPublic(ctx context.Context) (int, string, error) {
 			finalURL = resp.Request.URL.String()
 		}
 		resp.Body.Close()
-		// HEAD is unsupported by some CDNs; retry with GET in those cases.
 		if status != http.StatusMethodNotAllowed && status != http.StatusNotImplemented {
 			if status >= 200 && status < 400 {
 				return status, finalURL, nil
@@ -179,7 +168,6 @@ func CheckWinkPublic(ctx context.Context) (int, string, error) {
 			return status, finalURL, fmt.Errorf("Wink HTTP %d", status)
 		}
 	}
-	// Retry GET if HEAD failed at transport level or was unsupported.
 	getReq, err := newRequest(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return 0, "", err

@@ -2,11 +2,10 @@ package repository
 
 import (
 	"errors"
-	"strings"
-
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"mountstore/internal/domain"
+	"strings"
 )
 
 var ErrCategoryInUse = errors.New("kategori masih memiliki produk")
@@ -24,7 +23,6 @@ func productViewQuery(db *gorm.DB) *gorm.DB {
 		Joins("JOIN categories ON categories.id = products.category_id AND categories.deleted_at IS NULL").
 		Joins("LEFT JOIN suppliers ON suppliers.id = products.supplier_id")
 }
-
 func (r *Repository) ListCategories(activeOnly bool) ([]domain.Category, error) {
 	var categories []domain.Category
 	query := r.DB.Model(&domain.Category{})
@@ -34,23 +32,19 @@ func (r *Repository) ListCategories(activeOnly bool) ([]domain.Category, error) 
 	err := query.Order("sort_order ASC, name ASC").Find(&categories).Error
 	return categories, err
 }
-
 func (r *Repository) FindCategory(id string) (*domain.Category, error) {
 	var category domain.Category
 	err := r.DB.Where("id = ?", id).First(&category).Error
 	return &category, err
 }
-
 func (r *Repository) FindCategoryBySlug(slug string) (*domain.Category, error) {
 	var category domain.Category
 	err := r.DB.Unscoped().Where("slug = ?", slug).First(&category).Error
 	return &category, err
 }
-
 func (r *Repository) SaveCategory(category *domain.Category) error {
 	return r.DB.Save(category).Error
 }
-
 func (r *Repository) DeleteCategory(id string) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		var category domain.Category
@@ -67,7 +61,6 @@ func (r *Repository) DeleteCategory(id string) error {
 		return tx.Delete(&category).Error
 	})
 }
-
 func (r *Repository) ListProducts(search, category, sort string, includeHidden bool, limit, offset int) ([]ProductView, int64, error) {
 	query := productViewQuery(r.DB)
 	countQuery := r.DB.Model(&domain.Product{})
@@ -107,7 +100,6 @@ func (r *Repository) ListProducts(search, category, sort string, includeHidden b
 	return products, total, err
 }
 
-// BrandCard is the webtopup-style brand tile aggregated from product denominations.
 type BrandCard struct {
 	BrandSlug string `gorm:"column:brand_slug" json:"brand_slug"`
 	Name      string `gorm:"column:name" json:"name"`
@@ -116,15 +108,9 @@ type BrandCard struct {
 	Featured  bool   `gorm:"column:featured" json:"featured"`
 	Popular   bool   `gorm:"column:popular" json:"popular"`
 	MinPrice  int64  `gorm:"column:min_price" json:"min_price"`
-	// Region is the flag code (id/my/sg/global/...) derived from the brand
-	// slug; rendered as a circular flag badge on the brand tile.
-	Region string `gorm:"-" json:"region"`
+	Region    string `gorm:"-" json:"region"`
 }
 
-// regionSuffixes maps slug keywords to flag codes. The flag matches the
-// product data: region variants of a game (free-fire-global, genshin-impact-
-// malaysia, ...) get that region's flag; local products (pulsa/PLN/e-wallet)
-// default to Indonesia.
 var regionSuffixes = []struct {
 	keyword string
 	flag    string
@@ -141,8 +127,6 @@ var regionSuffixes = []struct {
 	{"-sea", "sea"},
 }
 
-// RegionOfSlug returns the flag code for a brand slug, defaulting to the
-// Indonesian market flag.
 func RegionOfSlug(slug string) string {
 	lower := strings.ToLower(slug)
 	for _, entry := range regionSuffixes {
@@ -152,8 +136,6 @@ func RegionOfSlug(slug string) string {
 	}
 	return "id"
 }
-
-// ListBrandCards aggregates product denominations into brand tiles.
 func (r *Repository) ListBrandCards(search, categoryID string, featuredOnly, popularOnly bool, limit, offset int) ([]BrandCard, int64, error) {
 	base := r.DB.Table("products").
 		Select("products.brand_slug AS brand_slug, MIN(products.brand) AS name, MIN(products.image_url) AS image_url, COUNT(*) AS items, MAX(products.featured) AS featured, MAX(products.popular) AS popular, MIN(CASE WHEN products.selling_price >= 500 THEN products.selling_price END) AS min_price").
@@ -186,8 +168,6 @@ func (r *Repository) ListBrandCards(search, categoryID string, featuredOnly, pop
 	}
 	return brands, total, err
 }
-
-// FindProductsByBrandSlug returns all visible denominations of one brand.
 func (r *Repository) FindProductsByBrandSlug(brandSlug string) ([]ProductView, error) {
 	var products []ProductView
 	err := productViewQuery(r.DB).
@@ -196,31 +176,26 @@ func (r *Repository) FindProductsByBrandSlug(brandSlug string) ([]ProductView, e
 		Scan(&products).Error
 	return products, err
 }
-
 func (r *Repository) FindProductBySlug(slug string) (*ProductView, error) {
 	var product ProductView
 	err := productViewQuery(r.DB).Where("products.slug = ?", slug).Take(&product).Error
 	return &product, err
 }
-
 func (r *Repository) FindProduct(id string) (*domain.Product, error) {
 	var product domain.Product
 	err := r.DB.Where("id = ?", id).First(&product).Error
 	return &product, err
 }
-
 func (r *Repository) FindProductIncludingDeleted(id string) (*domain.Product, error) {
 	var product domain.Product
 	err := r.DB.Unscoped().Where("id = ?", id).First(&product).Error
 	return &product, err
 }
-
 func (r *Repository) FindProductBySupplierSKU(supplierID, sku string) (*domain.Product, error) {
 	var product domain.Product
 	err := r.DB.Unscoped().Where("supplier_id = ? AND supplier_sku = ?", supplierID, sku).First(&product).Error
 	return &product, err
 }
-
 func (r *Repository) SaveProduct(product *domain.Product) error {
 	visible := product.Visible
 	return r.DB.Transaction(func(tx *gorm.DB) error {
@@ -233,11 +208,9 @@ func (r *Repository) SaveProduct(product *domain.Product) error {
 		return nil
 	})
 }
-
 func (r *Repository) DeleteProduct(id string) error {
 	return r.DB.Delete(&domain.Product{}, "id = ?", id).Error
 }
-
 func (r *Repository) FeaturedProducts(limit int) ([]ProductView, error) {
 	available := func() *gorm.DB {
 		return productViewQuery(r.DB).Where("products.visible = ? AND products.status = ? AND (products.stock > 0 OR products.unlimited_stock = ?)", true, "active", true)
@@ -253,30 +226,25 @@ func (r *Repository) FeaturedProducts(limit int) ([]ProductView, error) {
 	}
 	return products, nil
 }
-
 func (r *Repository) PopularProducts(limit int) ([]ProductView, error) {
 	var products []ProductView
 	err := productViewQuery(r.DB).Where("products.visible = ? AND products.status = ? AND products.popular = ? AND (products.stock > 0 OR products.unlimited_stock = ?)", true, "active", true, true).
 		Order("products.sold DESC").Limit(limit).Scan(&products).Error
 	return products, err
 }
-
 func (r *Repository) ListSuppliers() ([]domain.Supplier, error) {
 	var suppliers []domain.Supplier
 	err := r.DB.Order("priority ASC, name ASC").Find(&suppliers).Error
 	return suppliers, err
 }
-
 func (r *Repository) FindSupplier(id string) (*domain.Supplier, error) {
 	var supplier domain.Supplier
 	err := r.DB.Where("id = ?", id).First(&supplier).Error
 	return &supplier, err
 }
-
 func (r *Repository) SaveSupplier(supplier *domain.Supplier) error {
 	return r.DB.Save(supplier).Error
 }
-
 func (r *Repository) ListSupplierProducts(supplierID string, limit int) ([]domain.SupplierProduct, error) {
 	var products []domain.SupplierProduct
 	query := r.DB.Model(&domain.SupplierProduct{})
@@ -286,7 +254,6 @@ func (r *Repository) ListSupplierProducts(supplierID string, limit int) ([]domai
 	err := query.Order("last_synced_at DESC").Limit(limit).Find(&products).Error
 	return products, err
 }
-
 func (r *Repository) SaveSupplierProduct(product *domain.SupplierProduct) error {
 	var existing domain.SupplierProduct
 	err := r.DB.Where("supplier_id = ? AND supplier_sku = ?", product.SupplierID, product.SupplierSKU).First(&existing).Error

@@ -2,35 +2,23 @@ package plugins
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
-
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strconv"
+	"strings"
 )
 
-// mountStoreBridge adalah jalur bot menuju database MOUNT STORE asli
-// (produk, order, statistik, notifikasi pembayaran). Di-inject dari
-// internal/bot.Start() sebelum plugin dimuat.
 var mountStoreBridge *bridge.Bridge
 
-// SetMountStore mendaftarkan bridge store agar perintah store bot aktif.
-func SetMountStore(b *bridge.Bridge) { mountStoreBridge = b }
-
-// MountStoreBridge mengembalikan bridge store aktif (bisa nil).
+func SetMountStore(b *bridge.Bridge)   { mountStoreBridge = b }
 func MountStoreBridge() *bridge.Bridge { return mountStoreBridge }
-
 func storeAdmin(c *commands.Context) bool {
 	if mountStoreBridge == nil {
 		return false
 	}
 	return c.IsOwner || c.IsAdmin || mountStoreBridge.IsStoreAdmin(c.Sender.User)
 }
-
-// registerMountStore memasang perintah bot yang terhubung langsung ke
-// database MOUNT STORE: lihat produk, kelola produk/order, statistik,
-// dan info pembayaran — semua aksi admin divalidasi per nomor WhatsApp.
 func registerMountStore(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil || mountStoreBridge == nil {
 		return
@@ -39,8 +27,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 	register := func(name string, aliases []string, desc string, adminOnly bool, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Store", AdminOnly: adminOnly, Handler: fn})
 	}
-
-	// --------------------------------------------------------- publik
 	register("produk", []string{"products", "katalog", "ms"}, "Katalog produk MOUNT STORE. Cari: produk <kata kunci> [halaman]", false, func(c *commands.Context) error {
 		args := strings.Fields(strings.TrimSpace(c.RawArgs))
 		page := 1
@@ -88,7 +74,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		out.WriteString("Detail produk: item <ref> | Beli: beli <ref>")
 		return c.Reply(out.String())
 	})
-
 	register("item", []string{"detailproduk"}, "Detail satu produk berdasarkan ref (slug/kode)", false, func(c *commands.Context) error {
 		ref := strings.TrimSpace(c.RawArgs)
 		if ref == "" {
@@ -119,7 +104,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		out.WriteString("\nBeli: beli " + shortRef(*p))
 		return c.Reply(out.String())
 	})
-
 	register("kategori", []string{"kategoristore"}, "Daftar kategori produk MOUNT STORE", false, func(c *commands.Context) error {
 		items, err := b.Categories()
 		if err != nil {
@@ -139,7 +123,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(out.String())
 	})
-
 	register("beli", nil, "Dapatkan tautan checkout produk di web MOUNT STORE", false, func(c *commands.Context) error {
 		ref := strings.TrimSpace(c.RawArgs)
 		if ref == "" {
@@ -151,7 +134,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(fmt.Sprintf("*%s*\nHarga: Rp %s\n\nCheckout & pembayaran (QRIS/DANA):\n%s/products/%s", p.Name, bridge.FormatMoney(p.Price), storeWebURL(b), p.Slug))
 	})
-
 	register("statistik", []string{"statsstore", "statistikstore"}, "Statistik penjualan MOUNT STORE (admin)", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -170,7 +152,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		fmt.Fprintf(&out, "Gagal: %d | Pengguna: %d\n", stats["failed_orders"], stats["users"])
 		return c.Reply(out.String())
 	})
-
 	register("stok", []string{"stokkurang"}, "Admin: produk dengan stok menipis. Format: stok [ambang]", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -197,7 +178,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		out.WriteString("\nIsi ulang: setstok <ref> <jumlah>")
 		return c.Reply(out.String())
 	})
-
 	register("setstok", nil, "Admin: ubah stok produk. Format: setstok <ref> <jumlah>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -212,7 +192,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(fmt.Sprintf("Stok *%s* diubah menjadi %d.", p.Name, p.Stock))
 	})
-
 	register("setharga", nil, "Admin: ubah harga produk. Format: setharga <ref> <harga>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -227,7 +206,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(fmt.Sprintf("Harga *%s* diubah menjadi Rp %s.", p.Name, bridge.FormatMoney(p.Price)))
 	})
-
 	register("produkoff", nil, "Admin: sembunyikan produk dari storefront", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -245,7 +223,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(fmt.Sprintf("Produk *%s* disembunyikan dari storefront.", p.Name))
 	})
-
 	register("produkon", nil, "Admin: tampilkan lagi produk di storefront", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -263,7 +240,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(fmt.Sprintf("Produk *%s* kini tampil di storefront.", p.Name))
 	})
-
 	register("order", []string{"orders", "orderlist", "transaksi"}, "Admin: order terbaru. Format: order [status] [jumlah]", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -316,7 +292,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		out.WriteString("\nDetail: invoice <nomor order>")
 		return c.Reply(out.String())
 	})
-
 	register("invoice", []string{"orderinfo", "caripesanan"}, "Admin: detail satu order. Format: invoice <nomor>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -350,7 +325,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		out.WriteString("\nAksi: konfirmasi " + o.Number + " / cancelorder " + o.Number)
 		return c.Reply(out.String())
 	})
-
 	register("konfirmasi", nil, "Admin: tandai order LUNAS dan proses ke supplier. Format: konfirmasi <nomor>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -365,7 +339,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(msg)
 	})
-
 	register("cancelorder", nil, "Admin: batalkan order yang belum lunas. Format: cancelorder <nomor>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -380,7 +353,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		}
 		return c.Reply(msg)
 	})
-
 	register("selesaikan", nil, "Admin: tandai pesanan joki selesai. Format: selesaikan <nomor>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
@@ -396,7 +368,6 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		return c.Reply(msg)
 	})
 }
-
 func shortRef(p bridge.ProductRow) string {
 	if p.Slug != "" {
 		return p.Slug
@@ -406,7 +377,6 @@ func shortRef(p bridge.ProductRow) string {
 	}
 	return p.ID
 }
-
 func storeWebURL(b *bridge.Bridge) string {
 	if b != nil {
 		if s := b.Snapshot(); s.BotName != "" {
@@ -415,7 +385,6 @@ func storeWebURL(b *bridge.Bridge) string {
 	}
 	return "https://mountstore.id"
 }
-
 func parseRefAmount(raw string) (string, int, bool) {
 	parts := strings.Fields(strings.TrimSpace(raw))
 	if len(parts) != 2 {

@@ -1,16 +1,10 @@
-// MOUNT STORE — Dashboard charts (vanilla, tanpa library eksternal).
-// Membaca data dari elemen <script type="application/json" id="...">
-// dan menggambar grafik SVG ringan: tren garis/area, batang horizontal,
-// dan donut. Aman terhadap CSP (self) karena tanpa CDN.
 (() => {
   const PALETTE = ['#357cff', '#4be5ff', '#46dca0', '#f6c760', '#ff7089', '#a78bfa'];
-
   function el(tag, attrs) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
     for (const key in attrs) node.setAttribute(key, attrs[key]);
     return node;
   }
-
   function fmtMoney(n) {
     const num = Number(n || 0);
     if (num >= 1e9) return 'Rp' + (num / 1e9).toFixed(1).replace('.0', '') + ' M';
@@ -18,8 +12,6 @@
     if (num >= 1e3) return 'Rp' + Math.round(num / 1e3) + ' rb';
     return 'Rp' + num;
   }
-
-  // ---- Tren harian: area + garis + sumbu ----
   function drawTrend(container, points) {
     const w = 640, h = 220, pad = { t: 16, r: 14, b: 30, l: 52 };
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, class: 'chart-svg', role: 'img', 'aria-label': 'Grafik pendapatan 14 hari' });
@@ -28,19 +20,15 @@
     const stepX = innerW / Math.max(points.length - 1, 1);
     const y = (v) => pad.t + innerH - (v / max) * innerH;
     const x = (i) => pad.l + i * stepX;
-
-    // garis bantu horizontal (4 level)
     for (let g = 0; g <= 4; g++) {
       const gy = pad.t + (innerH / 4) * g;
       svg.appendChild(el('line', { x1: pad.l, x2: w - pad.r, y1: gy, y2: gy, class: 'chart-grid' }));
       svg.appendChild(Object.assign(el('text', { x: pad.l - 8, y: gy + 4, class: 'chart-axis-text', 'text-anchor': 'end' }), { textContent: fmtMoney(max - (max / 4) * g) }));
     }
-    // area + garis
     const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.revenue).toFixed(1)}`).join(' ');
     const area = `${pad.l},${pad.t + innerH} ${line} ${x(points.length - 1)},${pad.t + innerH}`;
     svg.appendChild(el('polygon', { points: area, class: 'chart-area' }));
     svg.appendChild(el('polyline', { points: line, class: 'chart-line' }));
-    // titik + label tanggal (tiap 2 hari)
     points.forEach((p, i) => {
       svg.appendChild(el('circle', { cx: x(i), cy: y(p.revenue), r: 3, class: 'chart-dot' }));
       if (i % 2 === 0) {
@@ -50,8 +38,6 @@
     });
     container.appendChild(svg);
   }
-
-  // ---- Batang horizontal (produk/kategori terlaris) ----
   function drawBars(container, slices, valueFmt) {
     const w = 640, rowH = 34, pad = { t: 6, r: 90, b: 6, l: 8 };
     const h = pad.t + pad.b + Math.max(slices.length, 1) * rowH;
@@ -67,8 +53,6 @@
     });
     container.appendChild(svg);
   }
-
-  // ---- Donut (status pesanan) ----
   function drawDonut(container, slices) {
     const size = 200, r = 74, cx = size / 2, cy = size / 2, stroke = 26;
     const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
@@ -92,7 +76,6 @@
     svg.appendChild(totalText);
     svg.appendChild(subText);
     container.appendChild(svg);
-    // legenda
     const legend = document.createElement('div');
     legend.className = 'chart-legend';
     slices.forEach((slice, index) => {
@@ -105,27 +88,22 @@
     });
     container.appendChild(legend);
   }
-
   function readJSON(id) {
     const node = document.getElementById(id);
     if (!node) return null;
     let text = (node.textContent || '').trim();
     if (!text) return null;
     try {
-      // html/template menyisipkan string JSON sebagai literal JS (terkutip)
-      // — parse dua kali bila hasil pertama masih string.
       let data = JSON.parse(text);
       if (typeof data === 'string') data = JSON.parse(data);
       return data;
     } catch { return null; }
   }
-
   function init() {
     const daily = readJSON('chartDailyData');
     const trendHost = document.getElementById('chartTrend');
     if (trendHost && Array.isArray(daily) && daily.length) {
       drawTrend(trendHost, daily);
-      // Ringkasan 7 hari vs 7 hari sebelumnya
       const last7 = daily.slice(-7).reduce((sum, p) => sum + p.revenue, 0);
       const prev7 = daily.slice(-14, -7).reduce((sum, p) => sum + p.revenue, 0);
       const deltaHost = document.getElementById('chartTrendDelta');
@@ -141,7 +119,6 @@
     const statuses = readJSON('chartStatusData');
     const donutHost = document.getElementById('chartStatusDonut');
     if (donutHost && Array.isArray(statuses) && statuses.length) drawDonut(donutHost, statuses);
-
     const products = readJSON('chartTopProductsData');
     const productsHost = document.getElementById('chartTopProducts');
     if (productsHost && Array.isArray(products) && products.length) {
@@ -158,7 +135,6 @@
       drawBars(catHost, categories, (v) => v + 'x');
     }
   }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {

@@ -1,33 +1,40 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">WHATSAPP BOT</span><h1>Bot WhatsApp Terintegrasi</h1><p>Kontrol store langsung dari WhatsApp: lihat produk, kelola order, notifikasi pembayaran.</p></div><a href="/admin/logs" class="button button-ghost">Log &amp; Audit</a></section>
 
-{{$s := .Status}}
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+{{$s := .Status}}{{$m := .Manager}}
 <div class="stat-grid admin-stats">
   <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if $s.Connected}}Terhubung{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
-  <article class="stat-card glass-card"><span>Perintah aktif</span><strong>{{$s.Commands}}</strong><small>Prefix: {{$s.Prefix}}</small></article>
-  <article class="stat-card glass-card"><span>Notifikasi order</span><strong>{{if .Notifications}}Aktif{{else}}Mati{{end}}</strong><small>Ke {{.AdminNumbers}}</small></article>
-  <article class="stat-card glass-card"><span>Mode autentikasi</span><strong>{{$s.AuthMode}}</strong><small>{{$s.Timezone}}</small></article>
+  <article class="stat-card glass-card"><span>Runtime bot</span><strong>{{if $m.Running}}Berjalan{{else}}Berhenti{{end}}</strong><small>{{if $m.LastAction}}Aksi terakhir: {{$m.LastAction}}{{if $m.LastActionAt}} · {{datetime $m.LastActionAt}}{{end}}{{else}}Belum ada aksi manual{{end}}</small></article>
+  <article class="stat-card glass-card"><span>User bot terdaftar</span><strong>{{len .BotUsers}}</strong><small>{{.TotalUsers}} akun store · {{.ActiveToday}} login 24 jam</small></article>
+  <article class="stat-card glass-card"><span>Grup terpantau</span><strong>{{len .BotGroups}}</strong><small>Prefix: {{$s.Prefix}}</small></article>
 </div>
 
 <div class="dashboard-grid">
   <section class="glass-card content-card">
-    <h2>Status koneksi</h2>
-    {{if not $s.Enabled}}<p>Bot dinonaktifkan (BOT_ENABLED=false di .env). Aktifkan lalu restart server.</p>{{end}}
+    <h2>Kontrol bot</h2>
+    <div class="bot-controls">
+      <div class="bot-control-status"><span class="bot-dot{{if $m.Running}} on{{end}}"></span>{{if $m.Running}}Bot berjalan{{else}}Bot berhenti{{end}}</div>
+      <form method="post" action="/admin/bot/start" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-primary" type="submit" {{if $m.Running}}disabled{{end}}>{{if $m.Running}}Sudah Berjalan{{else}}Start Bot{{end}}</button></form>
+      <form method="post" action="/admin/bot/restart" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost" type="submit">Restart</button></form>
+      <form method="post" action="/admin/bot/stop" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost" type="submit" {{if not $m.Running}}disabled{{end}}>{{if $m.Running}}Stop Bot{{else}}Sudah Berhenti{{end}}</button></form>
+    </div>
+    {{if not $s.Enabled}}<p class="microcopy">Bot dinonaktifkan (BOT_ENABLED=false di .env). Aktifkan lalu start bot dari sini.</p>{{end}}
     {{if $s.LastError}}<p class="notice notice-error">Error terakhir: {{$s.LastError}}</p>{{end}}
     {{if $s.PairingCode}}
       <div class="notice notice-info">
         <p><strong>Kode pairing WhatsApp aktif:</strong></p>
         <p style="font-size:1.6em;letter-spacing:0.25em;font-weight:700">{{$s.PairingCode}}</p>
-        <p>Buka WhatsApp di HP → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon → masukkan kode di atas. Kode berlaku beberapa menit; restart server untuk kode baru.</p>
+        <p>Buka WhatsApp di HP → Perangkat tertaut → Tautkan perangkat → Tautkan dengan nomor telepon → masukkan kode di atas. Kode berlaku beberapa menit; tekan Restart untuk kode baru.</p>
       </div>
     {{else if not $s.Connected}}
-      <p>Bot belum terhubung. {{if eq $s.AuthMode "pairing"}}Isi <code>BOT_PHONE_NUMBER</code> di <code>.env</code> lalu restart server agar kode pairing muncul di sini.{{else}}Kode QR muncul di log server saat mode qr.{{end}}</p>
+      <p class="microcopy">Bot belum terhubung. {{if eq $s.AuthMode "pairing"}}Pastikan BOT_PHONE_NUMBER terisi di .env lalu tekan Start/Restart agar kode pairing muncul di sini.{{else}}Kode QR muncul di log saat mode qr.{{end}}</p>
     {{end}}
-    {{if .StartedAtText}}<p>Aktif sejak: {{.StartedAtText}} WIB</p>{{end}}
-    {{if .LastCheckedText}}<p>Pemeriksaan terakhir: {{.LastCheckedText}} WIB</p>{{end}}
+    {{if .StartedAtText}}<p class="microcopy">Aktif sejak: {{.StartedAtText}} WIB</p>{{end}}
+    {{if .LastCheckedText}}<p class="microcopy">Pemeriksaan terakhir: {{.LastCheckedText}} WIB</p>{{end}}
 
     <h2 style="margin-top:1.5rem">Pengaturan bot</h2>
-    {{if .Success}}<p class="notice notice-success">Pengaturan bot tersimpan.</p>{{end}}
     <form method="post" action="/admin/bot">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <label for="bot_admin_numbers">Nomor WhatsApp admin (penerima notifikasi + aksi admin bot)</label>
@@ -49,9 +56,44 @@
     <div class="card-heading"><h2>Perintah bot store</h2><span class="eyebrow">PREFIX . / ! ?</span></div>
     <div class="responsive-table"><table><thead><tr><th>Perintah</th><th>Fungsi</th><th>Akses</th></tr></thead><tbody>
       {{range .Commands}}<tr><td><code>{{.Name}}</code></td><td>{{.Description}}</td><td>{{if .AdminOnly}}Admin{{else}}Publik{{end}}</td></tr>
-    {{end}}</tbody></table></div>
+      {{end}}</tbody></table></div>
     <p style="margin-top:0.8rem"><small>Contoh: <code>.produk mobile legends</code> · <code>.setstok ff-70-diamond 50</code> · <code>.konfirmasi MST-XXXX</code></small></p>
   </aside>
 </div>
+
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Log aktivitas bot &amp; server</h2><span class="eyebrow">80 BARIS TERAKHIR</span></div>
+  {{if .BotLogs}}
+  <ul class="log-list">
+    {{range .BotLogs}}<li><span class="log-time">{{.Time.Format "15:04:05"}}</span><span class="log-cat {{.Category}}">{{.Category}}</span><span class="log-message {{if eq .Level "error"}}log-level-error{{else if eq .Level "warn"}}log-level-warn{{end}}">{{.Message}}</span></li>{{end}}
+  </ul>
+  {{else}}<p class="form-hint">Belum ada log. Log runtime bot, koneksi WhatsApp, dan server tampil di sini secara langsung.</p>{{end}}
+</section>
+
+<div class="dashboard-grid">
+  <section class="glass-card table-card">
+    <div class="card-heading"><h2>User bot terdaftar</h2><small>Private chat yang pernah berinteraksi dengan bot</small></div>
+    {{if .BotUsers}}
+    <div class="bot-user-grid">
+      {{range .BotUsers}}<div class="bot-user-card"><strong>{{if .Store}}{{.Store}}{{else}}{{.JID}}{{end}}</strong><small>{{.JID}}</small><small>{{if .Active}}<span class="badge success">aktif 24 jam</span>{{else}}<span class="badge muted">tidak aktif</span>{{end}} · terakhir: {{.LastSeen.Format "02 Jan 15:04"}}</small></div>{{end}}
+    </div>
+    {{else}}<p class="form-hint">Belum ada user bot. Setiap orang yang chat dengan bot otomatis tercatat di sini.</p>{{end}}
+  </section>
+  <section class="glass-card table-card">
+    <div class="card-heading"><h2>Grup WhatsApp terpantau</h2><small>Grup yang dikenali bot</small></div>
+    {{if .BotGroups}}
+    <div class="bot-user-grid">
+      {{range .BotGroups}}<div class="bot-user-card"><strong>{{if .Store}}{{.Store}}{{else}}Grup{{end}}</strong><small>{{.JID}}</small><small>{{if .Active}}<span class="badge success">aktif 24 jam</span>{{else}}<span class="badge muted">tidak aktif</span>{{end}} · terakhir: {{.LastSeen.Format "02 Jan 15:04"}}</small></div>{{end}}
+    </div>
+    {{else}}<p class="form-hint">Belum ada grup terpantau.</p>{{end}}
+  </section>
+</div>
+
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Akun store aktif</h2><strong>{{.TotalUsers}} akun</strong></div>
+  <div class="responsive-table"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Login terakhir</th></tr></thead><tbody>
+    {{range .StoreUsers}}<tr><td><a href="/admin/customers/{{.ID}}">{{.Name}}</a></td><td>{{.Email}}</td><td><span class="role-badge {{.Role}}">{{.Role}}</span></td><td>{{template "badge" .Status}}</td><td>{{if .LastLoginAt}}{{datetime .LastLoginAt}}{{else}}-{{end}}</td></tr>
+  {{end}}</tbody></table></div>
+</section>
 {{end}}
 {{template "base" .}}

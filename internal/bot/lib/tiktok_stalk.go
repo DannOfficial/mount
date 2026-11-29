@@ -10,9 +10,6 @@ import (
 	"strings"
 )
 
-// TikTokProfileResult holds public profile information scraped from a TikTok
-// @username profile page. Counts are pointers so "0" can be distinguished
-// from "unknown". Only public pages are read; the bot never logs in.
 type TikTokProfileResult struct {
 	Username     string   `json:"username"`
 	Nickname     string   `json:"nickname,omitempty"`
@@ -31,9 +28,6 @@ type TikTokProfileResult struct {
 
 var tiktokUsernameRE = regexp.MustCompile(`(?i)(?:@|tiktok\.com/@)([A-Za-z0-9._]{1,24})`)
 
-// TikTokStalkAccount fetches public profile information for the given TikTok
-// username or profile URL. It scrapes the public profile page and the
-// __FRONTITY_CONNECT_STATE__ JSON embedded in it.
 func TikTokStalkAccount(ctx context.Context, input string) (*TikTokProfileResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -56,15 +50,12 @@ func TikTokStalkAccount(ctx context.Context, input string) (*TikTokProfileResult
 	res.Nickname = tiktokMetaContent(page, "og:title")
 	res.Signature = tiktokMetaContent(page, "og:description")
 	res.AvatarURL = tiktokMetaContent(page, "og:image")
-
-	// Try the embedded JSON state for richer data.
 	if state := tiktokStatePattern.FindSubmatch(body); len(state) >= 2 {
 		var root any
 		if err := json.Unmarshal(state[1], &root); err == nil {
 			tiktokFillProfileFromState(res, root)
 		}
 	}
-	// Title often looks like "@username (Nickname) | TikTok" — strip the prefix.
 	if res.Nickname != "" {
 		res.Nickname = strings.TrimSpace(strings.TrimPrefix(res.Nickname, "@"+username))
 		res.Nickname = strings.Trim(res.Nickname, " ()|")
@@ -74,7 +65,6 @@ func TikTokStalkAccount(ctx context.Context, input string) (*TikTokProfileResult
 	}
 	return res, nil
 }
-
 func normalizeTikTokUsername(input string) string {
 	s := strings.TrimSpace(input)
 	if s == "" {
@@ -104,9 +94,6 @@ func normalizeTikTokUsername(input string) string {
 	}
 	return s
 }
-
-// tiktokFillProfileFromState walks the embedded JSON state object looking for
-// the user-info map. The exact path varies by page variant, so we recurse.
 func tiktokFillProfileFromState(res *TikTokProfileResult, root any) {
 	var walk func(v any)
 	walk = func(v any) {
@@ -139,7 +126,6 @@ func tiktokFillProfileFromState(res *TikTokProfileResult, root any) {
 	}
 	walk(root)
 }
-
 func tiktokFillUser(res *TikTokProfileResult, u map[string]any) {
 	if v := str(u["uniqueId"]); v != "" {
 		res.Username = v
@@ -178,7 +164,6 @@ func tiktokFillUser(res *TikTokProfileResult, u map[string]any) {
 	}
 	res.Videos = optionalInt(u["videoCount"])
 }
-
 func tiktokMetaContent(page, key string) string {
 	re := regexp.MustCompile(`(?is)<meta[^>]+(?:property|name)=["']` + regexp.QuoteMeta(key) + `["'][^>]+content=["']([^"']+)["']`)
 	m := re.FindStringSubmatch(page)
@@ -187,8 +172,6 @@ func tiktokMetaContent(page, key string) string {
 	}
 	return ""
 }
-
-// TikTokFormatStalk renders a TikTok stalk result as WhatsApp-friendly text.
 func TikTokFormatStalk(r *TikTokProfileResult) string {
 	if r == nil {
 		return "Profil TikTok tidak tersedia."

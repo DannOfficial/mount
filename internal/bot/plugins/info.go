@@ -2,12 +2,11 @@ package plugins
 
 import (
 	"fmt"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"runtime"
 	"strings"
 	"time"
-
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
 func registerInfo(a *core.App, r *commands.Registry) {
@@ -16,8 +15,6 @@ func registerInfo(a *core.App, r *commands.Registry) {
 	}
 	reg("botinfo", []string{"infobot"}, "Informasi ringkas bot", func(c *commands.Context) error {
 		st := a.Stats()
-		// Footer (watermark) is appended once by c.Reply -> SendCommandReply, so
-		// it is intentionally NOT included in the body here.
 		return c.Reply(fmt.Sprintf("*%s*\nRuntime: %s\nOS/Arch: %s/%s\nCPU: %d\nGoroutine: %d\nUptime: %s\nWhatsApp connected: %t\nMessages: %d\nCommands: %d\nErrors: %d", a.Name, runtime.Version(), runtime.GOOS, runtime.GOARCH, runtime.NumCPU(), runtime.NumGoroutine(), st.Uptime.Round(time.Second), st.Connected, st.Messages, st.Commands, st.CommandErrors))
 	})
 	reg("serverinfo", []string{"sysinfo"}, "Informasi proses server yang tersedia", func(c *commands.Context) error {

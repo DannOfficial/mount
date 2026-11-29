@@ -18,7 +18,6 @@ func registerRPG(a *core.App, r *commands.Registry) {
 		a.LogPluginEvent("schema", "rpg", err)
 		return
 	}
-
 	register := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "RPG", Handler: fn})
 	}
@@ -123,7 +122,6 @@ func registerRPG(a *core.App, r *commands.Registry) {
 		return c.Reply(b.String())
 	})
 }
-
 func ensureRPGSchema(db *sql.DB) error {
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS rpg_inventory(jid TEXT NOT NULL,item TEXT NOT NULL,quantity INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(jid,item))`); err != nil {
 		return err

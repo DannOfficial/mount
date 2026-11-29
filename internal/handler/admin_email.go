@@ -2,17 +2,15 @@ package handler
 
 import (
 	"errors"
-	"net/http"
-	"net/url"
-	"strings"
-
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
-
 	"mountstore/internal/domain"
 	"mountstore/internal/email"
 	"mountstore/internal/middleware"
 	"mountstore/internal/repository"
+	"net/http"
+	"net/url"
+	"strings"
 )
 
 func (h *Handler) adminEmailTemplates(c *gin.Context) {
@@ -26,14 +24,12 @@ func (h *Handler) adminEmailTemplates(c *gin.Context) {
 		"Error": c.Query("error"), "Success": c.Query("success"),
 	})
 }
-
 func (h *Handler) renderEmailTemplateForm(c *gin.Context, emailTemplate *domain.EmailTemplate, data pageData) {
 	data["Title"] = "Edit Template Email"
 	data["PageClass"] = "admin-page"
 	data["Template"] = emailTemplate
 	h.render(c, "admin/email_template_form.html", data)
 }
-
 func (h *Handler) adminEmailTemplateForm(c *gin.Context) {
 	emailTemplate, err := h.emails.FindTemplate(c.Param("code"))
 	if err != nil {
@@ -42,7 +38,6 @@ func (h *Handler) adminEmailTemplateForm(c *gin.Context) {
 	}
 	h.renderEmailTemplateForm(c, emailTemplate, pageData{"Error": c.Query("error"), "Success": c.Query("success")})
 }
-
 func (h *Handler) adminEmailTemplatePreview(c *gin.Context) {
 	code := c.Param("code")
 	subject := c.PostForm("subject")
@@ -69,7 +64,6 @@ func (h *Handler) adminEmailTemplatePreview(c *gin.Context) {
 		"PreviewSubject": renderedSubject, "PreviewBody": renderedBody,
 	})
 }
-
 func (h *Handler) adminEmailTemplateSave(c *gin.Context) {
 	if c.PostForm("action") == "preview" {
 		h.adminEmailTemplatePreview(c)
@@ -93,7 +87,6 @@ func (h *Handler) adminEmailTemplateSave(c *gin.Context) {
 	h.admin.Audit(user.ID, "email_template.update", "email_templates", emailTemplate.Code, "", middleware.ClientIP(c))
 	h.redirect(c, "/admin/email-templates/"+url.PathEscape(code)+"?success=Template+email+berhasil+disimpan")
 }
-
 func (h *Handler) adminEmailDeliveries(c *gin.Context) {
 	page := pageNumber(c.Query("page"), 1)
 	status := strings.TrimSpace(c.Query("status"))
@@ -120,7 +113,6 @@ func (h *Handler) adminEmailDeliveries(c *gin.Context) {
 	}
 	h.render(c, "admin/email_deliveries.html", paginate(c, data, page, total, 50))
 }
-
 func (h *Handler) adminEmailDeliveryRetry(c *gin.Context) {
 	if err := h.repo.RetryEmailDelivery(c.Param("id")); err != nil {
 		message := "Pengiriman gagal tidak dapat diulang"

@@ -4,21 +4,18 @@ import (
 	"encoding/json"
 	"fmt"
 	htmltemplate "html/template"
+	"mountstore/internal/domain"
 	"strings"
 	texttemplate "text/template"
 	"time"
-
-	"mountstore/internal/domain"
 )
 
 func (s *Service) ListTemplates() ([]domain.EmailTemplate, error) {
 	return s.repo.ListEmailTemplates()
 }
-
 func (s *Service) FindTemplate(code string) (*domain.EmailTemplate, error) {
 	return s.repo.FindEmailTemplate(code)
 }
-
 func templateVariables(template domain.EmailTemplate) ([]string, error) {
 	var variables []string
 	if err := json.Unmarshal([]byte(template.Variables), &variables); err != nil || variables == nil {
@@ -26,7 +23,6 @@ func templateVariables(template domain.EmailTemplate) ([]string, error) {
 	}
 	return variables, nil
 }
-
 func filterTemplateData(template domain.EmailTemplate, data map[string]string) (map[string]string, error) {
 	variables, err := templateVariables(template)
 	if err != nil {
@@ -42,7 +38,6 @@ func filterTemplateData(template domain.EmailTemplate, data map[string]string) (
 	}
 	return filtered, nil
 }
-
 func renderEmailSubject(code, source string, data map[string]string) (string, error) {
 	parsed, err := texttemplate.New(code).Option("missingkey=error").Parse(source)
 	if err != nil {
@@ -58,7 +53,6 @@ func renderEmailSubject(code, source string, data map[string]string) (string, er
 	}
 	return subject, nil
 }
-
 func renderEmailBody(code, source string, data map[string]string) (string, error) {
 	parsed, err := htmltemplate.New(code).Option("missingkey=error").Parse(source)
 	if err != nil {
@@ -73,7 +67,6 @@ func renderEmailBody(code, source string, data map[string]string) (string, error
 	}
 	return output.String(), nil
 }
-
 func renderTemplateDraft(template domain.EmailTemplate, subject, body string, data map[string]string) (string, string, error) {
 	filtered, err := filterTemplateData(template, data)
 	if err != nil {
@@ -89,7 +82,6 @@ func renderTemplateDraft(template domain.EmailTemplate, subject, body string, da
 	}
 	return renderedSubject, renderedBody, nil
 }
-
 func (s *Service) RenderTemplate(code string, data map[string]string) (string, string, error) {
 	template, err := s.repo.FindEmailTemplate(code)
 	if err != nil {
@@ -97,7 +89,6 @@ func (s *Service) RenderTemplate(code string, data map[string]string) (string, s
 	}
 	return renderTemplateDraft(*template, template.Subject, template.Body, data)
 }
-
 func (s *Service) RenderDraft(code, subject, body string, data map[string]string) (string, string, error) {
 	template, err := s.repo.FindEmailTemplate(code)
 	if err != nil {
@@ -105,7 +96,6 @@ func (s *Service) RenderDraft(code, subject, body string, data map[string]string
 	}
 	return renderTemplateDraft(*template, subject, body, data)
 }
-
 func TemplatePreviewData(code string) map[string]string {
 	data := map[string]string{
 		"name": "Pelanggan Preview", "url": "https://mount.test/dashboard",
@@ -122,7 +112,6 @@ func TemplatePreviewData(code string) map[string]string {
 	}
 	return data
 }
-
 func (s *Service) SaveTemplate(code, subject, body string) (*domain.EmailTemplate, error) {
 	template, err := s.repo.FindEmailTemplate(code)
 	if err != nil {

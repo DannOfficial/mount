@@ -3,10 +3,9 @@ package kasera
 import (
 	"context"
 	"encoding/json"
+	"mountstore/internal/payment"
 	"strings"
 	"time"
-
-	"mountstore/internal/payment"
 )
 
 func (k *Kasera) Create(ctx context.Context, req payment.CreateRequest) (payment.Result, error) {
@@ -20,12 +19,10 @@ func (k *Kasera) Create(ctx context.Context, req payment.CreateRequest) (payment
 	}, req.IdempotencyKey)
 	return toGatewayResult(result), err
 }
-
 func (k *Kasera) Status(ctx context.Context, id string) (payment.Result, error) {
 	result, err := k.GetPayment(ctx, id)
 	return toGatewayResult(result), err
 }
-
 func toGatewayResult(result PaymentResult) payment.Result {
 	instructions := ""
 	var official struct {
@@ -46,7 +43,6 @@ func toGatewayResult(result PaymentResult) payment.Result {
 		CheckoutURL: result.CheckoutURL, Instructions: instructions, ExpiresAt: result.ExpiresAt, PaidAt: result.PaidAt,
 	}
 }
-
 func ParseTime(value string) *time.Time {
 	if value == "" {
 		return nil

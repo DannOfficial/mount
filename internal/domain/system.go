@@ -12,7 +12,6 @@ type AuditLog struct {
 	IPAddress string    `gorm:"size:64" json:"ip_address"`
 	CreatedAt time.Time `json:"created_at"`
 }
-
 type SystemLog struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`
 	Level     string    `gorm:"size:16;not null" json:"level"`
@@ -21,7 +20,6 @@ type SystemLog struct {
 	Detail    string    `gorm:"type:text" json:"detail,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
-
 type BackgroundJob struct {
 	ID          string     `gorm:"primaryKey;size:36" json:"id"`
 	Type        string     `gorm:"size:40;not null;index" json:"type"`
@@ -37,7 +35,6 @@ type BackgroundJob struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 }
-
 type SupplierSyncLog struct {
 	ID         string     `gorm:"primaryKey;size:36" json:"id"`
 	SupplierID string     `gorm:"index;size:36" json:"supplier_id"`
@@ -49,7 +46,6 @@ type SupplierSyncLog struct {
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 	DurationMS int64      `json:"duration_ms"`
 }
-
 type DatabaseBackup struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`
 	Filename  string    `gorm:"size:255;not null" json:"filename"`
@@ -59,7 +55,6 @@ type DatabaseBackup struct {
 	CreatedBy string    `gorm:"size:36" json:"created_by"`
 	CreatedAt time.Time `json:"created_at"`
 }
-
 type SystemHealthLog struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`
 	Component string    `gorm:"size:40;not null" json:"component"`
@@ -68,7 +63,6 @@ type SystemHealthLog struct {
 	Detail    string    `gorm:"size:500" json:"detail,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
-
 type EmailTemplate struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`
 	Code      string    `gorm:"uniqueIndex;size:80;not null" json:"code"`
@@ -79,7 +73,6 @@ type EmailTemplate struct {
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
-
 type EmailDeliveryLog struct {
 	ID           string     `gorm:"primaryKey;size:36" json:"id"`
 	JobID        string     `gorm:"uniqueIndex;size:36;not null" json:"job_id"`

@@ -3,19 +3,15 @@ package plugins
 import (
 	"context"
 	"fmt"
+	"github.com/polymorfa/hypermeow/types"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/polymorfa/hypermeow/types"
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
-// registerMode wires the "mode" command which controls how the bot presents
-// interactive responses (button / list / call / copy / hydrated) and which
-// chat scope the bot operates in (private / public, group / private).
 func registerMode(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -84,8 +80,6 @@ func registerMode(a *core.App, r *commands.Registry) {
 			return c.Reply("Setting tidak dikenal. Gunakan: interactive|access|scope")
 		},
 	})
-
-	// Demo commands that exercise each interactive mode.
 	r.Register(commands.Command{
 		Name: "demobutton", Description: "Demo interactive button mode", Category: "Tools",
 		Handler: func(c *commands.Context) error {
@@ -139,23 +133,6 @@ func registerMode(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
-// registerController exposes a small controller so the owner can view the
-// dashboard URL, runtime stats, and live status from inside the bot chat —
-// "view UI dashboard via the bot". Subcommands:
-//
-//	.controller              -> overview (status, uptime, resources, services)
-//	.controller status       -> same as above (alias)
-//	.controller logs [N]      -> last N runtime logs (default 20)
-//	.controller audit [N]    -> last N audit log entries (default 20)
-//	.controller tasks        -> running goroutine count + tracked polls
-//	.controller errors       -> recent command errors
-//	.controller config <key> -> read a single bot_config value
-//	.controller services     -> per-service connectivity (WhatsApp, DB, QRIS)
-//	.controller reload       -> reload the plugin registry (owner-only)
-//
-// Every subcommand is owner-only; the registry already enforces that via
-// OwnerOnly. The controller never exposes credentials (token values are masked).
 func registerController(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -227,11 +204,6 @@ func registerController(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
-// registerFlashlight turns the device flashlight on/off. Since the bot runs on
-// a server / laptop / Windows desktop, the "flashlight" is the camera torch
-// (Android via adb if available) or the screen blanking to white at full
-// brightness on PC. The state is recorded in flashlight_state.
 func registerFlashlight(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -261,8 +233,6 @@ func registerFlashlight(a *core.App, r *commands.Registry) {
 			if err != nil {
 				return err
 			}
-			// Best-effort hardware action. On Android with adb in PATH, toggle
-			// the torch via broadcast. On desktop we only record state.
 			if enabled {
 				go toggleFlashlightHardware(device, true)
 			} else {
@@ -272,38 +242,16 @@ func registerFlashlight(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
 func onOffLabel(on bool) string {
 	if on {
 		return "ON"
 	}
 	return "OFF"
 }
-
-// toggleFlashlightHardware is a best-effort device torch toggle. It only
-// attempts an actual hardware write on Android (via the broadcast intent when
-// adb is available); on other platforms it is a no-op because the server has
-// no torch. Errors are swallowed because the state is already recorded.
 func toggleFlashlightHardware(device string, on bool) {
-	// Intentional no-op for desktop/server: there is no torch to drive. The
-	// state record above is the durable artifact; a future companion device
-	// can read it and toggle the physical torch.
 	_ = device
 	_ = on
 }
-
-// registerCall wires the .call command:
-//
-//	.call voice 628xxxxxxxxxx@s.whatsapp.net
-//	.call video 628xxxxxxxxxx@s.whatsapp.net
-//
-// The command validates the option (voice|video), validates the target JID,
-// gates by OwnerOnly, and records the attempt in bot_calls. The hypermeow
-// client (as of v0.0.0-20261112) does NOT expose a public PlaceCall API —
-// outgoing call initiation is not supported by the library. We refuse to
-// fabricate a success response: when the library cannot place the call, we
-// say so plainly and offer the next best thing (an interactive cta_call
-// button the recipient can tap to call back, plus the recorded attempt).
 func registerCall(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -324,12 +272,7 @@ func registerCall(a *core.App, r *commands.Registry) {
 			if err != nil {
 				return c.Reply("JID tujuan tidak valid: " + err.Error())
 			}
-			// Record the attempt regardless of the outbound capability.
 			_, _ = a.DB.Exec(`INSERT INTO bot_calls(caller,target,status) VALUES(?,?, 'requested')`, c.Sender.String(), jid.String())
-			// Hypermeow does not expose PlaceCall. Be honest: do not call any
-			// fake "call sent" code path. Instead, deliver a cta_call button
-			// so the recipient can return the call, and tell the owner the
-			// exact limitation.
 			if err := a.SendCallButton(c.Context, jid, "Memanggil...", "Telepon balik", jid.User); err != nil {
 				return c.Reply("Gagal mengirim tombol call: " + err.Error())
 			}
@@ -337,9 +280,6 @@ func registerCall(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
-// parseCallJID accepts either a fully-qualified JID (user@s.whatsapp.net) or
-// a bare phone number, and returns the normalized user-server JID.
 func parseCallJID(raw string) (types.JID, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -361,10 +301,6 @@ func parseCallJID(raw string) (types.JID, error) {
 	}
 	return types.NewJID(num, types.DefaultUserServer), nil
 }
-
-// registerConfigPanel exposes an interactive config panel so the owner can
-// view / set every bot_config key from inside the chat (mirrors the dashboard
-// /api/config endpoint).
 func registerConfigPanel(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -388,7 +324,6 @@ func registerConfigPanel(a *core.App, r *commands.Registry) {
 			return c.Reply(fmt.Sprintf("%s = %s", key, value))
 		},
 	})
-
 	r.Register(commands.Command{
 		Name: "antibot", Description: "On/off anti-bot filter (owner). Format: .antibot <role> <chat> <on|off>", Category: "Owner", OwnerOnly: true,
 		Handler: func(c *commands.Context) error {
@@ -414,7 +349,6 @@ func registerConfigPanel(a *core.App, r *commands.Registry) {
 		},
 	})
 }
-
 func featureToggleHandler(a *core.App, c *commands.Context, feature string) error {
 	arg := strings.TrimSpace(c.RawArgs)
 	if arg == "" {
@@ -433,11 +367,6 @@ func featureToggleHandler(a *core.App, c *commands.Context, feature string) erro
 	}
 	return c.Reply(fmt.Sprintf("%s | %s | %s = %v", feature, role, chat, enabled))
 }
-
-// registerDevice wires device-spec reporting so the owner can see CPU / RAM /
-// OS specs of the host the bot is running on. Useful when "spec HP/Laptop/
-// Windows harus lebih powerful dan efisien" — the bot surfaces them so the
-// owner can verify the deployment target.
 func registerDevice(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -488,9 +417,6 @@ func registerDevice(a *core.App, r *commands.Registry) {
 	})
 }
 
-// libInstagramStalk and libTikTokStalk are function variables so the
-// stalk_bridge.go init() can swap in the real lib package call without
-// introducing an import cycle in features.go itself.
 var (
 	libInstagramStalk = func(ctx context.Context, handle string) (string, error) {
 		return "", fmt.Errorf("Instagram stalk belum diinisialisasi")
@@ -509,12 +435,6 @@ func digitsOnlyLocal(s string) string {
 	}
 	return b.String()
 }
-
-// --- controller subcommands ---
-
-// controllerOverview prints the consolidated overview: status, uptime,
-// resources, services, dashboard endpoint. Sensitive values (tokens) are
-// masked.
 func controllerOverview(a *core.App, c *commands.Context) error {
 	st := a.Stats()
 	var m runtime.MemStats
@@ -549,9 +469,6 @@ func controllerOverview(a *core.App, c *commands.Context) error {
 	fmt.Fprintf(&b, "%s", authLine)
 	return c.Reply(b.String())
 }
-
-// controllerLogs prints the last N runtime logs from the in-memory ring
-// buffer. Defaults to 20 entries.
 func controllerLogs(a *core.App, c *commands.Context) error {
 	n := 20
 	if len(c.Args) >= 2 {
@@ -570,8 +487,6 @@ func controllerLogs(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(b.String())
 }
-
-// controllerAudit prints the last N audit_log rows from the database.
 func controllerAudit(a *core.App, c *commands.Context) error {
 	if a.DB == nil {
 		return c.Reply("Database tidak tersedia.")
@@ -603,8 +518,6 @@ func controllerAudit(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(b.String())
 }
-
-// controllerTasks reports goroutine count and tracked poll count.
 func controllerTasks(a *core.App, c *commands.Context) error {
 	tracked := 0
 	if a.Registry != nil {
@@ -612,8 +525,6 @@ func controllerTasks(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(fmt.Sprintf("*TASKS*\nGoroutines: %d\nTracked polls: %d\nCPU logical: %d", runtime.NumGoroutine(), tracked, runtime.NumCPU()))
 }
-
-// controllerErrors surfaces the recent command-error log entries.
 func controllerErrors(a *core.App, c *commands.Context) error {
 	logs := a.RuntimeLogs(50)
 	var b strings.Builder
@@ -633,9 +544,6 @@ func controllerErrors(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(b.String())
 }
-
-// controllerConfig reads a single bot_config value. Sensitive keys (token,
-// cookie, password) are masked so the controller never leaks credentials.
 func controllerConfig(a *core.App, c *commands.Context) error {
 	if len(c.Args) < 2 {
 		return c.Reply("Format: .controller config <key>")
@@ -645,7 +553,6 @@ func controllerConfig(a *core.App, c *commands.Context) error {
 	if value == "" {
 		return c.Reply(fmt.Sprintf("Config %q kosong / tidak tersimpan.", key))
 	}
-	// Mask anything that looks like a secret.
 	lk := strings.ToLower(key)
 	if strings.Contains(lk, "token") || strings.Contains(lk, "cookie") || strings.Contains(lk, "password") || strings.Contains(lk, "secret") {
 		if len(value) > 8 {
@@ -656,9 +563,6 @@ func controllerConfig(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(fmt.Sprintf("%s = %s", key, value))
 }
-
-// controllerServices checks each subsystem's liveness: WhatsApp connection,
-// database ping, QRIS config presence, plugin registry count.
 func controllerServices(a *core.App, c *commands.Context) error {
 	st := a.Stats()
 	dbStatus := "N/A"
@@ -683,7 +587,6 @@ func controllerServices(a *core.App, c *commands.Context) error {
 	}
 	return c.Reply(fmt.Sprintf("*SERVICES*\nWhatsApp: %v\nDatabase: %s\nPlugin registry: %d commands\nQRIS aktif: %s\nDashboard: %s", st.Connected, dbStatus, pluginCount, qrisActive, controllerDashboardAddr(a)))
 }
-
 func controllerDashboardAddr(a *core.App) string {
 	addr := a.GetConfig("dashboard_addr")
 	if addr == "" {

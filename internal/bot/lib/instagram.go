@@ -47,7 +47,6 @@ type InstagramMetadataResult struct {
 	Status       string                 `json:"status,omitempty"`
 	Warnings     []string               `json:"warnings,omitempty"`
 }
-
 type InstagramMediaResult struct {
 	Type       string                 `json:"type,omitempty"`
 	URL        string                 `json:"url,omitempty"`
@@ -55,7 +54,6 @@ type InstagramMediaResult struct {
 	Download   string                 `json:"download,omitempty"`
 	Resolution []InstagramMediaOption `json:"resolution_options,omitempty"`
 }
-
 type InstagramMediaOption struct {
 	Resolution string `json:"resolution,omitempty"`
 	URL        string `json:"url,omitempty"`
@@ -82,7 +80,6 @@ type instagramPageResponse struct {
 	source      string
 }
 
-// InstagramNormalizeURL validates and canonicalizes public Instagram post URLs.
 func InstagramNormalizeURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
@@ -104,10 +101,6 @@ func InstagramNormalizeURL(raw string) (string, error) {
 	}
 	return u.String(), nil
 }
-
-// InstagramMetadata reads public Instagram post metadata directly from Instagram.
-// It tries the public HTML page, Instagram's JSON page representation, and the
-// Instagram web media-info endpoint. It never calls third-party downloader sites.
 func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataResult, error) {
 	canonical, err := InstagramNormalizeURL(rawURL)
 	if err != nil {
@@ -116,7 +109,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 	if ctx == nil {
 		ctx = context.Background()
 	}
-
 	shortcodeMatch := instagramShortcodeRE.FindStringSubmatch(canonical)
 	if len(shortcodeMatch) != 2 {
 		return nil, errors.New("shortcode Instagram tidak ditemukan pada URL")
@@ -126,7 +118,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 		URL: canonical, CanonicalURL: canonical, Shortcode: shortcode,
 		Status: "checking",
 	}
-
 	pageURLs := []struct {
 		url    string
 		source string
@@ -136,7 +127,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 		{canonical + "?__a=1&__d=dis", "instagram_page_json"},
 		{"https://www.instagram.com/api/v1/media/shortcode/" + url.PathEscape(shortcode) + "/info/", "instagram_web_media_api"},
 	}
-
 	var requestErrors []string
 	var gotHTTP200 bool
 	var sawLoginWall bool
@@ -161,7 +151,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 		if instagramLooksUnavailable(lowerBody) {
 			sawUnavailable = true
 		}
-
 		if strings.Contains(resp.contentType, "json") || looksLikeJSON(resp.body) {
 			instagramParseJSONPayload(resp.body, out)
 		}
@@ -169,9 +158,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 		instagramReadEmbeddedText(string(resp.body), out)
 		out.Source = mergeSource(out.Source, target.source)
 	}
-
-	// Official Graph API can enrich the result only when an authorized token is
-	// configured and Instagram has exposed the real IG Media ID.
 	if token := strings.TrimSpace(os.Getenv("INSTAGRAM_GRAPH_ACCESS_TOKEN")); token != "" && out.MediaID != "" {
 		if graphResult, graphErr := InstagramGraphMedia(ctx, out.MediaID, token); graphErr == nil {
 			mergeInstagramResult(out, graphResult)
@@ -180,7 +166,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 			out.Warnings = append(out.Warnings, "Graph API tidak dapat melengkapi metadata: "+graphErr.Error())
 		}
 	}
-
 	if out.Type == "" && len(out.Media) > 0 {
 		out.Type = strings.ToUpper(out.Media[0].Type)
 	}
@@ -196,7 +181,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 	if out.Author == "" {
 		out.Author = instagramAuthorFromText(out.Title + " " + out.Caption)
 	}
-
 	if instagramHasUsefulMetadata(out) {
 		out.Status = "ok"
 		if len(out.Media) == 0 {
@@ -204,7 +188,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 		}
 		return out, nil
 	}
-
 	if gotHTTP200 {
 		if sawLoginWall {
 			return nil, errors.New("Instagram merespons halaman login/challenge, bukan data post. Pastikan post dapat dilihat publik tanpa login; scraper tidak melewati login atau challenge")
@@ -219,9 +202,6 @@ func InstagramMetadata(ctx context.Context, rawURL string) (*InstagramMetadataRe
 	}
 	return nil, fmt.Errorf("gagal mengambil post langsung dari Instagram: %s", strings.Join(requestErrors, " | "))
 }
-
-// instagramGraphQLURL uses Instagram's logged-out web GraphQL media query.
-// The doc_id is an internal web operation identifier and can change without notice.
 func instagramGraphQLURL(shortcode string) string {
 	variables := map[string]any{
 		"shortcode": shortcode,
@@ -233,12 +213,9 @@ func instagramGraphQLURL(shortcode string) string {
 	q.Set("variables", string(rawVariables))
 	return "https://www.instagram.com/graphql/query/?" + q.Encode()
 }
-
-// InstagramScrape is a compatibility alias for InstagramMetadata.
 func InstagramScrape(ctx context.Context, rawURL string) (*InstagramMetadataResult, error) {
 	return InstagramMetadata(ctx, rawURL)
 }
-
 func instagramFetch(ctx context.Context, raw, source string, maxBytes int64) (*instagramPageResponse, error) {
 	req, err := newRequest(ctx, http.MethodGet, raw, nil)
 	if err != nil {
@@ -290,7 +267,6 @@ func instagramFetch(ctx context.Context, raw, source string, maxBytes int64) (*i
 		contentType: strings.ToLower(resp.Header.Get("Content-Type")), source: source,
 	}, nil
 }
-
 func instagramParseHTML(body []byte, out *InstagramMetadataResult) {
 	s := string(body)
 	meta := make(map[string]string)
@@ -336,7 +312,6 @@ func instagramParseHTML(body []byte, out *InstagramMetadataResult) {
 		if strings.EqualFold(attrs["type"], "application/ld+json") {
 			instagramParseJSONPayload([]byte(content), out)
 		}
-		// JSON in script tags can be raw JSON or assigned to window variables.
 		if strings.Contains(content, "shortcode_media") ||
 			strings.Contains(content, "video_url") ||
 			strings.Contains(content, "display_url") ||
@@ -346,7 +321,6 @@ func instagramParseHTML(body []byte, out *InstagramMetadataResult) {
 		}
 	}
 }
-
 func instagramParseJSONPayload(body []byte, out *InstagramMetadataResult) {
 	if len(body) == 0 || len(body) > instagramJSONLimit {
 		return
@@ -358,9 +332,6 @@ func instagramParseJSONPayload(body []byte, out *InstagramMetadataResult) {
 		instagramReadEmbedded(root, out)
 		return
 	}
-
-	// Instagram sometimes wraps JSON in JavaScript assignment, e.g.
-	// window._sharedData = {...}; Find balanced JSON objects safely.
 	for _, object := range extractInstagramJSONObject(textBody) {
 		var value any
 		if json.Unmarshal([]byte(object), &value) == nil {
@@ -368,7 +339,6 @@ func instagramParseJSONPayload(body []byte, out *InstagramMetadataResult) {
 		}
 	}
 }
-
 func extractInstagramJSONObject(s string) []string {
 	var objects []string
 	inString, escaped := false, false
@@ -407,7 +377,6 @@ func extractInstagramJSONObject(s string) []string {
 	}
 	return objects
 }
-
 func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 	switch x := v.(type) {
 	case []any:
@@ -415,7 +384,6 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 			instagramReadEmbedded(item, out)
 		}
 	case map[string]any:
-		// Instagram's web JSON and mobile-style payloads use slightly different keys.
 		if shortcode := instagramJSONText(x["code"]); shortcode != "" && out.Shortcode == "" {
 			out.Shortcode = shortcode
 		}
@@ -432,7 +400,6 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 		if hasMediaShape && mediaID != "" && out.MediaID == "" {
 			out.MediaID = mediaID
 		}
-
 		if out.Caption == "" {
 			out.Caption = instagramEmbeddedCaption(x)
 		}
@@ -476,7 +443,6 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 				out.Duration = n
 			}
 		}
-
 		mediaType := strings.ToLower(firstNonEmpty(instagramJSONText(x["media_type"]), instagramJSONText(x["__typename"])))
 		if mediaType == "2" || strings.Contains(mediaType, "video") || strings.Contains(mediaType, "clip") || x["video_versions"] != nil || x["video_url"] != nil {
 			out.Type = "VIDEO"
@@ -485,7 +451,6 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 		} else if mediaType == "1" || hasMediaShape {
 			out.Type = firstNonEmpty(out.Type, "IMAGE")
 		}
-
 		thumbnail := firstNonEmpty(
 			instagramJSONText(x["display_url"]),
 			instagramBestImageURL(x["image_versions2"]),
@@ -512,7 +477,6 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 				out.Thumbnail = thumbnail
 			}
 		}
-
 		if children, ok := x["carousel_media"].([]any); ok {
 			out.Type = "CAROUSEL_ALBUM"
 			for _, child := range children {
@@ -529,14 +493,11 @@ func instagramReadEmbedded(v any, out *InstagramMetadataResult) {
 				}
 			}
 		}
-
-		// Parse JSON-LD style metadata when Instagram nests it under arbitrary keys.
 		for _, child := range x {
 			instagramReadEmbedded(child, out)
 		}
 	}
 }
-
 func instagramEmbeddedCaption(x map[string]any) string {
 	if edge, ok := x["edge_media_to_caption"].(map[string]any); ok {
 		if edges, ok := edge["edges"].([]any); ok && len(edges) > 0 {
@@ -558,7 +519,6 @@ func instagramEmbeddedCaption(x map[string]any) string {
 	}
 	return ""
 }
-
 func instagramBestImageURL(v any) string {
 	m, ok := v.(map[string]any)
 	if !ok {
@@ -567,7 +527,6 @@ func instagramBestImageURL(v any) string {
 	candidates, _ := m["candidates"].([]any)
 	return bestInstagramCandidate(candidates)
 }
-
 func instagramBestVideoURL(v any) string {
 	candidates, ok := v.([]any)
 	if !ok {
@@ -575,7 +534,6 @@ func instagramBestVideoURL(v any) string {
 	}
 	return bestInstagramCandidate(candidates)
 }
-
 func bestInstagramCandidate(candidates []any) string {
 	type candidate struct {
 		url  string
@@ -601,7 +559,6 @@ func bestInstagramCandidate(candidates []any) string {
 	}
 	return ""
 }
-
 func instagramReadEmbeddedText(page string, out *InstagramMetadataResult) {
 	for _, entry := range []struct {
 		re  *regexp.Regexp
@@ -626,7 +583,6 @@ func instagramReadEmbeddedText(page string, out *InstagramMetadataResult) {
 		}
 	}
 }
-
 func decodeInstagramJSONString(s string) string {
 	s = strings.ReplaceAll(s, `\/`, `/`)
 	s = strings.ReplaceAll(s, `\u0026`, "&")
@@ -636,7 +592,6 @@ func decodeInstagramJSONString(s string) string {
 	s = html.UnescapeString(s)
 	return s
 }
-
 func instagramGraphConfig() (string, string) {
 	version := strings.TrimSpace(os.Getenv("INSTAGRAM_GRAPH_API_VERSION"))
 	if version == "" {
@@ -648,9 +603,6 @@ func instagramGraphConfig() (string, string) {
 	}
 	return version, host
 }
-
-// InstagramGraphMedia reads an IG Media object using Meta's official Graph API.
-// It requires a real IG Media ID and a token authorized for that media.
 func InstagramGraphMedia(ctx context.Context, mediaID, accessToken string) (*InstagramMetadataResult, error) {
 	mediaID, accessToken = strings.TrimSpace(mediaID), strings.TrimSpace(accessToken)
 	if mediaID == "" || accessToken == "" {
@@ -671,8 +623,6 @@ func InstagramGraphMedia(ctx context.Context, mediaID, accessToken string) (*Ins
 	client := &http.Client{Timeout: 20 * time.Second}
 	var body []byte
 	var lastErr error
-	// Field availability differs between Instagram Login and Facebook Login.
-	// Retry with the minimal documented field set if Meta rejects optional fields.
 	fieldAttempts := []string{fields, "id,media_type,media_url,permalink,thumbnail_url,timestamp"}
 	for _, requestedFields := range fieldAttempts {
 		q := url.Values{"fields": {requestedFields}, "access_token": {accessToken}}
@@ -708,7 +658,6 @@ func InstagramGraphMedia(ctx context.Context, mediaID, accessToken string) (*Ins
 		}
 		return nil, lastErr
 	}
-
 	var payload struct {
 		ID           string `json:"id"`
 		Caption      string `json:"caption"`
@@ -760,7 +709,6 @@ func InstagramGraphMedia(ctx context.Context, mediaID, accessToken string) (*Ins
 	}
 	return result, nil
 }
-
 func instagramLooksLikeLoginWall(body string) bool {
 	signals := []string{
 		"login to instagram", "log in to instagram",
@@ -775,7 +723,6 @@ func instagramLooksLikeLoginWall(body string) bool {
 	}
 	return false
 }
-
 func instagramLooksUnavailable(body string) bool {
 	signals := []string{
 		"sorry, this page isn't available",
@@ -793,12 +740,10 @@ func instagramLooksUnavailable(body string) bool {
 	}
 	return false
 }
-
 func instagramHasUsefulMetadata(out *InstagramMetadataResult) bool {
 	return out != nil && (out.Caption != "" || out.Author != "" || out.Thumbnail != "" ||
 		out.MediaID != "" || len(out.Media) > 0 || out.Likes != nil || out.Comments != nil || out.Views != nil)
 }
-
 func mergeInstagramResult(dst, src *InstagramMetadataResult) {
 	if dst == nil || src == nil {
 		return
@@ -835,7 +780,6 @@ func mergeInstagramResult(dst, src *InstagramMetadataResult) {
 		dst.Views = src.Views
 	}
 }
-
 func mergeSource(a, b string) string {
 	if a == "" {
 		return b
@@ -845,12 +789,10 @@ func mergeSource(a, b string) string {
 	}
 	return a + "+" + b
 }
-
 func looksLikeJSON(body []byte) bool {
 	s := strings.TrimSpace(string(body))
 	return strings.HasPrefix(s, "{") || strings.HasPrefix(s, "[")
 }
-
 func parseInstagramAttrs(raw string) map[string]string {
 	out := make(map[string]string)
 	for _, m := range instagramAttrRE.FindAllStringSubmatch(raw, -1) {
@@ -858,11 +800,9 @@ func parseInstagramAttrs(raw string) map[string]string {
 	}
 	return out
 }
-
 func cleanInstagramText(s string) string {
 	return strings.TrimSpace(html.UnescapeString(strings.Join(strings.Fields(instagramTagRE.ReplaceAllString(s, " ")), " ")))
 }
-
 func instagramGuessMediaType(kind, title string) string {
 	v := strings.ToLower(kind + " " + title)
 	if strings.Contains(v, "video") || strings.Contains(v, "reel") || strings.Contains(v, "igtv") {
@@ -870,21 +810,18 @@ func instagramGuessMediaType(kind, title string) string {
 	}
 	return "image"
 }
-
 func instagramAuthorFromText(s string) string {
 	if m := instagramUsernameRE.FindStringSubmatch(s); len(m) == 2 {
 		return m[1]
 	}
 	return ""
 }
-
 func firstInstagramLine(s string) string {
 	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
 		s = s[:i]
 	}
 	return strings.TrimSpace(s)
 }
-
 func firstNonEmpty(values ...string) string {
 	for _, value := range values {
 		if strings.TrimSpace(value) != "" {
@@ -893,7 +830,6 @@ func firstNonEmpty(values ...string) string {
 	}
 	return ""
 }
-
 func instagramJSONText(v any) string {
 	switch x := v.(type) {
 	case string:
@@ -911,7 +847,6 @@ func instagramJSONText(v any) string {
 	}
 	return ""
 }
-
 func instagramJSONInt(v any) *int64 {
 	switch x := v.(type) {
 	case float64:
@@ -930,7 +865,6 @@ func instagramJSONInt(v any) *int64 {
 	}
 	return nil
 }
-
 func firstInstagramInt(m map[string]any, keys ...string) *int64 {
 	for _, key := range keys {
 		if value, ok := m[key]; ok {
@@ -941,7 +875,6 @@ func firstInstagramInt(m map[string]any, keys ...string) *int64 {
 	}
 	return nil
 }
-
 func firstInstagramFloat(m map[string]any, keys ...string) float64 {
 	for _, key := range keys {
 		switch value := m[key].(type) {
@@ -957,7 +890,6 @@ func firstInstagramFloat(m map[string]any, keys ...string) float64 {
 	}
 	return 0
 }
-
 func mergeInstagramMedia(a, b []InstagramMediaResult) []InstagramMediaResult {
 	out := append([]InstagramMediaResult(nil), a...)
 	seen := make(map[string]bool, len(out))

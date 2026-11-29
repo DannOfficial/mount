@@ -8,11 +8,9 @@
   const modalClose = document.getElementById('modalClose');
   const modalCheckout = document.getElementById('modalCheckoutLink');
   const gameType = form.dataset.type;
-
   function field(name) {
     return form.querySelector('[data-field="' + name + '"]');
   }
-
   function rows(target, data) {
     target.replaceChildren();
     const labels = {
@@ -30,7 +28,6 @@
       target.append(dt, dd);
     });
   }
-
   function openModal(data) {
     if (!modal) return;
     modalNickname.textContent = data.nickname || data.username || '—';
@@ -43,17 +40,14 @@
     modal.hidden = false;
     document.body.classList.add('modal-open');
   }
-
   function closeModal() {
     if (!modal) return;
     modal.hidden = true;
     document.body.classList.remove('modal-open');
   }
-
   modalClose?.addEventListener('click', closeModal);
   modal?.addEventListener('click', (event) => { if (event.target === modal) closeModal(); });
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeModal(); });
-
   async function runCheck() {
     const payload = { type: gameType, region: 'global' };
     if (gameType === 'ml') {
@@ -92,7 +86,6 @@
       submit.removeAttribute('aria-disabled');
     }
   }
-
   submit?.addEventListener('click', runCheck);
   form.addEventListener('submit', (event) => { event.preventDefault(); runCheck(); });
   form.querySelectorAll('input').forEach((input) => {

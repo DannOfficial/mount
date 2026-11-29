@@ -1,15 +1,12 @@
 package plugins
 
 import (
-	"testing"
-
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"testing"
 )
 
-// TestRegisterMountStoreCommands memastikan semua perintah store bot
-// terdaftar dan query bridge bekerja terhadap schema mount_store.db.
 func TestRegisterMountStoreCommands(t *testing.T) {
 	br, err := bridge.Open("../../../storage/mount_store.db")
 	if err != nil {
@@ -17,10 +14,8 @@ func TestRegisterMountStoreCommands(t *testing.T) {
 	}
 	defer br.Close()
 	SetMountStore(br)
-
 	r := commands.NewRegistry(".")
 	registerMountStore(&core.App{}, r)
-
 	want := []string{
 		"produk", "item", "kategori", "beli", "statistik", "stok",
 		"setstok", "setharga", "produkon", "produkoff", "order",
@@ -31,8 +26,6 @@ func TestRegisterMountStoreCommands(t *testing.T) {
 			t.Errorf("perintah %q tidak terdaftar", name)
 		}
 	}
-
-	// Query bridge harus berhasil terhadap schema nyata.
 	if _, _, err := br.SearchProducts("", 1, 5, false); err != nil {
 		t.Errorf("SearchProducts: %v", err)
 	}

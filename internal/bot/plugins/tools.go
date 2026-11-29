@@ -17,17 +17,14 @@ import (
 	"html"
 	"math"
 	"math/big"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
-
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
 )
 
-// registerTools adds deterministic, offline utility commands. All parsing is
-// bounded and arithmetic is evaluated from Go's AST (never eval'd as code).
 func registerTools(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Tools", Handler: fn})
@@ -457,9 +454,7 @@ func registerTools(a *core.App, r *commands.Registry) {
 		return c.Reply(fmt.Sprintf("Total: %.10g", sum))
 	})
 }
-
 func bigIntRange(min, max int64) *big.Int { return big.NewInt(max - min + 1) }
-
 func evalMath(source string) (float64, error) {
 	expr, err := parser.ParseExpr(source)
 	if err != nil {

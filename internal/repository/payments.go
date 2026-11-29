@@ -3,12 +3,10 @@ package repository
 import (
 	"errors"
 	"fmt"
-	"time"
-
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-
 	"mountstore/internal/domain"
+	"time"
 )
 
 func (r *Repository) ListPaymentMethods(activeOnly bool) ([]domain.PaymentMethod, error) {
@@ -22,19 +20,16 @@ func (r *Repository) ListPaymentMethods(activeOnly bool) ([]domain.PaymentMethod
 	}
 	return methods, nil
 }
-
 func (r *Repository) FindPaymentMethod(idOrCode string) (*domain.PaymentMethod, error) {
 	var method domain.PaymentMethod
 	err := r.DB.Where("id = ? OR code = ?", idOrCode, idOrCode).First(&method).Error
 	return &method, err
 }
-
 func (r *Repository) HasActivePaymentMethods() bool {
 	var count int64
 	_ = r.DB.Model(&domain.PaymentMethod{}).Where("active = ?", true).Count(&count).Error
 	return count > 0
 }
-
 func (r *Repository) SavePaymentMethod(method *domain.PaymentMethod) error {
 	if method.ID == "" {
 		method.ID = uuid.NewString()
@@ -46,14 +41,9 @@ func (r *Repository) SavePaymentMethod(method *domain.PaymentMethod) error {
 	}
 	return r.DB.Save(method).Error
 }
-
 func (r *Repository) DeletePaymentMethod(id string) error {
 	return r.DB.Where("id = ?", id).Delete(&domain.PaymentMethod{}).Error
 }
-
-// AttachPaymentMethod binds a chosen local payment method (with its fee) to an
-// order's payment record. The amount the buyer must transfer becomes
-// order.Total + fee and is written to the payment record.
 func (r *Repository) AttachPaymentMethod(orderID string, method *domain.PaymentMethod, amountWithFee int64, instructions string) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		var order domain.Order
@@ -76,10 +66,6 @@ func (r *Repository) AttachPaymentMethod(orderID string, method *domain.PaymentM
 		return nil
 	})
 }
-
-// ApplyManualPayment transitions an order payment to a final state exactly the
-// way the Kasera webhook does, but keyed on the order itself. Used by the
-// admin "konfirmasi pembayaran" action for bank/e-wallet/QRIS transfers.
 func (r *Repository) ApplyManualPayment(orderID, status string) (string, bool, error) {
 	if status != domain.PaymentPaid && status != domain.PaymentExpired && status != domain.PaymentFailed && status != domain.PaymentCancelled {
 		return "", false, fmt.Errorf("status pembayaran tidak didukung")
@@ -149,9 +135,6 @@ func (r *Repository) ApplyManualPayment(orderID, status string) (string, bool, e
 	})
 	return orderIDOut, changed, err
 }
-
-// CompleteResellerPlan activates the reseller membership once the plan order
-// has been paid, then completes the order.
 func (r *Repository) CompleteResellerPlan(order *domain.Order, days int) (bool, error) {
 	if order.UserID == "" || days <= 0 {
 		return false, fmt.Errorf("pesanan reseller tidak valid")
@@ -181,7 +164,6 @@ func (r *Repository) CompleteResellerPlan(order *domain.Order, days int) (bool, 
 	})
 	return activated, err
 }
-
 func (r *Repository) ListResellers() ([]domain.User, error) {
 	var users []domain.User
 	err := r.DB.Where("reseller_until > ?", time.Now().UTC()).Order("reseller_until DESC").Find(&users).Error

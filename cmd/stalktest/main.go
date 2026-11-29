@@ -4,10 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mountstore/internal/stalker"
 	"os"
 	"time"
-
-	"mountstore/internal/stalker"
 )
 
 func main() {

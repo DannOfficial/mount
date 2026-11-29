@@ -59,7 +59,6 @@ func VerifyTurnstile(ctx context.Context, secret, token, remoteIP, expectedHost,
 	}
 	return nil
 }
-
 func matchesExpectedHost(actual, expected string) bool {
 	for _, host := range strings.Split(expected, ",") {
 		if strings.EqualFold(strings.TrimSpace(host), actual) {

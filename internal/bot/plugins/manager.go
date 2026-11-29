@@ -2,15 +2,12 @@ package plugins
 
 import (
 	"fmt"
-	"strings"
-	"sync"
-
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
+	"strings"
+	"sync"
 )
 
-// Manager reloads the compiled-in plugin set atomically. Go source files are
-// compiled into the executable; adding a new .go file still requires restart.
 type Manager struct {
 	app               *core.App
 	target            *commands.Registry
@@ -57,7 +54,6 @@ func (m *Manager) Reload() error {
 	defer m.mu.Unlock()
 	return m.applyLocked()
 }
-
 func (m *Manager) SetEnabled(name string, enabled bool) error {
 	if m == nil || m.app == nil || m.target == nil {
 		return fmt.Errorf("plugin manager belum terinisialisasi")
@@ -75,7 +71,6 @@ func (m *Manager) SetEnabled(name string, enabled bool) error {
 	}
 	return m.applyLocked()
 }
-
 func (m *Manager) States() map[string]bool {
 	if m == nil {
 		return map[string]bool{}
@@ -88,7 +83,6 @@ func (m *Manager) States() map[string]bool {
 	}
 	return states
 }
-
 func (m *Manager) applyLocked() error {
 	tmp := commands.NewRegistry(m.target.Prefix)
 	registerEnabled(m.app, tmp, m.downloaderEnabled, m.maxFileMB, m.disabled)
@@ -116,7 +110,6 @@ func (m *Manager) applyLocked() error {
 	m.app.LogPluginEvent("reload", fmt.Sprintf("generation-%d (%d commands)", m.generation, len(list)), nil)
 	return nil
 }
-
 func pluginNames() []string {
 	return []string{"basic", "tools", "text", "fun", "info", "store", "mountstore", "rpg", "games", "group", "owner", "downloader", "wink", "broadcast", "jadibot", "config", "mode", "controller", "flashlight", "call", "configpanel", "device", "qris"}
 }
@@ -128,7 +121,6 @@ func knownPlugin(name string) bool {
 	}
 	return false
 }
-
 func registerEnabled(a *core.App, r *commands.Registry, downloaderEnabled bool, maxFileMB int, disabled map[string]bool) {
 	if !disabled["basic"] {
 		registerBasic(a, r)
@@ -206,7 +198,6 @@ func registerEnabled(a *core.App, r *commands.Registry, downloaderEnabled bool, 
 		registerQris(a, r)
 	}
 }
-
 func registerAll(a *core.App, r *commands.Registry, downloaderEnabled bool, maxFileMB int) {
 	registerBasic(a, r)
 	registerTools(a, r)

@@ -3,12 +3,9 @@ package core
 import (
 	"context"
 	"errors"
-
 	"github.com/purpshell/meowcaller"
 )
 
-// StartCall places a WhatsApp audio or video call through Meowcaller.
-// The target may be a phone number in international format.
 func (a *App) StartCall(ctx context.Context, target string, video bool) (*meowcaller.Call, error) {
 	if a == nil || a.WA == nil {
 		return nil, errors.New("WhatsApp client belum diinisialisasi")
@@ -31,8 +28,6 @@ func (a *App) StartCall(ctx context.Context, target string, video bool) (*meowca
 	}
 	return a.Calls.Call(ctx, target)
 }
-
-// StartGroupCall starts an audio group call with the supplied phone numbers.
 func (a *App) StartGroupCall(ctx context.Context, targets ...string) (*meowcaller.Call, error) {
 	if a == nil || a.WA == nil {
 		return nil, errors.New("WhatsApp client belum diinisialisasi")
@@ -59,9 +54,6 @@ func (a *App) StartGroupCall(ctx context.Context, targets ...string) (*meowcalle
 	}
 	return a.Calls.GroupCall(ctx, normalized...)
 }
-
-// OnIncomingCall registers a callback for incoming WhatsApp calls.
-// The bot does not answer calls automatically.
 func (a *App) OnIncomingCall(handler func(*meowcaller.Call)) error {
 	if a == nil || a.Calls == nil {
 		return errors.New("fitur panggilan belum tersedia: Meowcaller upstream belum kompatibel dengan client HyperMeow")

@@ -5,14 +5,13 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"mountstore/internal/bot/commands"
+	"mountstore/internal/bot/core"
+	"mountstore/internal/bot/lib"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
-
-	"mountstore/internal/bot/commands"
-	"mountstore/internal/bot/core"
-	"mountstore/internal/bot/lib"
 )
 
 const downloaderTimeout = 3 * time.Minute
@@ -22,11 +21,6 @@ func registerDownloader(a *core.App, r *commands.Registry, enabled bool, maxFile
 	registerInstagramCommand(a, r, enabled, maxFileMB)
 	registerYouTubeCommand(a, r, enabled, maxFileMB)
 }
-
-// ============================================================
-// TIKTOK
-// ============================================================
-
 func registerTikTokCommand(a *core.App, r *commands.Registry, enabled bool, maxFileMB int) {
 	r.Register(commands.Command{
 		Name:        "tiktok",
@@ -42,16 +36,13 @@ func registerTikTokCommand(a *core.App, r *commands.Registry, enabled bool, maxF
 					a.Prefix, a.Prefix, a.Prefix,
 				))
 			}
-
 			rawURL := strings.TrimSpace(c.Args[0])
 			if err := validatePlatformURL(rawURL, "tiktok.com"); err != nil {
 				return c.Reply("URL TikTok tidak valid: " + err.Error())
 			}
 			audio := len(c.Args) > 1 && strings.EqualFold(strings.TrimSpace(c.Args[1]), "audio")
-
 			ctx, cancel := downloaderContext(c.Context)
 			defer cancel()
-
 			meta, err := lib.TikTokMetadata(ctx, rawURL)
 			if err != nil {
 				return c.Reply("Gagal mengambil metadata TikTok:\n" + err.Error())
@@ -72,13 +63,6 @@ func registerTikTokCommand(a *core.App, r *commands.Registry, enabled bool, maxF
 		},
 	})
 }
-
-// ============================================================
-// INSTAGRAM
-// Command: .ig <url>
-// Alias: .instagram
-// ============================================================
-
 func registerInstagramCommand(a *core.App, r *commands.Registry, enabled bool, maxFileMB int) {
 	r.Register(commands.Command{
 		Name:        "ig",
@@ -94,33 +78,25 @@ func registerInstagramCommand(a *core.App, r *commands.Registry, enabled bool, m
 					a.Prefix, a.Prefix, a.Prefix,
 				))
 			}
-
 			rawURL := strings.TrimSpace(c.Args[0])
 			canonical, err := lib.InstagramNormalizeURL(rawURL)
 			if err != nil {
 				return c.Reply("URL Instagram tidak valid: " + err.Error())
 			}
-
 			ctx, cancel := downloaderContext(c.Context)
 			defer cancel()
-
-			// Metadata dan URL media berasal langsung dari lib/instagram.go.
-			// Tidak ada request ke situs web downloader pihak ketiga.
 			meta, err := lib.InstagramMetadata(ctx, canonical)
 			if err != nil {
 				return c.Reply("Gagal mengambil metadata Instagram:\n" + err.Error())
 			}
-
 			caption := formatInstagramResult(meta, 0)
 			if len(meta.Media) == 0 {
 				return c.Reply(caption + "\n\nTidak ada URL media yang dapat diakses dari metadata Instagram.")
 			}
-
 			limit := downloaderByteLimit(maxFileMB)
 			sent := 0
 			var failures []string
 			seen := make(map[string]bool)
-
 			for i, item := range meta.Media {
 				mediaURL := strings.TrimSpace(item.Download)
 				if mediaURL == "" {
@@ -130,13 +106,11 @@ func registerInstagramCommand(a *core.App, r *commands.Registry, enabled bool, m
 					continue
 				}
 				seen[mediaURL] = true
-
 				data, contentType, err := fetchInstagramMedia(ctx, mediaURL, limit)
 				if err != nil {
 					failures = append(failures, fmt.Sprintf("media %d: %v", i+1, err))
 					continue
 				}
-
 				fileName := instagramFileName(meta, i+1, contentType)
 				mediaCaption := ""
 				if sent == 0 {
@@ -148,14 +122,12 @@ func registerInstagramCommand(a *core.App, r *commands.Registry, enabled bool, m
 				}
 				sent++
 			}
-
 			if sent == 0 {
 				if len(failures) > 0 {
 					return c.Reply(caption + "\n\nGagal mengunduh/mengirim media:\n" + strings.Join(failures, "\n"))
 				}
 				return c.Reply(caption + "\n\nTidak ditemukan file media yang bisa dikirim.")
 			}
-
 			result := formatInstagramResult(meta, sent)
 			if len(failures) > 0 {
 				result += "\n\nSebagian media gagal:\n" + strings.Join(failures, "\n")
@@ -164,23 +136,18 @@ func registerInstagramCommand(a *core.App, r *commands.Registry, enabled bool, m
 		},
 	})
 }
-
 func downloaderContext(parent context.Context) (context.Context, context.CancelFunc) {
 	if parent == nil {
 		parent = context.Background()
 	}
 	return context.WithTimeout(parent, downloaderTimeout)
 }
-
 func downloaderByteLimit(maxFileMB int) int64 {
 	if maxFileMB <= 0 {
 		maxFileMB = 20
 	}
 	return int64(maxFileMB) << 20
 }
-
-// fetchInstagramMedia hanya mengizinkan URL CDN Instagram/Meta untuk mencegah
-// URL media dari metadata dipakai mengakses host internal atau layanan lain.
 func fetchInstagramMedia(ctx context.Context, rawURL string, maxBytes int64) ([]byte, string, error) {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
@@ -189,7 +156,6 @@ func fetchInstagramMedia(ctx context.Context, rawURL string, maxBytes int64) ([]
 	if !isInstagramCDNHost(u.Hostname()) || u.Scheme != "https" {
 		return nil, "", fmt.Errorf("host media bukan CDN HTTPS Instagram/Meta: %s", u.Hostname())
 	}
-
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, "", err
@@ -229,7 +195,6 @@ func fetchInstagramMedia(ctx context.Context, rawURL string, maxBytes int64) ([]
 	if len(data) == 0 {
 		return nil, "", fmt.Errorf("file media kosong")
 	}
-
 	detected, _, _ := mime.ParseMediaType(http.DetectContentType(data))
 	declared, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	contentType := detected
@@ -241,7 +206,6 @@ func fetchInstagramMedia(ctx context.Context, rawURL string, maxBytes int64) ([]
 	}
 	return data, contentType, nil
 }
-
 func isInstagramCDNHost(host string) bool {
 	host = strings.ToLower(strings.TrimSuffix(host, "."))
 	return host == "cdninstagram.com" ||
@@ -249,7 +213,6 @@ func isInstagramCDNHost(host string) bool {
 		host == "fbcdn.net" ||
 		strings.HasSuffix(host, ".fbcdn.net")
 }
-
 func instagramFileName(meta *lib.InstagramMetadataResult, index int, contentType string) string {
 	ext := ".bin"
 	if extensions, _ := mime.ExtensionsByType(contentType); len(extensions) > 0 {
@@ -267,7 +230,6 @@ func instagramFileName(meta *lib.InstagramMetadataResult, index int, contentType
 	}
 	return fmt.Sprintf("%s_%02d%s", base, index, ext)
 }
-
 func formatInstagramResult(meta *lib.InstagramMetadataResult, sent int) string {
 	if meta == nil {
 		return "Metadata Instagram tidak tersedia."
@@ -321,8 +283,6 @@ func formatInstagramResult(meta *lib.InstagramMetadataResult, sent int) string {
 		title, author, kind, date, views, likes, comments, caption, link, status, meta.Source,
 	)
 }
-
-// verifiedTikTokMIME checks downloaded bytes before selecting WhatsApp media type.
 func verifiedTikTokMIME(data []byte, declared string, isVideo, isAudio bool) string {
 	detected, _, _ := mime.ParseMediaType(http.DetectContentType(data))
 	declared, _, _ = mime.ParseMediaType(strings.TrimSpace(declared))
@@ -346,11 +306,6 @@ func verifiedTikTokMIME(data []byte, declared string, isVideo, isAudio bool) str
 	}
 	return "application/octet-stream"
 }
-
-// ============================================================
-// URL VALIDATION
-// ============================================================
-
 func validatePlatformURL(rawURL, allowedDomain string) error {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
@@ -369,11 +324,6 @@ func validatePlatformURL(rawURL, allowedDomain string) error {
 	}
 	return nil
 }
-
-// ============================================================
-// TIKTOK RESULT FORMATTER
-// ============================================================
-
 func formatTikTokResult(meta *lib.TikTokMetadataResult, mediaCount int, audio bool) string {
 	if meta == nil {
 		return "Metadata TikTok tidak tersedia."
@@ -427,25 +377,12 @@ func formatTikTokResult(meta *lib.TikTokMetadataResult, mediaCount int, audio bo
 		metric(meta.Views), metric(meta.Likes), metric(meta.Comments), metric(meta.Shares), mode, files,
 	)
 }
-
 func metric(v *int64) string {
 	if v == nil {
 		return "-"
 	}
 	return fmt.Sprintf("%d", *v)
 }
-
-// ============================================================
-// YOUTUBE
-// Commands:
-// .yt search <query>
-// .yt info <url>
-// .yt mp4 <url>
-// .yt mp3 <url>
-// .yt stalk <channel-url-or-@handle>
-// Alias: .youtube
-// ============================================================
-
 func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, maxFileMB int) {
 	r.Register(commands.Command{
 		Name:        "yt",
@@ -474,13 +411,9 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 					a.Prefix, a.Prefix, a.Prefix, a.Prefix,
 				))
 			}
-
 			ctx, cancel := downloaderContext(c.Context)
 			defer cancel()
-
 			action := strings.ToLower(strings.TrimSpace(c.Args[0]))
-			// Push the configured YouTube cookie (if any) into lib so metadata +
-			// stream requests carry it "to the root" (the actual media bytes).
 			lib.SetYouTubeCookie(a.GetConfig("youtube_cookie"))
 			switch action {
 			case "search", "s":
@@ -493,7 +426,6 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 					return c.Reply("Pencarian YouTube gagal:\n" + err.Error())
 				}
 				return c.Reply(formatYouTubeSearch(result))
-
 			case "stalk", "channel", "ch":
 				if len(c.Args) < 2 {
 					return c.Reply(fmt.Sprintf("Format: %s yt stalk <url-channel atau @handle>", a.Prefix))
@@ -503,7 +435,6 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 					return c.Reply("Gagal mengambil data channel YouTube:\n" + err.Error())
 				}
 				return c.Reply(formatYouTubeChannel(channel))
-
 			case "info", "metadata":
 				if len(c.Args) < 2 {
 					return c.Reply(fmt.Sprintf("Format: %s yt info <url>", a.Prefix))
@@ -513,7 +444,6 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 					return c.Reply("Gagal mengambil metadata YouTube:\n" + err.Error())
 				}
 				return c.Reply(formatYouTubeMetadata(meta))
-
 			case "mp4", "video", "mp3", "audio", "shorts":
 				if len(c.Args) < 2 {
 					return c.Reply(fmt.Sprintf("Format: %s yt %s <url>", a.Prefix, action))
@@ -535,9 +465,7 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 					return c.Reply(fmt.Sprintf("Upload/pengiriman YouTube gagal (MIME %s, %d bytes): %v", result.MIMEType, len(result.Data), err))
 				}
 				return c.Reply(fmt.Sprintf("*YOUTUBE DOWNLOAD* \n\nFile: %s\nFormat: %s\nUkuran: %.2f MB\nStatus: Berhasil dikirim.", result.FileName, strings.ToUpper(mode), float64(len(result.Data))/(1<<20)))
-
 			default:
-				// .yt <url> acts as a metadata lookup.
 				meta, err := lib.YouTubeMetadata(ctx, c.Args[0])
 				if err != nil {
 					return c.Reply("Perintah YouTube tidak dikenal atau URL tidak valid.\nGunakan .yt untuk melihat bantuan.\n\n" + err.Error())
@@ -547,7 +475,6 @@ func registerYouTubeCommand(a *core.App, r *commands.Registry, enabled bool, max
 		},
 	})
 }
-
 func formatYouTubeSearch(result *lib.YouTubeSearchResult) string {
 	if result == nil || len(result.Items) == 0 {
 		return "Tidak ada hasil pencarian YouTube."
@@ -562,7 +489,6 @@ func formatYouTubeSearch(result *lib.YouTubeSearchResult) string {
 	}
 	return strings.TrimSpace(b.String())
 }
-
 func formatYouTubeMetadata(meta *lib.YouTubeMetadataResult) string {
 	if meta == nil {
 		return "Metadata YouTube tidak tersedia."
@@ -593,7 +519,6 @@ func formatYouTubeMetadata(meta *lib.YouTubeMetadataResult) string {
 		title, author, kind, duration, formatDownloaderNumber(meta.Views), upload, desc, thumbnail, meta.URL,
 	)
 }
-
 func formatYouTubeChannel(channel *lib.YouTubeChannelResult) string {
 	if channel == nil {
 		return "Data channel YouTube tidak tersedia."
@@ -616,14 +541,12 @@ func formatYouTubeChannel(channel *lib.YouTubeChannelResult) string {
 	}
 	return b.String()
 }
-
 func firstDownloaderValue(value, fallback string) string {
 	if strings.TrimSpace(value) == "" {
 		return fallback
 	}
 	return strings.TrimSpace(value)
 }
-
 func formatDownloaderNumber(value int64) string {
 	if value <= 0 {
 		return "-"

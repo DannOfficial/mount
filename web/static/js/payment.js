@@ -1,4 +1,3 @@
-// payment.js — invoice page interactions: copy account number.
 (function () {
   "use strict";
   document.addEventListener("click", function (event) {
@@ -17,7 +16,6 @@
     }).catch(function () {});
   });
 })();
-
 (function () {
   var el = document.getElementById('payCountdown');
   if (!el) return;

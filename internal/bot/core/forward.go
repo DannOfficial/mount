@@ -4,20 +4,18 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/polymorfa/hypermeow/proto/waE2E"
+	"github.com/polymorfa/hypermeow/types"
+	"github.com/polymorfa/hypermeow/types/events"
 	"io"
 	"net/http"
 	"reflect"
 	"strings"
 	"time"
-
-	"github.com/polymorfa/hypermeow/proto/waE2E"
-	"github.com/polymorfa/hypermeow/types"
-	"github.com/polymorfa/hypermeow/types/events"
 )
 
-// viewOnceMedia describes the kind of media carried by a view-once message.
 type viewOnceMedia struct {
-	Kind     string // text, image, video, audio, document, sticker, unknown
+	Kind     string
 	MimeType string
 	Caption  string
 	FileName string
@@ -25,16 +23,11 @@ type viewOnceMedia struct {
 	Text     string
 }
 
-// extractViewOnceMedia downloads and normalizes a view-once message payload so
-// it can be re-sent to the owner via the regular SendMessage / SendImage /
-// SendVideo sockets. The bot owner explicitly enables this catcher; it never
-// redistributes the media back to the original chat.
 func (a *App) extractViewOnceMedia(ctx context.Context, v *events.Message) viewOnceMedia {
 	if a == nil || a.WA == nil || v == nil || v.Message == nil {
 		return viewOnceMedia{Kind: "unknown"}
 	}
 	msg := v.Message
-	// Unwrap ephemeral / view-once wrappers to reach the concrete payload.
 	for _, field := range []string{"ViewOnceMessage", "ViewOnceMessageV2", "ViewOnceMessageV2Extension", "EphemeralMessage"} {
 		if nested := messageField(msg, field); nested != nil {
 			msg = nested
@@ -120,8 +113,6 @@ func (a *App) extractViewOnceMedia(ctx context.Context, v *events.Message) viewO
 	}
 	return out
 }
-
-// messageField returns a nested *waE2E.Message for the named wrapper field, if any.
 func messageField(msg *waE2E.Message, field string) *waE2E.Message {
 	if msg == nil {
 		return nil
@@ -135,9 +126,6 @@ func messageField(msg *waE2E.Message, field string) *waE2E.Message {
 	}
 	return nil
 }
-
-// forwardViewOnce re-sends a captured view-once payload to every configured
-// owner number and records the event in viewonce_log for audit.
 func (a *App) forwardViewOnce(ctx context.Context, v *events.Message) {
 	if a == nil || v == nil {
 		return
@@ -201,7 +189,6 @@ func (a *App) forwardViewOnce(ctx context.Context, v *events.Message) {
 			a.logf("VIEWONCE", "forward to owner %s failed: %v", owner, sendErr)
 			continue
 		}
-		// Always send the metadata header for media so the owner has context.
 		if media.Kind != "text" && len(media.Data) > 0 {
 			_ = a.SendMessage(ctx, jid, header)
 		}
@@ -210,8 +197,6 @@ func (a *App) forwardViewOnce(ctx context.Context, v *events.Message) {
 	a.logViewOnceCapture(v.Info.Chat.String(), sender, string(v.Info.ID), media.Kind, delivered)
 	a.logf("VIEWONCE", "forwarded id=%s type=%s to %d owner(s)", v.Info.ID, media.Kind, delivered)
 }
-
-// logViewOnceCapture persists a record of every captured view-once message.
 func (a *App) logViewOnceCapture(chat, sender, messageID, mediaType string, delivered int) {
 	if a == nil || a.DB == nil {
 		return
@@ -222,21 +207,11 @@ func (a *App) logViewOnceCapture(chat, sender, messageID, mediaType string, deli
 	}
 	_, _ = a.DB.Exec(`INSERT INTO viewonce_log(chat,sender,message_id,media_type,forwarded_to) VALUES(?,?,?,?,?)`, chat, sender, messageID, mediaType, target)
 }
-
-// handleUndecryptable processes *events.UndecryptableMessage. View-once messages
-// frequently arrive this way (UnavailableTypeViewOnce) when the sender's device
-// did not send a ciphertext to this companion — the media cannot be downloaded,
-// so forwarding is impossible. The bot still DETECTS the attempt and notifies
-// the configured owners, and records it in viewonce_log for audit. The library
-// auto-requests a retry; if the sender resends a decryptable copy, it arrives as
-// a normal *events.Message and the regular forwardViewOnce path captures it.
 func (a *App) handleUndecryptable(v *events.UndecryptableMessage) {
 	if a == nil || v == nil {
 		return
 	}
 	if v.UnavailableType != events.UnavailableTypeViewOnce {
-		// Only view-once undecryptables are actionable here; other failures are
-		// retried automatically by the library.
 		a.logf("EVENT", "undecryptable message id=%s chat=%s type=%q hosted=%t", v.Info.ID, v.Info.Chat, v.UnavailableType, v.IsHostedUnavailable)
 		return
 	}
@@ -270,12 +245,6 @@ func (a *App) handleUndecryptable(v *events.UndecryptableMessage) {
 		a.logViewOnceCapture(chat.String(), senderJID, id, "view_once_unavailable", delivered)
 	}()
 }
-
-// waCtx returns a context with a bounded timeout for WhatsApp network calls
-// invoked from the synchronous event handler (MarkRead, DecryptReaction,
-// DecryptPollVote, Download, reactEvent). A timeout guarantees the event loop
-// never blocks indefinitely on a stalled network/crypto operation, which would
-// otherwise surface as repeated "Node handling is taking long" warnings.
 func (a *App) waCtx() context.Context {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	go func() {
@@ -284,9 +253,6 @@ func (a *App) waCtx() context.Context {
 	}()
 	return ctx
 }
-
-// fetchHTTPBytes downloads a media payload from a URL with a sane timeout.
-// Used by SendProfilePictureUrl / SendImageFromUrl sockets.
 func fetchHTTPBytes(ctx context.Context, url string) ([]byte, string, error) {
 	url = strings.TrimSpace(url)
 	if url == "" {
@@ -327,10 +293,6 @@ func fetchHTTPBytes(ctx context.Context, url string) ([]byte, string, error) {
 	}
 	return data, mime, nil
 }
-
-// --- bot_config helpers (generic key/value toggle store) ---
-
-// GetConfig reads a bot_config value. Returns "" when unset.
 func (a *App) GetConfig(key string) string {
 	if a == nil || a.DB == nil {
 		return ""
@@ -339,8 +301,6 @@ func (a *App) GetConfig(key string) string {
 	_ = a.DB.QueryRow(`SELECT value FROM bot_config WHERE key=?`, strings.TrimSpace(key)).Scan(&v)
 	return v
 }
-
-// SetConfig upserts a bot_config value.
 func (a *App) SetConfig(key, value string) error {
 	if a == nil || a.DB == nil {
 		return errors.New("database tidak tersedia")
@@ -355,8 +315,6 @@ func (a *App) SetConfig(key, value string) error {
 	}
 	return err
 }
-
-// ConfigBool returns the boolean interpretation of a bot_config value.
 func (a *App) ConfigBool(key string, fallback bool) bool {
 	v := strings.TrimSpace(a.GetConfig(key))
 	if v == "" {
@@ -364,11 +322,6 @@ func (a *App) ConfigBool(key string, fallback bool) bool {
 	}
 	return strings.EqualFold(v, "true") || v == "1" || strings.EqualFold(v, "on")
 }
-
-// Audit appends a row to the audit_log table so important actions (config
-// changes, payment confirmations, plugin reloads, etc.) leave a durable trail.
-// Safe to call from any goroutine; errors are swallowed (audit failures must
-// not crash the caller).
 func (a *App) Audit(actor, action, target, detail string) {
 	if a == nil || a.DB == nil {
 		return
@@ -376,13 +329,9 @@ func (a *App) Audit(actor, action, target, detail string) {
 	_, _ = a.DB.Exec(`INSERT INTO audit_log(actor,action,target,detail) VALUES(?,?,?,?)`,
 		actor, action, target, detail)
 }
-
-// ViewOnceForwardEnabled reports whether the view-once catcher is active.
 func (a *App) ViewOnceForwardEnabled() bool {
 	return a.ConfigBool("viewonce_forward", true)
 }
-
-// SetViewOnceForward toggles the view-once catcher at runtime.
 func (a *App) SetViewOnceForward(enabled bool) error {
 	return a.SetConfig("viewonce_forward", fmt.Sprint(enabled))
 }

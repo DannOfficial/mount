@@ -1,9 +1,8 @@
 package domain
 
 import (
-	"time"
-
 	"gorm.io/gorm"
+	"time"
 )
 
 type Category struct {
@@ -18,7 +17,6 @@ type Category struct {
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
 }
-
 type Product struct {
 	ID             string         `gorm:"primaryKey;size:36" json:"id"`
 	Code           string         `gorm:"uniqueIndex;size:80;not null" json:"code"`
@@ -71,7 +69,6 @@ type Supplier struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 }
-
 type SupplierProduct struct {
 	ID             string     `gorm:"primaryKey;size:36" json:"id"`
 	SupplierID     string     `gorm:"index:idx_supplier_sku,unique;size:36;not null" json:"supplier_id"`

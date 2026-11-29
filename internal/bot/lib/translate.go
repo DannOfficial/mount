@@ -11,9 +11,6 @@ import (
 	"time"
 )
 
-// Translate translates text through Google's public web translation endpoint.
-// It does not require or accept user credentials. Keep input bounded because
-// the endpoint is intended for short interactive bot messages.
 func Translate(ctx context.Context, text, source, target string) (string, error) {
 	text = strings.TrimSpace(text)
 	source, target = strings.TrimSpace(source), strings.TrimSpace(target)
