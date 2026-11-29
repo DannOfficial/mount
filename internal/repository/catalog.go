@@ -1,5 +1,4 @@
 package repository
-
 import (
 	"errors"
 	"github.com/google/uuid"
@@ -7,15 +6,12 @@ import (
 	"mountstore/internal/domain"
 	"strings"
 )
-
 var ErrCategoryInUse = errors.New("kategori masih memiliki produk")
-
 type ProductView struct {
 	domain.Product
 	CategoryName string `gorm:"column:category_name" json:"category_name"`
 	SupplierName string `gorm:"column:supplier_name" json:"-"`
 }
-
 func productViewQuery(db *gorm.DB) *gorm.DB {
 	return db.Table("products").
 		Select("products.*, categories.name AS category_name, COALESCE(suppliers.name, '') AS supplier_name").
@@ -99,7 +95,6 @@ func (r *Repository) ListProducts(search, category, sort string, includeHidden b
 	err := query.Limit(limit).Offset(offset).Scan(&products).Error
 	return products, total, err
 }
-
 type BrandCard struct {
 	BrandSlug string `gorm:"column:brand_slug" json:"brand_slug"`
 	Name      string `gorm:"column:name" json:"name"`
@@ -110,7 +105,6 @@ type BrandCard struct {
 	MinPrice  int64  `gorm:"column:min_price" json:"min_price"`
 	Region    string `gorm:"-" json:"region"`
 }
-
 var regionSuffixes = []struct {
 	keyword string
 	flag    string
@@ -126,7 +120,6 @@ var regionSuffixes = []struct {
 	{"-russia", "ru"}, {"-turkey", "tr"}, {"-myanmar", "mm"}, {"-korea", "kr"},
 	{"-sea", "sea"},
 }
-
 func RegionOfSlug(slug string) string {
 	lower := strings.ToLower(slug)
 	for _, entry := range regionSuffixes {

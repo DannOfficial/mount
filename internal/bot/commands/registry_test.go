@@ -1,7 +1,5 @@
 package commands
-
 import "testing"
-
 func TestStripPrefixLiteralDot(t *testing.T) {
 	body, used, ok := StripPrefix(".menu", ".")
 	if !ok || used != "." || body != "menu" {

@@ -1,5 +1,4 @@
 package main
-
 import (
 	"database/sql"
 	"encoding/json"
@@ -9,12 +8,10 @@ import (
 	"os"
 	"path/filepath"
 )
-
 const (
 	defaultSource = "./storage/mount_store.db"
 	outputPath    = "internal/seed/mount_store_seed.db"
 )
-
 var VOLATILE = []string{
 	"orders",
 	"order_items",
@@ -35,7 +32,6 @@ var VOLATILE = []string{
 	"wallet_transactions",
 	"jobs",
 }
-
 func main() {
 	source := os.Getenv("DB_SRC")
 	if source == "" {

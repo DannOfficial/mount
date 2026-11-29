@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"context"
 	"fmt"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"time"
 )
-
 func registerNowa(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -175,5 +173,4 @@ func normalizeNowa(s string) string {
 	}
 	return b.String()
 }
-
 var _ = core.PermissionMessages

@@ -1,5 +1,4 @@
 package lib
-
 import (
 	"encoding/hex"
 	"errors"
@@ -8,9 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 )
-
 type QRISTag string
-
 const (
 	QRISPayloadFormatIndicator QRISTag = "00"
 	QRISPointOfInitiation      QRISTag = "01"
@@ -28,7 +25,6 @@ const (
 	QRISCRC                    QRISTag = "63"
 	QRISMerchantCriteria       QRISTag = "99"
 )
-
 type QRISParsed struct {
 	Raw                      string                        `json:"raw"`
 	Valid                    bool                          `json:"valid"`
@@ -57,7 +53,6 @@ type QRISParsed struct {
 	SubTags                  map[QRISTag]map[string]string `json:"sub_tags,omitempty"`
 	Warnings                 []string                      `json:"warnings,omitempty"`
 }
-
 var qrisCurrencyCodes = map[string]string{
 	"360": "IDR",
 	"840": "USD",
@@ -68,7 +63,6 @@ var qrisCurrencyCodes = map[string]string{
 	"458": "MYR",
 	"764": "THB",
 }
-
 func ParseQRIS(raw string) (*QRISParsed, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

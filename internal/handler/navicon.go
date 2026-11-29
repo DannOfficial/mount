@@ -1,7 +1,5 @@
 package handler
-
 import "html/template"
-
 var navIconPaths = map[string]string{
 	"help":     `<path d="M12 2a7 7 0 0 0-7 7c0 2.9-1 4.4-2 5.5-.6.6-.2 1.5.7 1.5h16.6c.9 0 1.3-.9.7-1.5-1-1.1-2-2.6-2-5.5a7 7 0 0 0-7-7Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/>`,
 	"contact":  `<path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5Z"/>`,
@@ -29,7 +27,6 @@ var navIconLabels = map[string]string{
 	"cart": "Keranjang", "chart": "Statistik", "shield": "Keamanan",
 	"whatsapp": "WhatsApp", "game": "Game", "voucher": "Voucher",
 }
-
 func validNavbarIcon(name string) bool {
 	_, ok := navIconPaths[name]
 	return ok

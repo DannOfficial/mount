@@ -1,5 +1,4 @@
 package lib
-
 import (
 	"context"
 	"encoding/json"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"time"
 )
-
 func Translate(ctx context.Context, text, source, target string) (string, error) {
 	text = strings.TrimSpace(text)
 	source, target = strings.TrimSpace(source), strings.TrimSpace(target)

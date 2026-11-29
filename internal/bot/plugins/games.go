@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"crypto/rand"
 	"fmt"
@@ -11,7 +10,6 @@ import (
 	"sync"
 	"time"
 )
-
 type guessGame struct {
 	answer, tries int
 	started       time.Time
@@ -21,13 +19,11 @@ type quizGame struct {
 	question string
 	expires  time.Time
 }
-
 var gameState = struct {
 	sync.Mutex
 	guesses map[string]guessGame
 	quizzes map[string]quizGame
 }{guesses: map[string]guessGame{}, quizzes: map[string]quizGame{}}
-
 func registerGames(a *core.App, r *commands.Registry) {
 	register := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Games", Handler: fn})

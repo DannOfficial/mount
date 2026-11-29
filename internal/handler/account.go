@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"errors"
 	"fmt"
@@ -15,7 +14,6 @@ import (
 	"strings"
 	"time"
 )
-
 type orderView struct {
 	ID            string     `json:"id"`
 	OrderNumber   string     `json:"order_number"`
@@ -36,7 +34,6 @@ type orderView struct {
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 }
-
 func (h *Handler) dashboard(c *gin.Context) {
 	user := middleware.CurrentUser(c)
 	orders, _, _ := h.repo.ListOrders(user.ID, "", 6, 0)

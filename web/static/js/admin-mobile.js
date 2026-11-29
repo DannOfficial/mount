@@ -13,9 +13,38 @@
       });
     });
   }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', labelTables, { once: true });
-  } else {
+  function markActiveNav() {
+    const path = window.location.pathname;
+    document.querySelectorAll('.admin-mobile-nav, .admin-sidebar').forEach((nav) => {
+      let best = null;
+      nav.querySelectorAll('a').forEach((link) => {
+        const href = link.getAttribute('href');
+        if (!href || !href.startsWith('/admin')) return;
+        if (href === path || (href !== '/admin' && path.startsWith(href + ''))) {
+          if (!best || href.length > best.getAttribute('href').length) best = link;
+        }
+      });
+      if (best) {
+        best.classList.add('is-active');
+        best.setAttribute('aria-current', 'page');
+      }
+    });
+  }
+  function confirmForms() {
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+      form.addEventListener('submit', (event) => {
+        if (!window.confirm(form.getAttribute('data-confirm'))) event.preventDefault();
+      });
+    });
+  }
+  function boot() {
     labelTables();
+    markActiveNav();
+    confirmForms();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
   }
 })();

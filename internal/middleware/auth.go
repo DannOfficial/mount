@@ -1,5 +1,4 @@
 package middleware
-
 import (
 	"crypto/subtle"
 	"errors"
@@ -10,14 +9,12 @@ import (
 	"net/http"
 	"time"
 )
-
 const (
 	SessionCookie        = "mount_session"
 	ContextUser          = "auth_user"
 	ContextSession       = "auth_session"
 	maxCSRFMultipartBody = 2 << 20
 )
-
 func OptionalAuth(repo *repository.Repository, appSecret string) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		cookie, err := c.Cookie(SessionCookie)

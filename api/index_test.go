@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"net/http"
 	"net/http/httptest"
@@ -7,7 +6,6 @@ import (
 	"strings"
 	"testing"
 )
-
 func TestServerlessHandlerBootsFromSeed(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("VERCEL", "1")

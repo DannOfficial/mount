@@ -1,5 +1,4 @@
 package core
-
 import (
 	"context"
 	"errors"
@@ -14,7 +13,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (a *App) SendRelay(ctx context.Context, chat types.JID, message *waE2E.Message) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")

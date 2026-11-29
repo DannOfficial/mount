@@ -1,5 +1,4 @@
 package service
-
 import (
 	"errors"
 	"fmt"
@@ -13,13 +12,11 @@ import (
 	"strings"
 	"time"
 )
-
 const (
 	ErrPINRequired      = "PIN transaksi wajib diisi"
 	ErrPINInvalid       = "PIN salah"
 	ErrPINInvalidFormat = "PIN harus 6 digit angka"
 )
-
 var (
 	ErrInvalidCredentials = errors.New("email atau password tidak valid")
 	ErrAccountSuspended   = errors.New("akun ditangguhkan")
@@ -29,14 +26,12 @@ var (
 	ErrGoogleLoginOff     = errors.New("login Google sedang dinonaktifkan")
 	ErrGoogleUnverified   = errors.New("email Google belum terverifikasi")
 )
-
 type AuthService struct {
 	repo     *repository.Repository
 	cfg      *config.Config
 	settings *SettingsService
 	emails   *email.Service
 }
-
 func NewAuthService(repo *repository.Repository, cfg *config.Config, settings *SettingsService, emails *email.Service) *AuthService {
 	return &AuthService{repo: repo, cfg: cfg, settings: settings, emails: emails}
 }

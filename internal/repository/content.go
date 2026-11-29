@@ -1,5 +1,4 @@
 package repository
-
 import (
 	"encoding/json"
 	"fmt"
@@ -9,7 +8,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (r *Repository) AllSettings() ([]domain.Setting, error) {
 	var settings []domain.Setting
 	err := r.DB.Order("category ASC, key ASC").Find(&settings).Error
@@ -216,14 +214,12 @@ func (r *Repository) MarkBroadcastDelivery(id, status string, deliveryErr error)
 	}
 	return r.DB.Model(&domain.BroadcastDelivery{}).Where("id = ?", id).Updates(updates).Error
 }
-
 type BroadcastDeliveryStats struct {
 	Pending   int64 `json:"pending"`
 	Delivered int64 `json:"delivered"`
 	Failed    int64 `json:"failed"`
 	Read      int64 `json:"read"`
 }
-
 func (r *Repository) BroadcastDeliveryStats(broadcastID string) (BroadcastDeliveryStats, error) {
 	var stats BroadcastDeliveryStats
 	err := r.DB.Model(&domain.BroadcastDelivery{}).Where("broadcast_id = ?", broadcastID).

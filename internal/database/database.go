@@ -1,5 +1,4 @@
 package database
-
 import (
 	"fmt"
 	"github.com/glebarez/sqlite"
@@ -9,7 +8,6 @@ import (
 	"path/filepath"
 	"time"
 )
-
 func Open(path string) (*gorm.DB, error) {
 	if path == "" {
 		return nil, fmt.Errorf("database path is required")

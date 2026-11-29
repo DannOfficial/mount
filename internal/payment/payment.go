@@ -1,7 +1,5 @@
 package payment
-
 import "context"
-
 type Gateway interface {
 	Configured() bool
 	Create(ctx context.Context, req CreateRequest) (Result, error)

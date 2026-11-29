@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"github.com/gin-gonic/gin"
 	"mountstore/internal/bot/botview"
@@ -8,7 +7,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (h *Handler) adminBot(c *gin.Context) {
 	status := bridge.Status{}
 	adminNumbers := ""
@@ -145,13 +143,11 @@ func (h *Handler) adminBotControl(c *gin.Context, action string) {
 func (h *Handler) adminBotStart(c *gin.Context)   { h.adminBotControl(c, "start") }
 func (h *Handler) adminBotStop(c *gin.Context)    { h.adminBotControl(c, "stop") }
 func (h *Handler) adminBotRestart(c *gin.Context) { h.adminBotControl(c, "restart") }
-
 type botCommandRow struct {
 	Name        string
 	Description string
 	AdminOnly   bool
 }
-
 func botCommandHelp() []botCommandRow {
 	return []botCommandRow{
 		{Name: "menu", Description: "Daftar semua perintah bot", AdminOnly: false},

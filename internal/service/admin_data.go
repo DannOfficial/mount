@@ -1,5 +1,4 @@
 package service
-
 import (
 	"encoding/csv"
 	"encoding/json"
@@ -15,13 +14,11 @@ import (
 	"strings"
 	"time"
 )
-
 var productCSVColumns = []string{
 	"code", "name", "category_id", "description", "image_url", "brand", "supplier_type", "product_type", "supplier_id",
 	"supplier_sku", "capital_price", "selling_price", "stock", "unlimited_stock", "status", "visible", "featured",
 	"popular", "required_fields",
 }
-
 type ProductImportRow struct {
 	Line           int
 	Code           string
@@ -57,7 +54,6 @@ type ProductImportResult struct {
 	Created int
 	Updated int
 }
-
 func parseCSVBool(value string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(value)) {
 	case "on", "yes":

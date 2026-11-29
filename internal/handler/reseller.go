@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -10,9 +9,7 @@ import (
 	"strings"
 	"time"
 )
-
 const resellerPlanProductID = "reseller-plan-product"
-
 func (h *Handler) resellerPage(c *gin.Context) {
 	user := middleware.CurrentUser(c)
 	if user == nil {

@@ -1,7 +1,5 @@
 package domain
-
 import "time"
-
 const (
 	OrderPendingPayment = "pending_payment"
 	OrderPaid           = "paid"
@@ -18,7 +16,6 @@ const (
 	PaymentRefunded     = "refunded"
 	PaymentDisabled     = "disabled"
 )
-
 type Order struct {
 	ID                    string     `gorm:"primaryKey;size:36" json:"id"`
 	OrderNumber           string     `gorm:"uniqueIndex;size:40;not null" json:"order_number"`
@@ -83,7 +80,6 @@ type PaymentMethod struct {
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
-
 func (PaymentMethod) TableName() string { return "payment_methods" }
 func (m *PaymentMethod) FeeFor(total int64) int64 {
 	fee := m.FeeFlat
@@ -106,7 +102,6 @@ func (m *PaymentMethod) TypeLabel() string {
 		return m.Type
 	}
 }
-
 type WebhookEvent struct {
 	ID             string     `gorm:"primaryKey;size:36" json:"-"`
 	Provider       string     `gorm:"size:32;not null" json:"provider"`

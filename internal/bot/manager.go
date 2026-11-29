@@ -1,5 +1,4 @@
 package bot
-
 import (
 	"context"
 	"database/sql"
@@ -20,7 +19,6 @@ import (
 	"sync"
 	"time"
 )
-
 type botInstance struct {
 	cancel     context.CancelFunc
 	done       chan struct{}
@@ -45,7 +43,6 @@ type Manager struct {
 	botDB        *sql.DB
 	stdLog       *log.Logger
 }
-
 func NewManager(storeDBPath string) *Manager {
 	opts := OptionsFromEnv(storeDBPath)
 	br, err := bridge.Open(opts.StoreDBPath)
@@ -147,9 +144,7 @@ func (m *Manager) RecentLogs(limit int) []botview.LogEntry {
 	}
 	return out
 }
-
 type ringLogWriter struct{ m *Manager }
-
 func (w ringLogWriter) Write(p []byte) (int, error) {
 	text := strings.TrimRight(string(p), "\r\n")
 	if text != "" {
@@ -176,13 +171,11 @@ func (m *Manager) captureStdLog() {
 	m.stdLog = log.New(io.MultiWriter(os.Stderr, ringLogWriter{m: m}), "", log.LstdFlags)
 	log.SetOutput(m.stdLog.Writer())
 }
-
 type teeWaLogger struct {
 	inner waLog.Logger
 	m     *Manager
 	level string
 }
-
 func (t teeWaLogger) outputf(level, msg string, args ...interface{}) {
 	text := fmt.Sprintf(msg, args...)
 	t.m.logMu.Lock()

@@ -1,5 +1,4 @@
 package repository
-
 import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -7,7 +6,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (r *Repository) ListEmailTemplates() ([]domain.EmailTemplate, error) {
 	var templates []domain.EmailTemplate
 	err := r.DB.Order("code ASC").Find(&templates).Error
@@ -48,13 +46,11 @@ func (r *Repository) UpdateEmailDeliveryResult(jobID string, attempts int, statu
 		"accepted_at": acceptedAt, "updated_at": time.Now().UTC(),
 	}).Error
 }
-
 type EmailDeliveryFilter struct {
 	Search       string
 	Status       string
 	TemplateCode string
 }
-
 func (r *Repository) ListEmailDeliveryLogs(filter EmailDeliveryFilter, limit, offset int) ([]domain.EmailDeliveryLog, int64, error) {
 	query := r.DB.Model(&domain.EmailDeliveryLog{})
 	if filter.Status != "" {

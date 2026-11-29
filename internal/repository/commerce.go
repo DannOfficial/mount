@@ -1,5 +1,4 @@
 package repository
-
 import (
 	"encoding/json"
 	"errors"
@@ -10,14 +9,12 @@ import (
 	"mountstore/internal/domain"
 	"time"
 )
-
 var (
 	ErrWebhookConflict    = errors.New("webhook event conflict")
 	ErrPaymentNotFound    = errors.New("payment not found")
 	ErrPaymentCorrelation = errors.New("payment correlation mismatch")
 	ErrStaleOrder         = errors.New("stale order state")
 )
-
 func (r *Repository) CreateOrder(order *domain.Order, payment *domain.Payment) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		result := tx.Model(&domain.Product{}).Where("id = ? AND status = ? AND (unlimited_stock = ? OR stock >= ?) AND (visible = ? OR product_type = ?)", order.ProductID, "active", true, order.Quantity, true, "reseller_plan").
@@ -103,7 +100,6 @@ func (r *Repository) PendingPayments(limit int) ([]domain.Payment, error) {
 	err := r.DB.Where("status = ? AND invoice_id <> ''", domain.PaymentPending).Order("updated_at ASC").Limit(limit).Find(&payments).Error
 	return payments, err
 }
-
 type VerifiedKaseraPayment struct {
 	InvoiceID   string
 	ExternalID  string
@@ -114,7 +110,6 @@ type VerifiedKaseraPayment struct {
 	Status      string
 	PaidAt      *time.Time
 }
-
 func (r *Repository) ApplyKaseraPayment(db *gorm.DB, verification VerifiedKaseraPayment) (string, bool, error) {
 	if db == nil {
 		db = r.DB

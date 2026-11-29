@@ -1,5 +1,4 @@
 package service
-
 import (
 	"crypto/hmac"
 	"crypto/sha256"
@@ -14,12 +13,10 @@ import (
 	"sync"
 	"time"
 )
-
 type Hub struct {
 	mu      sync.RWMutex
 	clients map[string]map[chan []byte]struct{}
 }
-
 func NewHub() *Hub {
 	return &Hub{clients: make(map[string]map[chan []byte]struct{})}
 }
@@ -54,7 +51,6 @@ func (h *Hub) Publish(userID string, event interface{}) {
 		}
 	}
 }
-
 type BroadcastEmailQueue interface {
 	QueueBroadcastTemplate(deliveryID, to string, data map[string]string, availableAt time.Time) error
 }
@@ -65,7 +61,6 @@ type NotificationService struct {
 	appURL     string
 	appSecret  string
 }
-
 func NewNotificationService(repo *repository.Repository, hub *Hub, queues ...BroadcastEmailQueue) *NotificationService {
 	service := &NotificationService{repo: repo, hub: hub}
 	if len(queues) > 0 {

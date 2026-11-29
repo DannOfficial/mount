@@ -1,12 +1,10 @@
 package plugins
-
 import (
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
 	"testing"
 )
-
 func TestRegisterMountStoreCommands(t *testing.T) {
 	br, err := bridge.Open("../../../storage/mount_store.db")
 	if err != nil {

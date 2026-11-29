@@ -1,12 +1,10 @@
 package repository
-
 import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"mountstore/internal/domain"
 	"time"
 )
-
 func (r *Repository) CreateAudit(log *domain.AuditLog) error {
 	return r.DB.Create(log).Error
 }
@@ -107,7 +105,6 @@ func (r *Repository) LatestHealth() ([]domain.SystemHealthLog, error) {
         ) latest ON latest.component = h.component AND latest.max_created = h.created_at`).Scan(&logs).Error
 	return logs, err
 }
-
 type Overview struct {
 	Revenue   int64 `json:"revenue"`
 	Profit    int64 `json:"profit"`
@@ -118,7 +115,6 @@ type Overview struct {
 	Customers int64 `json:"customers"`
 	Products  int64 `json:"products"`
 }
-
 func (r *Repository) Overview() (Overview, error) {
 	var result Overview
 	err := r.DB.Raw(`SELECT
@@ -138,7 +134,6 @@ func (r *Repository) RecentOrders(limit int) ([]domain.Order, error) {
 	err := r.DB.Order("created_at DESC").Limit(limit).Find(&orders).Error
 	return orders, err
 }
-
 type ChartPoint struct {
 	Day     string `json:"day"`
 	Revenue int64  `json:"revenue"`
@@ -149,7 +144,6 @@ type ChartSlice struct {
 	Value   int64  `json:"value"`
 	Revenue int64  `json:"revenue"`
 }
-
 func (r *Repository) DashboardCharts() (daily []ChartPoint, statuses []ChartSlice, topProducts []ChartSlice, topCategories []ChartSlice, err error) {
 	type dailyRow struct {
 		Day     string

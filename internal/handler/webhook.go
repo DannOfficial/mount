@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"errors"
 	"github.com/gin-gonic/gin"
@@ -8,7 +7,6 @@ import (
 	"mountstore/internal/service"
 	"net/http"
 )
-
 func (h *Handler) kaseraWebhook(c *gin.Context) {
 	raw, ok := readWebhookBody(c)
 	if !ok {

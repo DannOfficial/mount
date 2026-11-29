@@ -1,5 +1,4 @@
 package core
-
 import (
 	"errors"
 	"os"
@@ -7,10 +6,8 @@ import (
 	"sort"
 	"strings"
 )
-
 var projectRoots = []string{"plugins", "core", "lib", "commands", "database"}
 var rootFiles = map[string]bool{"main.go": true, "go.mod": true, "go.sum": true}
-
 func projectRoot() string {
 	candidates := []string{}
 	if exe, err := os.Executable(); err == nil {
@@ -89,7 +86,6 @@ func listProjectFiles() []string {
 	sort.Strings(out)
 	return out
 }
-
 const editorHTML = `<!doctype html>
 <html lang="id">
 <head>

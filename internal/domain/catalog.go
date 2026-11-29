@@ -1,10 +1,8 @@
 package domain
-
 import (
 	"gorm.io/gorm"
 	"time"
 )
-
 type Category struct {
 	ID          string         `gorm:"primaryKey;size:36" json:"id"`
 	Name        string         `gorm:"size:100;not null" json:"name"`
@@ -46,11 +44,9 @@ type Product struct {
 	UpdatedAt      time.Time      `json:"updated_at"`
 	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
 }
-
 func (p Product) HasSupplier(id string) bool {
 	return p.SupplierID != nil && *p.SupplierID == id
 }
-
 type Supplier struct {
 	ID             string     `gorm:"primaryKey;size:36" json:"id"`
 	Code           string     `gorm:"uniqueIndex;size:32;not null" json:"code"`

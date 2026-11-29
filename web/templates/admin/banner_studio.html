@@ -1,0 +1,103 @@
+{{define "content"}}
+<section class="dashboard-heading"><div><span class="eyebrow">BANNER STUDIO</span><h1>Banner Studio — Canvas Presisi</h1><p>Desain banner otomatis lewat canvas: preview 1:1 dengan hasil akhir, kontrol penuh lewat JavaScript, Python, atau Rust.</p></div><a class="button button-ghost" href="/admin/banners">Kelola Banner</a></section>
+
+{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
+
+<div class="banner-studio-wrap">
+  <section class="glass-card banner-studio-canvas-wrap">
+    <div class="studio-preset" role="group" aria-label="Ukuran banner">
+      <button type="button" class="is-active" data-w="1600" data-h="600">Web Hero 1600x600</button>
+      <button type="button" data-w="1080" data-h="1080">Square 1080x1080</button>
+      <button type="button" data-w="1080" data-h="1920">Story 1080x1920</button>
+      <button type="button" data-w="1200" data-h="630">Share OG 1200x630</button>
+    </div>
+    <canvas id="bannerCanvas" width="1600" height="600" aria-label="Pratinjau banner"></canvas>
+    <div class="button-row" style="margin-top:14px">
+      <button class="button button-ghost" type="button" id="studioDownload">Unduh PNG</button>
+      <button class="button button-ghost" type="button" id="studioRandomize">Acak Variasi</button>
+      <span class="form-hint" id="studioMeta" style="align-self:center">1600 x 600 px · hasil ekspor identik dengan pratinjau</span>
+    </div>
+  </section>
+
+  <aside class="banner-studio-side">
+    <div class="glass-card form-card studio-panel">
+      <div class="studio-tabs" role="tablist">
+        <button type="button" class="studio-tab is-active" data-tab="design" role="tab">Desain Visual</button>
+        <button type="button" class="studio-tab" data-tab="script" role="tab">Skrip Multi-Bahasa</button>
+        <button type="button" class="studio-tab" data-tab="save" role="tab">Simpan Banner</button>
+      </div>
+
+      <div class="studio-controls" id="tab-design">
+        <div class="studio-row">
+          <div class="studio-field"><span>Warna latar 1</span><input type="color" id="bgColor1" value="#0b1226"></div>
+          <div class="studio-field"><span>Warna latar 2</span><input type="color" id="bgColor2" value="#1c3aa9"></div>
+        </div>
+        <div class="studio-row">
+          <div class="studio-field"><span>Sudut gradien</span><input type="number" id="bgAngle" value="24" min="0" max="360"></div>
+          <div class="studio-field"><span>Gaya dekorasi</span><select id="decoStyle">
+            <option value="glow">Glow orbs</option>
+            <option value="grid">Grid futuristik</option>
+            <option value="dots">Titik-titik</option>
+            <option value="none">Polos</option>
+          </select></div>
+        </div>
+        <div class="studio-row">
+          <div class="studio-field"><span>Warna aksen</span><input type="color" id="accentColor" value="#4be5ff"></div>
+          <div class="studio-field"><span>Posisi teks</span><select id="textAlign">
+            <option value="left">Kiri</option>
+            <option value="center">Tengah</option>
+            <option value="right">Kanan</option>
+          </select></div>
+        </div>
+        <div class="studio-field"><span>Badge kecil (opsional)</span><input type="text" id="badgeText" value="PROMO SPESIAL" maxlength="40"></div>
+        <div class="studio-field"><span>Judul utama</span><input type="text" id="titleText" value="Top Up Game Termurah" maxlength="80"></div>
+        <div class="studio-field"><span>Sub-judul</span><input type="text" id="subtitleText" value="Proses otomatis 24 jam · pembayaran terverifikasi" maxlength="120"></div>
+        <div class="studio-row">
+          <div class="studio-field"><span>Chip harga — teks</span><input type="text" id="priceText" value="Mulai Rp1.000" maxlength="40"></div>
+          <div class="studio-field"><span>Warna teks</span><input type="color" id="textColor" value="#f4f7ff"></div>
+        </div>
+        <div class="studio-row">
+          <div class="studio-field"><span>Logo / maskot (URL)</span><input type="text" id="logoURL" value="/static/images/ant-happy.svg" maxlength="300"></div>
+          <div class="studio-field"><span>Nama toko</span><input type="text" id="brandText" value="MOUNT STORE" maxlength="40"></div>
+        </div>
+      </div>
+
+      <div class="studio-controls" id="tab-script" hidden>
+        <div class="studio-row-3">
+          <div class="studio-field"><span>Bahasa</span><select id="scriptLang">
+            <option value="js">JavaScript</option>
+            <option value="python">Python</option>
+            <option value="rust">Rust</option>
+          </select></div>
+          <div class="studio-field" style="grid-column:span 2"><span>&nbsp;</span><button class="button button-primary" type="button" id="scriptRun" style="width:100%">Jalankan Skrip</button></div>
+        </div>
+        <div class="studio-field"><span>Kode — kembalikan objek konfigurasi lengkap</span>
+        <textarea class="studio-code" id="scriptCode" spellcheck="false"></textarea>
+        </div>
+        <div class="studio-console" id="scriptConsole">Skrip menghasilkan konfigurasi banner. Semua field bisa dikontrol dari sini.</div>
+      </div>
+
+      <div class="studio-controls" id="tab-save" hidden>
+        <form method="post" action="/admin/banner-studio/save" id="studioSaveForm">
+          <input type="hidden" name="_csrf" value="{{.CSRF}}">
+          <input type="hidden" name="image_data" id="studioImageData" value="">
+          <div class="studio-field"><span>Judul banner (internal)</span><input type="text" name="title" value="Banner Studio" maxlength="160" required></div>
+          <div class="studio-field"><span>Link tujuan (opsional)</span><input type="text" name="link" placeholder="https://... atau /products" maxlength="500"></div>
+          <div class="studio-field"><span>Slug produk (opsional)</span><input type="text" name="product_slug" placeholder="mobile-legends-86-diamond" maxlength="200"></div>
+          <div class="studio-row">
+            <div class="studio-field"><span>Posisi</span><select name="position">
+              <option value="home">Beranda</option>
+              <option value="all">Semua halaman</option>
+            </select></div>
+            <div class="studio-field"><span>Urutan</span><input type="number" name="placement" value="0" min="0" max="99"></div>
+          </div>
+          <button class="button button-primary" type="submit" style="width:100%">Simpan &amp; Tayangkan Banner</button>
+          <p class="microcopy">Banner disimpan sebagai PNG asli dari canvas — piksel identik dengan pratinjau, langsung tayang di slider beranda.</p>
+        </form>
+      </div>
+    </div>
+  </aside>
+</div>
+<script src="/static/js/banner-studio.js" defer></script>
+{{end}}
+{{template "base" .}}

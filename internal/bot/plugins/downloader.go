@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"context"
 	"fmt"
@@ -13,9 +12,7 @@ import (
 	"strings"
 	"time"
 )
-
 const downloaderTimeout = 3 * time.Minute
-
 func registerDownloader(a *core.App, r *commands.Registry, enabled bool, maxFileMB int) {
 	registerTikTokCommand(a, r, enabled, maxFileMB)
 	registerInstagramCommand(a, r, enabled, maxFileMB)

@@ -1,5 +1,4 @@
 package kasera
-
 import (
 	"context"
 	"encoding/json"
@@ -7,7 +6,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (k *Kasera) Create(ctx context.Context, req payment.CreateRequest) (payment.Result, error) {
 	result, err := k.CreatePayment(ctx, CreatePaymentRequest{
 		Amount: req.Amount, Description: req.Description, ExternalID: req.ExternalID,
@@ -53,5 +51,4 @@ func ParseTime(value string) *time.Time {
 	}
 	return &parsed
 }
-
 var _ payment.Gateway = (*Kasera)(nil)

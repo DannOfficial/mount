@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -16,13 +15,11 @@ import (
 	"strconv"
 	"strings"
 )
-
 type methodView struct {
 	domain.PaymentMethod
 	Fee   int64
 	Total int64
 }
-
 func (h *Handler) activeMethodViews() []domain.PaymentMethod {
 	methods, _ := h.repo.ListPaymentMethods(true)
 	return methods

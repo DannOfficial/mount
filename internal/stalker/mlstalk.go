@@ -1,5 +1,4 @@
 package stalker
-
 import (
 	"context"
 	"encoding/json"
@@ -13,9 +12,7 @@ import (
 	"sync"
 	"time"
 )
-
 const mlGame = "Mobile Legends: Bang Bang"
-
 var mlIDPattern = regexp.MustCompile(`^\d{3,20}$`)
 var mlZonePattern = regexp.MustCompile(`^\d{1,6}$`)
 var mlEndpoints = struct {
@@ -27,7 +24,6 @@ var mlEndpoints = struct {
 	isanNickname: "https://api.isan.eu.org/nickname/ml",
 	gopay:        "https://gopay.co.id/games/v1/order/user-account",
 }
-
 type MLAccount struct {
 	ID          string `json:"id"`
 	Zone        string `json:"zone"`
@@ -55,7 +51,6 @@ type mlProviderFailure struct {
 	Status   int
 	Message  string
 }
-
 func mlUserAgent() string {
 	return "mlbb-stalker/1.0.0 (+public account lookup)"
 }
@@ -98,7 +93,6 @@ func mlNormalizeCountryCode(value string) string {
 	}
 	return ""
 }
-
 var mlCountryNames = map[string]string{
 	"AE": "United Arab Emirates", "AR": "Argentina", "AU": "Australia", "BD": "Bangladesh",
 	"BN": "Brunei", "BR": "Brazil", "CL": "Chile", "CN": "China", "CO": "Colombia",
@@ -109,7 +103,6 @@ var mlCountryNames = map[string]string{
 	"SG": "Singapore", "TH": "Thailand", "TL": "Timor-Leste", "TR": "Turkey", "TW": "Taiwan",
 	"US": "United States", "VN": "Vietnam",
 }
-
 func mlCountryNameFromCode(code string) string {
 	if name, ok := mlCountryNames[code]; ok {
 		return name
@@ -143,11 +136,9 @@ func mlExtractCountry(candidate interface{}) (string, string) {
 	}
 	return name, code
 }
-
 type mlHTTPClient struct {
 	client *http.Client
 }
-
 func (m *mlHTTPClient) getJSON(ctx context.Context, endpoint string) (map[string]interface{}, []byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {

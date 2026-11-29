@@ -1,11 +1,9 @@
 package core
-
 import (
 	"fmt"
 	"mountstore/internal/bot/commands"
 	"strings"
 )
-
 var PermissionMessages = map[string]string{
 	"mods":     "Perintah ini hanya dapat digunakan oleh *Moderator*!",
 	"banned":   "Perintah ini hanya untuk pengguna yang di *Banned*!",
@@ -18,7 +16,6 @@ var PermissionMessages = map[string]string{
 	"rowner":   "Perintah ini hanya dapat digunakan oleh *Real Owner*!",
 	"legends":  "Perintah ini hanya dapat digunakan user *Legends*!",
 }
-
 func (a *App) SendMessageType(c *commands.Context, kind string) error {
 	if a == nil || c == nil {
 		return fmt.Errorf("app/context tidak tersedia")

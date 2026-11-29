@@ -1,13 +1,10 @@
 package lib
-
 import (
 	"context"
 	"io"
 	"net/http"
 )
-
 var UserAgent = "MountBot/1.0"
-
 func newRequest(ctx context.Context, method, target string, body io.Reader) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, method, target, body)
 	if err != nil {

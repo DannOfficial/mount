@@ -1,5 +1,4 @@
 package service
-
 import (
 	"encoding/json"
 	"fmt"
@@ -10,12 +9,10 @@ import (
 	"strings"
 	"time"
 )
-
 type SettingsService struct {
 	repo *repository.Repository
 	cfg  *config.Config
 }
-
 func NewSettingsService(repo *repository.Repository, cfg *config.Config) *SettingsService {
 	return &SettingsService{repo: repo, cfg: cfg}
 }
@@ -102,12 +99,10 @@ func (s *SettingsService) Int(key string, fallback int) int {
 	}
 	return fallback
 }
-
 var editableCategories = map[string]bool{
 	"general": true, "website": true, "auth": true, "business": true,
 	"payment": true, "branding": true, "security": true,
 }
-
 func (s *SettingsService) Set(key string, value interface{}) error {
 	key = strings.TrimSpace(key)
 	if key == "" || len(key) > 120 || strings.ContainsAny(key, "\r\n\t") {

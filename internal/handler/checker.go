@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"context"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 	"strings"
 	"time"
 )
-
 type checkerGameChoice struct {
 	Type   string
 	Label  string
@@ -27,7 +25,6 @@ type checkerField struct {
 	Pattern     string
 	InputMode   string
 }
-
 var checkerGames = []checkerGameChoice{
 	{
 		Type: "ml", Label: "Mobile Legends", Hint: "Masukkan User ID dan Zone ID. Contoh: 12345678 (1234).",
@@ -89,7 +86,6 @@ var checkerPPOB = []checkerGameChoice{
 		},
 	},
 }
-
 func findCheckerGame(kind string) *checkerGameChoice {
 	for i := range checkerGames {
 		if checkerGames[i].Type == kind {
@@ -343,7 +339,6 @@ func (h *Handler) digiflazzAdapter() (*digiflazz.Digiflazz, bool) {
 	concrete, ok := adapter.(*digiflazz.Digiflazz)
 	return concrete, ok
 }
-
 var phoneCarrierPrefixes = []struct {
 	rangeStart string
 	carrier    string
@@ -355,12 +350,10 @@ var phoneCarrierPrefixes = []struct {
 	{"0838", "Axis"}, {"0831", "Axis"}, {"0832", "Axis"}, {"0833", "Axis"},
 	{"0881", "Smartfren"}, {"0882", "Smartfren"}, {"0884", "Smartfren"}, {"0885", "Smartfren"}, {"0886", "Smartfren"}, {"0887", "Smartfren"}, {"0888", "Smartfren"}, {"0889", "Smartfren"},
 }
-
 type regionRule struct {
 	label string
 	codes []string
 }
-
 var regionCountryRules = map[string]regionRule{
 	"id":    {label: "Indonesia", codes: []string{"ID"}},
 	"ph":    {label: "Filipina", codes: []string{"PH"}},
@@ -382,7 +375,6 @@ var regionCountryRules = map[string]regionRule{
 	"latam": {label: "Amerika Latin", codes: []string{"BR", "AR", "MX", "CL", "CO", "PE", "UY", "PY", "BO", "EC"}},
 	"me":    {label: "Timur Tengah", codes: []string{"AE", "SA", "QA", "KW", "OM", "BH", "JO", "LB", "IQ", "EG"}},
 }
-
 func regionRuleFor(region string) regionRule {
 	key := strings.ToLower(strings.TrimSpace(region))
 	if key == "" {
@@ -412,13 +404,11 @@ func accountCountryCheck(rule regionRule, countryName, countryCode string) (warn
 	}
 	return "", fmt.Errorf("akun terdeteksi dari negara %s — produk ini hanya untuk akun %s. Pilih produk region yang sesuai.", name, rule.label)
 }
-
 var ffRegionCodes = map[string][]string{
 	"id": {"ID"}, "bd": {"BD"}, "tw": {"TW"}, "br": {"BR"}, "eu": {"EU", "CIS"},
 	"sg": {"SG"}, "my": {"MY", "SG"}, "ph": {"PH", "SG"}, "th": {"TH"}, "vn": {"VN"},
 	"me": {"ME", "MENA"}, "latam": {"SAC", "LATAM", "NA"}, "ru": {"RU", "CIS"},
 }
-
 func ffAccountRegionCheck(region, accountRegion string) (warning string, err error) {
 	key := strings.ToLower(strings.TrimSpace(region))
 	if key == "" {
@@ -476,6 +466,5 @@ func carrierFor(phone string) string {
 	}
 	return ""
 }
-
 var riotIDPattern = regexp.MustCompile(`^[A-Za-z0-9_]{2,24}#[A-Za-z0-9_]{1,10}$`)
 var phonePattern = regexp.MustCompile(`^(\+62|62|0)8[0-9]{7,13}$`)

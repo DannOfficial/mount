@@ -1,12 +1,10 @@
 package plugins
-
 import (
 	"fmt"
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
 	"strings"
 )
-
 func registerStore(a *core.App, r *commands.Registry) {
 	if a == nil || a.DB == nil {
 		return

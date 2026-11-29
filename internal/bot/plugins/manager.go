@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"fmt"
 	"mountstore/internal/bot/commands"
@@ -7,7 +6,6 @@ import (
 	"strings"
 	"sync"
 )
-
 type Manager struct {
 	app               *core.App
 	target            *commands.Registry
@@ -17,7 +15,6 @@ type Manager struct {
 	generation        uint64
 	disabled          map[string]bool
 }
-
 func NewManager(app *core.App, target *commands.Registry, downloaderEnabled bool, maxFileMB ...int) *Manager {
 	limit := 20
 	if len(maxFileMB) > 0 && maxFileMB[0] > 0 {

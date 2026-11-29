@@ -4,6 +4,23 @@
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
 <div class="customer-cards">
+  <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}" style="grid-column:1/-1">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <h2>Data akun</h2>
+    <p class="microcopy">Edit langsung nama, email, dan nomor telepon pelanggan. Perubahan langsung tersimpan ke database.</p>
+    <div class="account-edit-grid">
+      <label>Nama lengkap<input type="text" name="name" value="{{.Customer.Name}}" maxlength="120" required></label>
+      <label>Email<input type="email" name="email" value="{{.Customer.Email}}" maxlength="160" required></label>
+      <label>Nomor WhatsApp / telepon<input type="text" name="phone" value="{{.Customer.Phone}}" maxlength="32" placeholder="628xxxxxxxxxx" inputmode="tel"></label>
+      <label>Status akun<select name="status"><option value="active" {{if eq .Customer.Status "active"}}selected{{end}}>Aktif</option><option value="suspended" {{if eq .Customer.Status "suspended"}}selected{{end}}>Ditangguhkan</option></select></label>
+    </div>
+    <div class="button-row">
+      <button class="button button-primary" type="submit">Simpan Data Akun</button>
+    </div>
+  </form>
+</div>
+
+<div class="customer-cards">
   <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}/role">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <h2>Peran akun</h2>

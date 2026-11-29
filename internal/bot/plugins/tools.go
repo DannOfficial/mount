@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"crypto/md5"
 	"crypto/rand"
@@ -24,7 +23,6 @@ import (
 	"strings"
 	"time"
 )
-
 func registerTools(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Tools", Handler: fn})

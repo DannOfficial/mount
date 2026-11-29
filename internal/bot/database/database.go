@@ -1,5 +1,4 @@
 package database
-
 import (
 	"database/sql"
 	"fmt"
@@ -7,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 )
-
 func OpenApp(path string) (*sql.DB, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return nil, err

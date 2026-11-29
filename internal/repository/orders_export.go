@@ -1,12 +1,10 @@
 package repository
-
 import (
 	"gorm.io/gorm"
 	"mountstore/internal/domain"
 	"strings"
 	"time"
 )
-
 type OrderFilter struct {
 	UserID        string
 	Search        string
@@ -31,7 +29,6 @@ type OrderExportRecord struct {
 	PaidAt        *time.Time `gorm:"column:paid_at"`
 	CreatedAt     time.Time  `gorm:"column:created_at"`
 }
-
 func filteredOrders(db *gorm.DB, filter OrderFilter) *gorm.DB {
 	query := db.Model(&domain.Order{})
 	if filter.UserID != "" {

@@ -1,5 +1,4 @@
 package stalker
-
 import (
 	"context"
 	"encoding/json"
@@ -10,7 +9,6 @@ import (
 	"strings"
 	"time"
 )
-
 type RobloxProfile struct {
 	UserID           int64  `json:"user_id"`
 	Username         string `json:"username"`
@@ -18,7 +16,6 @@ type RobloxProfile struct {
 	HasVerifiedBadge bool   `json:"has_verified_badge"`
 	CreatedAt        string `json:"created_at"`
 }
-
 func RobloxCheckUsername(ctx context.Context, username string) (RobloxProfile, error) {
 	var profile RobloxProfile
 	username = strings.TrimSpace(username)

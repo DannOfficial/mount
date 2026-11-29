@@ -1,5 +1,4 @@
 package core
-
 import (
 	"context"
 	"errors"
@@ -13,7 +12,6 @@ import (
 	"strings"
 	"time"
 )
-
 type viewOnceMedia struct {
 	Kind     string
 	MimeType string
@@ -22,7 +20,6 @@ type viewOnceMedia struct {
 	Data     []byte
 	Text     string
 }
-
 func (a *App) extractViewOnceMedia(ctx context.Context, v *events.Message) viewOnceMedia {
 	if a == nil || a.WA == nil || v == nil || v.Message == nil {
 		return viewOnceMedia{Kind: "unknown"}

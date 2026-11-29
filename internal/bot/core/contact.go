@@ -1,5 +1,4 @@
 package core
-
 import (
 	"context"
 	"errors"
@@ -8,7 +7,6 @@ import (
 	"google.golang.org/protobuf/proto"
 	"strings"
 )
-
 func (a *App) SendContact(ctx context.Context, chat types.JID, displayName, phone string) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")

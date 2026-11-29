@@ -1,7 +1,5 @@
 package domain
-
 import "time"
-
 type Notification struct {
 	ID          string     `gorm:"primaryKey;size:36" json:"id"`
 	UserID      string     `gorm:"index;size:36;not null;uniqueIndex:idx_notifications_broadcast_user,priority:2" json:"user_id"`

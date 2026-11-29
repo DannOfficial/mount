@@ -1,5 +1,4 @@
 package security
-
 import (
 	"fmt"
 	"net/mail"
@@ -8,12 +7,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 )
-
 var (
 	emailPattern = regexp.MustCompile(`^[A-Za-z0-9.!#$%&'*+/=?^_{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$`)
 	phonePattern = regexp.MustCompile(`^(?:\+62|62|0)8[0-9]{7,11}$`)
 )
-
 func NormalizeEmail(value string) (string, error) {
 	email := strings.ToLower(strings.TrimSpace(value))
 	local, _, found := strings.Cut(email, "@")

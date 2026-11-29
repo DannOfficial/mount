@@ -1,11 +1,9 @@
 package core
-
 import (
 	"fmt"
 	"strings"
 	"time"
 )
-
 type DecorationStyle struct {
 	HeaderOpen  string
 	HeaderClose string
@@ -13,7 +11,6 @@ type DecorationStyle struct {
 	Footer      string
 	Accent      string
 }
-
 func (a *App) Decor() DecorationStyle {
 	d := DecorationStyle{
 		HeaderOpen:  a.HeaderOpen,

@@ -1,5 +1,4 @@
 package seed
-
 import (
 	"embed"
 	"errors"
@@ -9,10 +8,8 @@ import (
 	"os"
 	"path/filepath"
 )
-
 //go:embed mount_store_seed.db
 var files embed.FS
-
 func Size() int64 {
 	info, err := fs.Stat(files, "mount_store_seed.db")
 	if err != nil {

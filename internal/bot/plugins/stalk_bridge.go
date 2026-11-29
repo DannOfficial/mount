@@ -1,10 +1,8 @@
 package plugins
-
 import (
 	"context"
 	"mountstore/internal/bot/lib"
 )
-
 func init() {
 	libInstagramStalk = func(ctx context.Context, handle string) (string, error) {
 		res, err := lib.InstagramStalkAccount(ctx, handle)

@@ -1,10 +1,37 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">KONFIGURASI LAYANAN</span><h1>Pengaturan</h1><p>Kelola seluruh UI/UX, kontak, tema, promo, dan bisnis dari satu halaman.</p></div></section>
+<section class="dashboard-heading"><div><span class="eyebrow">KONFIGURASI LAYANAN</span><h1>Pengaturan</h1><p>Kelola seluruh UI/UX, kontak, tema, promo, dan bisnis dari satu halaman yang rapi.</p></div></section>
+
+<nav class="settings-section-nav" aria-label="Bagian pengaturan">
+  <a href="#section-toko">Toko</a>
+  <a href="#section-tema">Tema</a>
+  <a href="#section-navbar">Navbar</a>
+  <a href="#section-logo">Logo</a>
+  <a href="#section-kontak">Kontak CS</a>
+  <a href="#section-reseller">Reseller</a>
+  <a href="#section-maintenance">Keamanan</a>
+  <a href="#section-bisnis">Bisnis</a>
+  <a href="#section-akun">Akun &amp; Login</a>
+</nav>
 
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
+<form class="glass-card settings-form settings-anchor" id="section-toko" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Informasi toko</h2>
+  <p class="microcopy">Nama, deskripsi, dan teks yang tampil di beranda, footer, serta pratinjau link di WhatsApp/media sosial.</p>
+  <div class="form-grid">
+    <label><span>Nama toko</span><input name="store_name" value="{{settingValue (index .Settings "store_name")}}" maxlength="80" placeholder="MOUNT STORE"></label>
+    <label><span>Mata uang</span><select name="currency"><option value="IDR" {{if eq (settingValue (index .Settings "currency")) "IDR"}}selected{{end}}>IDR — Rupiah</option><option value="USD" {{if eq (settingValue (index .Settings "currency")) "USD"}}selected{{end}}>USD — Dollar</option></select></label>
+  </div>
+  <label><span>Deskripsi toko (SEO &amp; share)</span><textarea name="store_description" rows="2" maxlength="300">{{settingValue (index .Settings "store_description")}}</textarea></label>
+  <label><span>Judul hero beranda</span><input name="hero_title" value="{{settingValue (index .Settings "hero_title")}}" maxlength="120"></label>
+  <label><span>Sub-judul hero beranda</span><input name="hero_subtitle" value="{{settingValue (index .Settings "hero_subtitle")}}" maxlength="200"></label>
+  <label><span>Teks footer</span><input name="footer_text" value="{{settingValue (index .Settings "footer_text")}}" maxlength="200"></label>
+  <button class="button button-primary">Simpan Informasi Toko</button>
+</form>
+
 <div class="dashboard-grid settings-cols">
-<form class="glass-card settings-form" method="post" action="/admin/settings">
+<form class="glass-card settings-form settings-anchor" id="section-tema" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Tema situs</h2>
   <p class="microcopy">Warna utama dipakai untuk tombol, tautan aktif, dan aksen seluruh halaman. Pilih preset atau tentukan warna sendiri.</p>
@@ -25,10 +52,28 @@
   <button class="button button-primary">Simpan Tema</button>
 </form>
 
-<form class="glass-card settings-form" method="post" action="/admin/settings/navbar">
+<form class="glass-card settings-form settings-anchor" id="section-mascot" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Maskot semut</h2>
+  <p class="microcopy">Maskot animasi yang muncul di sudut halaman. Pilih ekspresi dan halaman tempat maskot tampil.</p>
+  <div class="form-grid">
+    <label><span>Ekspresi</span><select name="mascot_expression">
+      <option value="greeting" {{if eq (settingValue (index .Settings "mascot_expression")) "greeting"}}selected{{end}}>Sapaan (greeting)</option>
+      <option value="happy" {{if eq (settingValue (index .Settings "mascot_expression")) "happy"}}selected{{end}}>Senang (happy)</option>
+      <option value="loading" {{if eq (settingValue (index .Settings "mascot_expression")) "loading"}}selected{{end}}>Loading</option>
+      <option value="shopping" {{if eq (settingValue (index .Settings "mascot_expression")) "shopping"}}selected{{end}}>Belanja</option>
+      <option value="error" {{if eq (settingValue (index .Settings "mascot_expression")) "error"}}selected{{end}}>Error</option>
+    </select></label>
+    <label><span>Halaman maskot tampil</span><input name="mascot_pages" value="{{settingValue (index .Settings "mascot_pages")}}" placeholder="home,auth,error,empty" maxlength="120"></label>
+  </div>
+  <button class="button button-primary">Simpan Maskot</button>
+</form>
+</div>
+
+<form class="glass-card settings-form settings-anchor" id="section-navbar" method="post" action="/admin/settings/navbar">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Navbar (menu atas situs)</h2>
-  <p class="microcopy">Isi label + link internal (contoh: /products, /faq) dan pilih ikon untuk tiap menu. Kosongkan label untuk menghapus baris. Bila semua kosong, menu default (Bantuan, Kontak) dipakai. Link eksternal tidak diizinkan demi keamanan.</p>
+  <p class="microcopy">Isi label + link internal (contoh: /products, /faq) dan pilih ikon untuk tiap menu. Kosongkan label untuk menghapus baris. Bila semua kosong, menu default (Bantuan, Kontak) dipakai.</p>
   <div class="navbar-edit-rows">
     {{$nav := .NavbarLinks}}
     {{range $i, $n := slice "1" "2" "3" "4" "5" "6"}}
@@ -49,10 +94,9 @@
   </div>
   <button class="button button-primary">Simpan Navbar</button>
 </form>
-</div>
 
 <div class="dashboard-grid settings-cols">
-<form class="glass-card settings-form" method="post" action="/admin/settings/logo" enctype="multipart/form-data">
+<form class="glass-card settings-form settings-anchor" id="section-logo" method="post" action="/admin/settings/logo" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Logo toko</h2>
   <p class="microcopy">Unggah logo (jpg/png/webp/gif/svg maks 2MB) — langsung dipakai di header situs. Logo saat ini: {{if (settingValue (index .Settings "site_logo_url"))}}aktif{{else}}default semut{{end}}.</p>
@@ -66,7 +110,7 @@
 <form class="glass-card settings-form" method="post" action="/admin/settings/favicon" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Favicon (ikon tab &amp; pratinjau)</h2>
-  <p class="microcopy">Ikon terpisah dari logo — muncul di tab browser, bookmark, dan ikon aplikasi. SVG direkomendasikan (tajam di semua ukuran). Status: {{if .FaviconURL}}aktif{{else}}default{{end}}.</p>
+  <p class="microcopy">Ikon terpisah dari logo — muncul di tab browser, bookmark, dan ikon aplikasi. SVG direkomendasikan. Status: {{if .FaviconURL}}aktif{{else}}default{{end}}.</p>
   <div class="form-grid">
     <label class="upload-label">File favicon (png/svg)<input type="file" name="favicon_upload" accept="image/*,.svg" required></label>
   </div>
@@ -76,7 +120,7 @@
 <form class="glass-card settings-form" method="post" action="/admin/settings/ogimage" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Icon pratinjau (meta share)</h2>
-  <p class="microcopy">Gambar yang muncul saat link situs dibagikan ke WhatsApp/Instagram/X (og:image). Idealnya 1200x630px. Status: {{if .OGImageURL}}aktif{{else}}belum ada{{end}}.</p>
+  <p class="microcopy">Gambar yang muncul saat link situs dibagikan (og:image). Idealnya 1200x630px. Status: {{if .OGImageURL}}aktif{{else}}belum ada{{end}}.</p>
   <div class="form-grid">
     <label class="upload-label">Gambar pratinjau (jpg/png)<input type="file" name="og_upload" accept="image/*" required></label>
   </div>
@@ -84,48 +128,86 @@
 </form>
 </div>
 
-<form class="glass-card settings-form reseller-config-card" method="post" action="/admin/settings">
+<form class="glass-card settings-form settings-anchor" id="section-kontak" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Layanan Pelanggan (CS)</h2>
+  <p class="microcopy">Kontak yang tampil di tombol CS mengambang, halaman kontak, dan footer. Isi <strong>nomor</strong> (WhatsApp), <strong>username</strong> (Telegram/Instagram), atau <strong>link lengkap</strong>. Kosongkan untuk menyembunyikan.</p>
+  <div class="form-grid">
+    <label><span>WhatsApp (nomor / link)</span><input name="contact_whatsapp" value="{{settingValue (index .Settings "contact_whatsapp")}}" placeholder="6281234567890 atau https://wa.me/6281234567890" maxlength="160"></label>
+    <label><span>Telegram (username / link)</span><input name="contact_telegram" value="{{settingValue (index .Settings "contact_telegram")}}" placeholder="@mountstorecs atau https://t.me/mountstorecs" maxlength="160"></label>
+    <label><span>Instagram (username / link)</span><input name="social_instagram" value="{{settingValue (index .Settings "social_instagram")}}" placeholder="@mountstore.id" maxlength="160"></label>
+    <label><span>Discord (server / username)</span><input name="social_discord" value="{{settingValue (index .Settings "social_discord")}}" placeholder="mountstore" maxlength="160"></label>
+    <label><span>Email CS</span><input type="email" name="contact_email" value="{{settingValue (index .Settings "contact_email")}}" placeholder="cs@mountstore.id" maxlength="160"></label>
+    <label><span>Teks sapaan widget CS</span><input name="cs_widget_text" value="{{settingValue (index .Settings "cs_widget_text")}}" placeholder="Butuh bantuan? Chat CS kami sekarang" maxlength="80"></label>
+  </div>
+  <button class="button button-primary">Simpan Kontak CS</button>
+</form>
+
+<form class="glass-card settings-form settings-anchor reseller-config-card" id="section-reseller" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Konfigurasi Reseller</h2>
-  <p class="microcopy">Atur harga paket reseller. Pembelian paket di halaman /reseller dibayar lewat payment gateway Kasera — otomatis aktif saat kredensial Kasera terisi. Potongan harga reseller berlaku untuk semua produk.</p>
+  <p class="microcopy">Atur harga paket reseller — otomatis tersinkron ke produk paket di katalog. Pembelian paket dibayar lewat invoice Kasera. Potongan harga berlaku untuk semua produk.</p>
   <div class="form-grid">
-    <label><span>Harga paket reseller (Rp)</span><input type="number" name="reseller_plan_price" value="{{settingValue (index .Settings "reseller_plan_price")}}" min="0" inputmode="numeric"></label>
-    <label><span>Durasi paket (hari)</span><input type="number" name="reseller_plan_days" value="{{settingValue (index .Settings "reseller_plan_days")}}" min="1" inputmode="numeric"></label>
+    <label><span>Harga paket reseller (Rp)</span><input type="number" name="reseller_plan_price" value="{{settingValue (index .Settings "reseller_plan_price")}}" min="1000" inputmode="numeric" required></label>
+    <label><span>Durasi paket (hari)</span><input type="number" name="reseller_plan_days" value="{{settingValue (index .Settings "reseller_plan_days")}}" min="1" inputmode="numeric" required></label>
     <label><span>Potongan harga reseller (%)</span><input type="number" name="reseller_discount_percent" value="{{settingValue (index .Settings "reseller_discount_percent")}}" min="0" max="95" inputmode="numeric"></label>
     <label><span>Program reseller</span><select name="reseller_enabled"><option value="true" {{if eq (settingValue (index .Settings "reseller_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "reseller_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>
   </div>
   <button class="button button-primary">Simpan Konfigurasi Reseller</button>
 </form>
 
-<form class="glass-card settings-form" method="post" action="/admin/settings">
+<form class="glass-card settings-form settings-anchor" id="section-maintenance" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
-  <h2>Keamanan login — Google &amp; captcha</h2>
-  <p class="microcopy">Login Google dan captcha Cloudflare Turnstile aktif bila kredensial dari environment (.env / Vercel) tersedia. Turnstile melindungi form masuk, daftar, dan lupa password dari bot.</p>
+  <h2>Keamanan, captcha &amp; maintenance</h2>
+  <p class="microcopy">Login Google dan captcha Cloudflare Turnstile aktif bila kredensial dari environment tersedia — verifikasi Turnstile tampil di halaman utama dan form login. Mode maintenance menampilkan halaman perbaikan di beranda untuk pengunjung; admin tetap bisa mengakses semuanya.</p>
   <div class="form-grid">
     <label><span>Login dengan Google</span><select name="google_login_enabled"><option value="true" {{if eq (settingValue (index .Settings "google_login_enabled")) "true"}}selected{{end}}>Aktif (tombol Google di halaman masuk)</option><option value="false" {{if eq (settingValue (index .Settings "google_login_enabled")) "false"}}selected{{end}}>Nonaktif</option></select></label>
-    <label><span>Captcha Cloudflare (Turnstile)</span><select name="turnstile_required"><option value="true" {{if eq (settingValue (index .Settings "turnstile_required")) "true"}}selected{{end}}>Wajib di form masuk/daftar</option><option value="false" {{if eq (settingValue (index .Settings "turnstile_required")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+    <label><span>Captcha Cloudflare (Turnstile)</span><select name="turnstile_required"><option value="true" {{if eq (settingValue (index .Settings "turnstile_required")) "true"}}selected{{end}}>Wajib (halaman utama + login/daftar)</option><option value="false" {{if eq (settingValue (index .Settings "turnstile_required")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+    <label><span>Mode maintenance</span><select name="maintenance_mode"><option value="false" {{if eq (settingValue (index .Settings "maintenance_mode")) "false"}}selected{{end}}>Nonaktif — toko normal</option><option value="true" {{if eq (settingValue (index .Settings "maintenance_mode")) "true"}}selected{{end}}>Aktif — pengunjung lihat halaman maintenance</option></select></label>
+    <label><span>Batas rate limit (request/menit)</span><input type="number" name="rate_limit_per_minute" value="{{settingValue (index .Settings "rate_limit_per_minute")}}" min="30" max="10000" inputmode="numeric"></label>
+    <label><span>Batas rate limit login/menit</span><input type="number" name="auth_rate_limit_per_minute" value="{{settingValue (index .Settings "auth_rate_limit_per_minute")}}" min="5" max="1000" inputmode="numeric"></label>
   </div>
-  <button class="button button-primary">Simpan Keamanan Login</button>
+  <button class="button button-primary">Simpan Keamanan</button>
 </form>
 
-<form class="glass-card settings-form" method="post" action="/admin/settings">
+<form class="glass-card settings-form settings-anchor" id="section-bisnis" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
-  <h2>Layanan Pelanggan (CS) — widget mengambang</h2>
-  <p class="microcopy">Kontak yang tampil di tombol CS mengambang (bisa digeser pengunjung) &amp; footer. Isi <strong>nomor</strong> (WhatsApp), <strong>username</strong> (Telegram/Instagram), atau <strong>link lengkap</strong> (https://…). Kosongkan untuk menyembunyikan tombolnya.</p>
+  <h2>Aturan bisnis &amp; transaksi</h2>
+  <p class="microcopy">Batas nominal pesanan, markup harga otomatis, program referral, dan pengaturan saldo.</p>
   <div class="form-grid">
-    <label><span>WhatsApp (nomor / link)</span><input name="contact_whatsapp" value="{{settingValue (index .Settings "contact_whatsapp")}}" placeholder="6281234567890 atau https://wa.me/6281234567890" maxlength="160"></label>
-    <label><span>Telegram (username / link)</span><input name="contact_telegram" value="{{settingValue (index .Settings "contact_telegram")}}" placeholder="@mountstorecs atau https://t.me/mountstorecs" maxlength="160"></label>
-    <label><span>Instagram (username / link)</span><input name="social_instagram" value="{{settingValue (index .Settings "social_instagram")}}" placeholder="@mountstore.id atau https://instagram.com/mountstore.id" maxlength="160"></label>
-    <label><span>Email CS</span><input name="contact_email" value="{{settingValue (index .Settings "contact_email")}}" placeholder="cs@mountstore.id" maxlength="160"></label>
-    <label><span>Teks sapaan widget CS</span><input name="cs_widget_text" value="{{settingValue (index .Settings "cs_widget_text")}}" placeholder="Butuh bantuan? Chat CS kami sekarang" maxlength="80"></label>
+    <label><span>Minimal transaksi (Rp)</span><input type="number" name="minimum_order" value="{{settingValue (index .Settings "minimum_order")}}" min="0" inputmode="numeric"></label>
+    <label><span>Maksimal transaksi (Rp)</span><input type="number" name="maximum_order" value="{{settingValue (index .Settings "maximum_order")}}" min="0" inputmode="numeric"></label>
+    <label><span>Markup harga otomatis (%)</span><input type="number" name="markup_percent" value="{{settingValue (index .Settings "markup_percent")}}" min="0" max="200" inputmode="numeric"></label>
+    <label><span>Routing supplier otomatis</span><select name="auto_supplier_routing"><option value="true" {{if eq (settingValue (index .Settings "auto_supplier_routing")) "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq (settingValue (index .Settings "auto_supplier_routing")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+    <label><span>Program referral</span><select name="referral_enabled"><option value="true" {{if eq (settingValue (index .Settings "referral_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "referral_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>
+    <label><span>Bonus referral (Rp)</span><input type="number" name="referral_bonus" value="{{settingValue (index .Settings "referral_bonus")}}" min="0" inputmode="numeric"></label>
+    <label><span>Top up saldo</span><select name="wallet_topup_enabled"><option value="true" {{if eq (settingValue (index .Settings "wallet_topup_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "wallet_topup_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>
+    <label><span>Minimal top up (Rp)</span><input type="number" name="wallet_topup_min" value="{{settingValue (index .Settings "wallet_topup_min")}}" min="0" inputmode="numeric"></label>
+    <label><span>Maksimal top up (Rp)</span><input type="number" name="wallet_topup_max" value="{{settingValue (index .Settings "wallet_topup_max")}}" min="0" inputmode="numeric"></label>
+    <label><span>Zona waktu laporan</span><select name="timezone"><option value="Asia/Jakarta" {{if eq (settingValue (index .Settings "timezone")) "Asia/Jakarta"}}selected{{end}}>Asia/Jakarta (WIB)</option><option value="Asia/Makassar" {{if eq (settingValue (index .Settings "timezone")) "Asia/Makassar"}}selected{{end}}>Asia/Makassar (WITA)</option><option value="Asia/Jayapura" {{if eq (settingValue (index .Settings "timezone")) "Asia/Jayapura"}}selected{{end}}>Asia/Jayapura (WIT)</option></select></label>
   </div>
-  <button class="button button-primary">Simpan Kontak CS</button>
+  <button class="button button-primary">Simpan Aturan Bisnis</button>
+</form>
+
+<form class="glass-card settings-form settings-anchor" id="section-akun" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Akun &amp; login</h2>
+  <p class="microcopy">Atur pendaftaran, verifikasi email, dan kebijakan sesi login untuk semua pelanggan.</p>
+  <div class="form-grid">
+    <label><span>Pendaftaran akun baru</span><select name="registration_enabled"><option value="true" {{if eq (settingValue (index .Settings "registration_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "registration_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>
+    <label><span>Login dengan email</span><select name="email_login_enabled"><option value="true" {{if eq (settingValue (index .Settings "email_login_enabled")) "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq (settingValue (index .Settings "email_login_enabled")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+    <label><span>Wajib verifikasi email</span><select name="email_verification_required"><option value="false" {{if eq (settingValue (index .Settings "email_verification_required")) "false"}}selected{{end}}>Tidak wajib</option><option value="true" {{if eq (settingValue (index .Settings "email_verification_required")) "true"}}selected{{end}}>Wajib sebelum transaksi</option></select></label>
+    <label><span>Minimal karakter password</span><input type="number" name="password_min_length" value="{{settingValue (index .Settings "password_min_length")}}" min="6" max="72" inputmode="numeric"></label>
+    <label><span>Maksimal sesi aktif per akun</span><input type="number" name="max_active_sessions" value="{{settingValue (index .Settings "max_active_sessions")}}" min="1" max="10" inputmode="numeric"></label>
+    <label><span>Durasi sesi login (jam)</span><input type="number" name="session_hours" value="{{settingValue (index .Settings "session_hours")}}" min="1" max="720" inputmode="numeric"></label>
+  </div>
+  <button class="button button-primary">Simpan Akun &amp; Login</button>
 </form>
 
 <form class="glass-card settings-form" method="post" action="/admin/settings/quickbuttons">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
-  <h2>Tombol cepat halaman depan (gaya Weekly Diamond Pass)</h2>
-  <p class="microcopy">Sampai 5 tombol. Kolom link memakai path internal, contoh: /products?q=Free+Fire. Kolom gambar boleh pakai ikon internal (/static/images/...) atau URL https.</p>
+  <h2>Tombol cepat halaman depan</h2>
+  <p class="microcopy">Sampai 5 tombol. Kolom link memakai path internal, contoh: /products?q=Free+Fire. Kolom gambar boleh pakai ikon internal atau URL https.</p>
   <div class="form-grid">
     {{range $i, $n := slice "1" "2" "3" "4" "5"}}
     <div class="quick-button-edit">
@@ -140,8 +222,6 @@
   </div>
   <button class="button button-primary">Simpan Tombol Cepat</button>
 </form>
-
-<form class="glass-card settings-form" method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="{{.CSRF}}"><div class="settings-grid">{{range .AdminSettings}}{{if and (ne .Key "navbar_links") (ne .Key "favicon_url") (ne .Key "og_image_url") (ne .Key "brand_primary") (ne .Key "google_login_enabled") (ne .Key "turnstile_required") (ne .Key "contact_whatsapp") (ne .Key "contact_telegram") (ne .Key "social_instagram") (ne .Key "contact_email") (ne .Key "cs_widget_text") (ne .Key "site_logo_url")}}<label><span>{{.Key}}</span><small>{{.Category}}</small>{{if or (eq .Value "true") (eq .Value "false")}}<select name="{{.Key}}"><option value="true" {{if eq .Value "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Value "false"}}selected{{end}}>Nonaktif</option></select>{{else}}<input name="{{.Key}}" value="{{settingValue .Value}}">{{end}}</label>{{end}}{{end}}</div><button class="button button-primary">Simpan Pengaturan</button></form>
 <script>
 (function(){
   var input=document.getElementById('brandColor');if(!input)return;

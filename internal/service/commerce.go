@@ -1,5 +1,4 @@
 package service
-
 import (
 	"context"
 	"crypto/sha256"
@@ -22,11 +21,9 @@ import (
 	"strings"
 	"time"
 )
-
 var ErrPaymentDisabled = errors.New("payment gateway is not configured")
 var ErrSupplierUnavailable = errors.New("no configured supplier is available")
 var ErrNotConfiguredForSupplier = errors.New("supplier belum dikonfigurasi")
-
 type OrderEventNotifier interface {
 	OrderEvent(event, orderID string)
 }
@@ -40,7 +37,6 @@ type CommerceService struct {
 	now        func() time.Time
 	waNotifier OrderEventNotifier
 }
-
 func NewCommerceService(repo *repository.Repository, cfg *config.Config, settings *SettingsService, notify *NotificationService, suppliers map[string]supplier.Adapter, gateway payment.Gateway) *CommerceService {
 	return &CommerceService{repo: repo, cfg: cfg, settings: settings, notify: notify, suppliers: suppliers, gateway: gateway, now: time.Now}
 }
@@ -56,7 +52,6 @@ func (s *CommerceService) orderEvent(event, orderID string) {
 	}
 	go s.waNotifier.OrderEvent(event, orderID)
 }
-
 type CheckoutInput struct {
 	ProductID      string
 	CustomerData   map[string]string
@@ -68,14 +63,12 @@ type CheckoutInput struct {
 	PaymentMethod  string
 	PIN            string
 }
-
 const (
 	PaymentMethodGateway  = "gateway"
 	PaymentMethodWallet   = "wallet"
 	WalletTopupProductID  = "wallet-topup-product"
 	ResellerPlanProductID = "reseller-plan-product"
 )
-
 func (s *CommerceService) localPaymentsEnabled() bool {
 	return s.settings.String("payment_provider", "kasera") != "kasera"
 }
@@ -588,7 +581,6 @@ func (s *CommerceService) notifyPayment(orderID string) {
 	}
 	s.orderEvent("payment_success", order.ID)
 }
-
 type digiflazzWebhook struct {
 	Sed    string `json:"sed"`
 	HookID string `json:"hook_id"`
@@ -603,7 +595,6 @@ type digiflazzWebhook struct {
 		SerialNumber string `json:"sn"`
 	} `json:"data"`
 }
-
 func (s *CommerceService) HandleDigiflazzWebhook(raw []byte, signature string) error {
 	if !digiflazz.VerifyWebhook(raw, signature, s.cfg.DigiflazzWebhookSecret) {
 		_ = s.repo.RecordRejectedWebhook("digiflazz", "invalid_signature")
@@ -1286,7 +1277,6 @@ func isJokiProduct(product *domain.Product) bool {
 	haystack := strings.ToLower(product.Brand + " " + product.BrandSlug + " " + product.Name)
 	return strings.Contains(haystack, "joki")
 }
-
 var jokiFieldLabels = map[string]string{
 	"id":          "Data Akun",
 	"other_id":    "Password",
@@ -1299,7 +1289,6 @@ var jokiFieldLabels = map[string]string{
 	"whatsapp":    "WhatsApp",
 	"wa":          "WhatsApp",
 }
-
 func (s *CommerceService) handleJokiOrder(order *domain.Order, product *domain.Product) error {
 	marked, err := s.repo.MarkJokiOrderProcessing(order.ID)
 	if err != nil {

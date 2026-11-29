@@ -23,61 +23,7 @@
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/center.css">
   <link rel="stylesheet" href="/static/css/wt.css">
-  {{if eq .PageClass "admin-page"}}<style>
-  @media (max-width:900px){
-    .admin-page .admin-sidebar{display:none}
-    .admin-page .app-shell{display:block}
-    .admin-page .main-content{padding:0 0 90px}
-    .admin-page .admin-mobile-nav{display:flex;position:sticky;top:0;z-index:40;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:8px;padding:10px 14px;background:rgba(6,10,22,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);white-space:nowrap}
-    .admin-page .admin-mobile-nav::-webkit-scrollbar{display:none}
-    .admin-page .admin-mobile-nav a{flex:0 0 auto;font-size:12px;font-weight:600;color:var(--muted);padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:rgba(15,23,43,.55);text-decoration:none}
-    .admin-page .admin-mobile-nav a:hover{color:var(--text)}
-  }
-  @media (max-width:680px){
-    .admin-page .site-header{height:64px;padding:0 14px;gap:10px}
-    .admin-page .site-header .mobile-actions{gap:6px}
-    .admin-page .dashboard-heading{flex-wrap:wrap;gap:12px;padding:24px 16px 16px}
-    .admin-page .dashboard-heading h1{font-size:24px;line-height:1.2}
-    .admin-page .dashboard-heading p{font-size:13px}
-    .admin-page .dashboard-heading .button{width:100%;justify-content:center;text-align:center}
-    .admin-page .stat-grid{grid-template-columns:1fr 1fr;gap:10px;padding:0 12px}
-    .admin-page .stat-card{padding:14px}
-    .admin-page .stat-card strong{font-size:18px}
-    .admin-page .dashboard-grid{grid-template-columns:1fr;padding:0 12px;gap:14px}
-    .admin-page .dashboard-grid.settings-cols{grid-template-columns:1fr}
-    .admin-page .chart-grid-two{grid-template-columns:1fr}
-    .admin-page .filter-bar{flex-wrap:wrap;gap:9px;padding:14px 12px}
-    .admin-page .filter-bar input,.admin-page .filter-bar select{max-width:none;flex:1 1 140px;min-width:0;width:auto}
-    .admin-page .filter-bar .button,.admin-page .filter-bar .text-button{flex:1 1 auto;justify-content:center}
-    .admin-page .filter-tabs{gap:6px}
-    .admin-page .detail-grid{grid-template-columns:1fr}
-    .admin-page .method-admin-row{flex-wrap:wrap;gap:10px}
-    .admin-page .method-admin-actions{margin-left:0;width:100%;justify-content:flex-end}
-    .admin-page .table-card{margin:0 12px;border-radius:16px}
-    .admin-page .responsive-table{overflow-x:auto;-webkit-overflow-scrolling:touch}
-    .admin-page .admin-form,.admin-page .settings-form{padding:18px 14px 28px}
-    .admin-page .form-grid{grid-template-columns:1fr !important;gap:12px}
-    .admin-page .form-grid label > span,.admin-page label > span{font-size:12px}
-    .admin-page input,.admin-page select,.admin-page textarea{font-size:16px;width:100%;min-width:0}
-    .admin-page .card-heading{padding:14px;flex-wrap:wrap;gap:8px}
-    .admin-page .card-heading h2{font-size:16px}
-    .admin-page .admin-footer{padding:14px;flex-wrap:wrap;gap:8px;font-size:11px}
-    .admin-page .pagination{gap:10px;flex-wrap:wrap;padding:0 14px}
-    .admin-page .button-row{flex-wrap:wrap;gap:8px}
-    .admin-page .button{min-height:44px}
-    .admin-page .quick-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
-    .admin-page .quick-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-    .admin-page .quick-price{width:110px;min-width:0}
-    .admin-page .supplier-grid{grid-template-columns:1fr;padding:0 12px}
-    .admin-page .customer-cards{grid-template-columns:1fr !important;padding:0 12px;gap:14px}
-    .admin-page .voucher-row-item{grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
-    .admin-page .mutation-row{flex-wrap:wrap;gap:6px}
-    .admin-page .wallet-hero{grid-template-columns:1fr;padding:0 12px;gap:14px}
-    .admin-page .bot-controls{flex-wrap:wrap}
-    .admin-page .log-list{font-size:11px}
-    .admin-page input[type="checkbox"],.admin-page input[type="radio"]{width:20px;height:20px;min-width:20px;max-width:20px;flex:0 0 auto}
-  }
-  </style>{{end}}
+  {{if eq .PageClass "admin-page"}}<link rel="stylesheet" href="/static/css/admin.css">{{end}}
 </head>
 <body class="{{.PageClass}}">
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -140,6 +86,7 @@
     <a href="/admin/wallet">Saldo</a>
     <a href="/admin/broadcasts">Broadcast</a>
     <a href="/admin/bot">Bot WA</a>
+    <a href="/admin/banner-studio">Banner Studio</a>
     <a href="/admin/email-templates">Email</a>
     <a href="/admin/settings">Pengaturan</a>
     <a href="/admin/database">Database</a>
@@ -169,6 +116,7 @@
       <a href="/admin/wallet"><span class="drawer-ico">◉</span>Saldo &amp; Mutasi</a>
       <p class="drawer-label">Konten</p>
       <a href="/admin/banners"><span class="drawer-ico">▤</span>Banner Promo</a>
+      <a href="/admin/banner-studio"><span class="drawer-ico">◈</span>Banner Studio</a>
       <a href="/admin/marquees"><span class="drawer-ico">≋</span>Running Text</a>
       <a href="/admin/broadcasts"><span class="drawer-ico">✉</span>Broadcast</a>
       <p class="drawer-label">Sistem</p>
@@ -223,6 +171,7 @@
       <a href="/admin/vouchers"><span>％</span> Voucher</a>
       <a href="/admin/wallet"><span>◉</span> Saldo &amp; Mutasi</a>
       <a href="/admin/banners"><span>▤</span> Banner promo</a>
+      <a href="/admin/banner-studio"><span>◈</span> Banner studio</a>
       <a href="/admin/marquees"><span>≋</span> Running text</a>
       <a href="/admin/broadcasts"><span>✉</span> Broadcast</a>
       <a href="/admin/email-templates"><span>▤</span> Template email</a>
@@ -235,6 +184,7 @@
     </aside>
     {{end}}
     <main class="main-content">
+      {{if and .MaintenanceMode .User}}{{if eq .User.Role "admin"}}<div class="admin-notice"><span class="admin-notice-ico">!</span><div><strong>Mode maintenance aktif</strong>Pengunjung melihat halaman maintenance di beranda. Kamu tetap bisa mengakses seluruh layanan. <a href="/admin/settings#section-maintenance">Matikan di Pengaturan</a></div></div>{{end}}{{end}}
       {{if or .Error .Success}}<div class="page-alerts">{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}</div>{{end}}
       {{block "content" .}}{{end}}
       {{if eq .PageClass "admin-page"}}

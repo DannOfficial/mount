@@ -1,5 +1,4 @@
 package digiflazz
-
 import (
 	"bytes"
 	"context"
@@ -17,7 +16,6 @@ import (
 	"strings"
 	"time"
 )
-
 type Digiflazz struct {
 	username string
 	apiKey   string
@@ -27,7 +25,6 @@ type Digiflazz struct {
 	lastReq  time.Time
 	minSpace time.Duration
 }
-
 func New(username, apiKey, baseURL string, client *http.Client) *Digiflazz {
 	if baseURL == "" {
 		baseURL = "https://api.digiflazz.com/v1"
@@ -101,7 +98,6 @@ func (d *Digiflazz) post(ctx context.Context, path string, payload interface{}, 
 	}
 	return nil, lastErr
 }
-
 type priceListItem struct {
 	ProductName         string      `json:"product_name"`
 	Category            string      `json:"category"`
@@ -118,7 +114,6 @@ type priceListItem struct {
 type priceListResponse struct {
 	Data json.RawMessage `json:"data"`
 }
-
 func (d *Digiflazz) GetProducts(ctx context.Context, kind string) ([]supplier.Product, error) {
 	if !d.Configured() {
 		return nil, supplier.ErrNotConfigured
@@ -160,13 +155,11 @@ func (d *Digiflazz) GetProducts(ctx context.Context, kind string) ([]supplier.Pr
 	}
 	return products, nil
 }
-
 type balanceResponse struct {
 	Data struct {
 		Deposit json.Number `json:"deposit"`
 	} `json:"data"`
 }
-
 func (d *Digiflazz) CheckBalance(ctx context.Context) (int64, error) {
 	if !d.Configured() {
 		return 0, supplier.ErrNotConfigured
@@ -184,7 +177,6 @@ func (d *Digiflazz) CheckBalance(ctx context.Context) (int64, error) {
 	}
 	return int64(value), nil
 }
-
 type transactionResponse struct {
 	Data struct {
 		RefID          string      `json:"ref_id"`
@@ -198,7 +190,6 @@ type transactionResponse struct {
 		BuyerLastSaldo json.Number `json:"buyer_last_saldo"`
 	} `json:"data"`
 }
-
 func (d *Digiflazz) transaction(ctx context.Context, request supplier.TransactionRequest) (supplier.TransactionResult, error) {
 	if !d.Configured() {
 		return supplier.TransactionResult{}, supplier.ErrNotConfigured
@@ -279,14 +270,12 @@ func errorMessage(err error) string {
 	}
 	return err.Error()
 }
-
 type gameFeaturesResponse struct {
 	Data struct {
 		Username string `json:"username"`
 		Status   string `json:"status"`
 	} `json:"data"`
 }
-
 func (d *Digiflazz) GameFeatureNickname(ctx context.Context, game, userID string) (string, error) {
 	if !d.Configured() {
 		return "", supplier.ErrNotConfigured
@@ -316,7 +305,6 @@ func (d *Digiflazz) GameFeatureNickname(ctx context.Context, game, userID string
 	}
 	return response.Data.Username, nil
 }
-
 type inquiryPascaResponse struct {
 	Data struct {
 		SubscriberID string `json:"subscriber_id"`
@@ -329,7 +317,6 @@ type inquiryPascaResponse struct {
 		RC           string `json:"rc"`
 	} `json:"data"`
 }
-
 func (d *Digiflazz) PPOBInquiry(ctx context.Context, buyerSKU, customerNo string) (*inquiryPascaResponse, error) {
 	if !d.Configured() {
 		return nil, supplier.ErrNotConfigured

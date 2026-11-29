@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"errors"
 	"github.com/gin-gonic/gin"
@@ -12,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 )
-
 func (h *Handler) adminEmailTemplates(c *gin.Context) {
 	templates, err := h.emails.ListTemplates()
 	if err != nil {

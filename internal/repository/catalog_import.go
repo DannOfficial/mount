@@ -1,5 +1,4 @@
 package repository
-
 import (
 	"errors"
 	"fmt"
@@ -9,7 +8,6 @@ import (
 	"mountstore/internal/domain"
 	"time"
 )
-
 type ProductUpsert struct {
 	Code           string
 	Name           string
@@ -36,7 +34,6 @@ type ProductImportResult struct {
 	Created int
 	Updated int
 }
-
 func (r *Repository) FindProductByCodeIncludingDeleted(code string) (*domain.Product, error) {
 	var product domain.Product
 	err := r.DB.Unscoped().Where("code = ?", code).First(&product).Error

@@ -1,16 +1,13 @@
 package qrisv2
-
 import (
 	"fmt"
 	"strconv"
 	"strings"
 )
-
 type tlv struct {
 	tag   string
 	value string
 }
-
 func DetectCRC(base string) (func(string) string, bool) {
 	body, expected := splitCRC(base)
 	if body == "" {

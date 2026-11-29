@@ -1,5 +1,4 @@
 package plugins
-
 import (
 	"fmt"
 	"mountstore/internal/bot/commands"
@@ -8,7 +7,6 @@ import (
 	"strings"
 	"time"
 )
-
 func registerInfo(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Info", Handler: fn})

@@ -1,5 +1,4 @@
 package kasera
-
 import (
 	"bytes"
 	"context"
@@ -17,14 +16,12 @@ import (
 	"strings"
 	"time"
 )
-
 var (
 	ErrInvalidSignature      = errors.New("invalid webhook signature")
 	ErrTimestampOutside      = errors.New("webhook timestamp outside tolerance")
 	ErrInvalidWebhookPayload = errors.New("invalid webhook payload")
 	ErrUnverifiedAccount     = errors.New("kasera account unverified")
 )
-
 type Kasera struct {
 	apiKey   string
 	baseURL  string
@@ -33,12 +30,10 @@ type Kasera struct {
 	lastReq  time.Time
 	minSpace time.Duration
 }
-
 const (
 	kaseraMaxRetries  = 3
 	kaseraMinInterval = 400 * time.Millisecond
 )
-
 func New(apiKey, baseURL string, client *http.Client) *Kasera {
 	if baseURL == "" {
 		baseURL = "https://pay.kasera.id/v1"
@@ -156,12 +151,10 @@ func errorOf(raw []byte) string {
 	_ = json.Unmarshal(raw, &errBody)
 	return errBody.Error.Message
 }
-
 type retryableError struct {
 	err        error
 	retryAfter string
 }
-
 func (r *retryableError) Error() string { return r.err.Error() }
 func (r *retryableError) Unwrap() error { return r.err }
 func retryAfterOf(err error) string {
@@ -176,7 +169,6 @@ func unwrapRetryable(err error) error {
 	}
 	return err
 }
-
 type Customer struct {
 	Name  string `json:"name,omitempty"`
 	Email string `json:"email,omitempty"`
@@ -209,7 +201,6 @@ type PaymentResult struct {
 	ExpiresAt    string          `json:"expires_at"`
 	PaidAt       string          `json:"paid_at"`
 }
-
 func (k *Kasera) CreatePayment(ctx context.Context, request CreatePaymentRequest, idempotencyKey string) (PaymentResult, error) {
 	if !k.Configured() {
 		return PaymentResult{}, errors.New("kasera is not configured")
@@ -245,7 +236,6 @@ func (k *Kasera) HealthCheck(ctx context.Context) (bool, error) {
 	_, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &response)
 	return err == nil, err
 }
-
 type WebhookEvent struct {
 	ID        string `json:"id"`
 	Type      string `json:"type"`
@@ -261,7 +251,6 @@ type WebhookEvent struct {
 		PaidAt           string `json:"paid_at"`
 	} `json:"data"`
 }
-
 func VerifyWebhook(raw []byte, signatureHeader, secret string, now time.Time) (WebhookEvent, error) {
 	var event WebhookEvent
 	if secret == "" || signatureHeader == "" {
@@ -325,14 +314,12 @@ func VerifyWebhook(raw []byte, signatureHeader, secret string, now time.Time) (W
 	}
 	return event, nil
 }
-
 type RefundRequest struct {
 	TransactionID  string `json:"transaction_id"`
 	Amount         int64  `json:"amount,omitempty"`
 	Reason         string `json:"reason,omitempty"`
 	IdempotencyKey string `json:"-"`
 }
-
 func (k *Kasera) Refund(ctx context.Context, request RefundRequest) (json.RawMessage, error) {
 	if !k.Configured() {
 		return nil, errors.New("kasera is not configured")

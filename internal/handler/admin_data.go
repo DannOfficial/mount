@@ -1,5 +1,4 @@
 package handler
-
 import (
 	"encoding/csv"
 	"fmt"
@@ -15,7 +14,6 @@ import (
 	"strings"
 	"time"
 )
-
 func (h *Handler) adminProductsImport(c *gin.Context) {
 	h.render(c, "admin/products_import.html", pageData{
 		"Title": "Impor Produk", "PageClass": "admin-page", "Columns": service.ProductCSVColumns(),

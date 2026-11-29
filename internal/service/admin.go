@@ -1,5 +1,4 @@
 package service
-
 import (
 	"context"
 	"database/sql"
@@ -22,7 +21,6 @@ import (
 	"time"
 	"unicode"
 )
-
 type restoreOperations struct {
 	open      func(string) (*gorm.DB, error)
 	close     func(*gorm.DB) error
@@ -31,14 +29,12 @@ type restoreOperations struct {
 	remove    func(string) error
 	integrity func(*gorm.DB) (string, error)
 }
-
 func defaultRestoreOperations() restoreOperations {
 	return restoreOperations{
 		open: database.Open, close: database.Close, copy: copyFile,
 		rename: os.Rename, remove: os.Remove, integrity: database.IntegrityCheck,
 	}
 }
-
 type AdminService struct {
 	repo     *repository.Repository
 	cfg      *config.Config
@@ -46,11 +42,9 @@ type AdminService struct {
 	settings *SettingsService
 	restore  restoreOperations
 }
-
 func NewAdminService(repo *repository.Repository, cfg *config.Config, hub *Hub, settings *SettingsService) *AdminService {
 	return &AdminService{repo: repo, cfg: cfg, hub: hub, settings: settings, restore: defaultRestoreOperations()}
 }
-
 type ProductInput struct {
 	Code           string `json:"code"`
 	Name           string `json:"name"`
@@ -72,7 +66,6 @@ type ProductInput struct {
 	Popular        bool   `json:"popular"`
 	RequiredFields string `json:"required_fields"`
 }
-
 func (s *AdminService) SaveProduct(id string, input ProductInput) (*domain.Product, error) {
 	input.Code = strings.TrimSpace(input.Code)
 	input.Name = strings.TrimSpace(input.Name)
@@ -155,7 +148,6 @@ func slugify(value string) string {
 	}
 	return strings.Trim(builder.String(), "-")
 }
-
 type CategoryInput struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -163,7 +155,6 @@ type CategoryInput struct {
 	SortOrder   int    `json:"sort_order"`
 	Active      bool   `json:"active"`
 }
-
 func (s *AdminService) SaveCategory(id string, input CategoryInput) (*domain.Category, error) {
 	if strings.TrimSpace(input.Name) == "" {
 		return nil, fmt.Errorf("nama kategori wajib diisi")
@@ -176,7 +167,6 @@ func (s *AdminService) SaveCategory(id string, input CategoryInput) (*domain.Cat
 	}
 	return category, s.repo.SaveCategory(category)
 }
-
 type SupplierInput struct {
 	Enabled        bool   `json:"enabled"`
 	Priority       int    `json:"priority"`
@@ -185,7 +175,6 @@ type SupplierInput struct {
 	TimeoutSeconds int    `json:"timeout_seconds"`
 	RetryCount     int    `json:"retry_count"`
 }
-
 func (s *AdminService) SaveSupplier(id string, input SupplierInput) (*domain.Supplier, error) {
 	supplier, err := s.repo.FindSupplier(id)
 	if err != nil {
@@ -205,7 +194,6 @@ func (s *AdminService) SaveSupplier(id string, input SupplierInput) (*domain.Sup
 	supplier.UpdatedAt = time.Now().UTC()
 	return supplier, s.repo.SaveSupplier(supplier)
 }
-
 type MarqueeInput struct {
 	Text      string `json:"text"`
 	Link      string `json:"link"`
@@ -217,7 +205,6 @@ type MarqueeInput struct {
 	StartsAt  string `json:"starts_at"`
 	EndsAt    string `json:"ends_at"`
 }
-
 func (s *AdminService) SaveMarquee(id string, input MarqueeInput) (*domain.Marquee, error) {
 	input.Text = strings.TrimSpace(input.Text)
 	if input.Text == "" || len([]rune(input.Text)) > 300 {
@@ -257,7 +244,6 @@ func (s *AdminService) SaveMarquee(id string, input MarqueeInput) (*domain.Marqu
 	}
 	return marquee, s.repo.SaveMarquee(marquee)
 }
-
 type BroadcastInput struct {
 	ID               string `json:"id"`
 	Title            string `json:"title"`
@@ -272,7 +258,6 @@ type BroadcastInput struct {
 	Status           string `json:"status"`
 	ScheduledAt      string `json:"scheduled_at"`
 }
-
 func parseContentTime(value string) (*time.Time, error) {
 	value = strings.TrimSpace(value)
 	if value == "" {
@@ -632,7 +617,6 @@ func copyFile(source, target string) error {
 	}
 	return closeErr
 }
-
 var safeExportColumns = map[string][]string{
 	"categories":          {"id", "name", "slug", "description", "icon", "sort_order", "active", "created_at", "updated_at"},
 	"products":            {"id", "code", "name", "slug", "category_id", "description", "image_url", "product_type", "selling_price", "stock", "status", "visible", "featured", "popular", "sold", "created_at", "updated_at"},
@@ -665,13 +649,11 @@ var safeSearchColumns = map[string][]string{
 	"email_templates":     {"id", "code", "name", "subject"},
 	"email_delivery_logs": {"id", "job_id", "template_code", "recipient", "status", "last_error"},
 }
-
 type ExploreResult struct {
 	Rows    []map[string]interface{}
 	Total   int64
 	Columns []string
 }
-
 func (s *AdminService) ExplorePage(table, search string, limit, offset int) (ExploreResult, error) {
 	columns, ok := safeExportColumns[table]
 	if !ok {
@@ -726,7 +708,6 @@ func (s *AdminService) Explore(table string, limit, offset int) ([]map[string]in
 func (s *AdminService) DatabaseIntegrity(ctx context.Context) (string, error) {
 	return database.IntegrityCheck(s.repo.DB)
 }
-
 type BannerInput struct {
 	Title       string
 	ImageURL    string
@@ -738,7 +719,6 @@ type BannerInput struct {
 	StartsAt    string
 	EndsAt      string
 }
-
 func (s *AdminService) SaveBanner(id string, input BannerInput) (*domain.Banner, error) {
 	input.ImageURL = strings.TrimSpace(input.ImageURL)
 	if input.ImageURL == "" || len(input.ImageURL) > 500 {

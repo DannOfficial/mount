@@ -1,5 +1,4 @@
 package worker
-
 import (
 	"context"
 	"encoding/json"
@@ -15,7 +14,6 @@ import (
 	"mountstore/internal/service"
 	"time"
 )
-
 type Worker struct {
 	repo     *repository.Repository
 	cfg      *config.Config
@@ -24,7 +22,6 @@ type Worker struct {
 	notify   *service.NotificationService
 	interval time.Duration
 }
-
 func New(repo *repository.Repository, cfg *config.Config, commerce *service.CommerceService, emailService *email.Service, notify *service.NotificationService) *Worker {
 	return &Worker{repo: repo, cfg: cfg, commerce: commerce, email: emailService, notify: notify, interval: time.Duration(cfg.WorkerIntervalSeconds) * time.Second}
 }

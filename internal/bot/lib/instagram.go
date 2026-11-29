@@ -1,5 +1,4 @@
 package lib
-
 import (
 	"context"
 	"encoding/json"
@@ -16,7 +15,6 @@ import (
 	"strings"
 	"time"
 )
-
 const (
 	instagramUserAgent    = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 	instagramPageLimit    = 16 << 20
@@ -25,7 +23,6 @@ const (
 	instagramGraphVersion = "v27.0"
 	instagramWebAppID     = "936619743392459"
 )
-
 type InstagramMetadataResult struct {
 	URL          string                 `json:"url"`
 	CanonicalURL string                 `json:"canonical_url,omitempty"`
@@ -58,7 +55,6 @@ type InstagramMediaOption struct {
 	Resolution string `json:"resolution,omitempty"`
 	URL        string `json:"url,omitempty"`
 }
-
 var (
 	instagramShortcodeRE     = regexp.MustCompile(`/(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)`)
 	instagramMetaRE          = regexp.MustCompile(`(?is)<meta\b([^>]+)>`)
@@ -72,14 +68,12 @@ var (
 	instagramIDTextRE        = regexp.MustCompile(`"(?:id|pk)"\s*:\s*"?([0-9]{8,})"?`)
 	instagramUsernameRE      = regexp.MustCompile(`@([A-Za-z0-9._]{1,30})`)
 )
-
 type instagramPageResponse struct {
 	body        []byte
 	finalURL    string
 	contentType string
 	source      string
 }
-
 func InstagramNormalizeURL(raw string) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
