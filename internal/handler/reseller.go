@@ -17,7 +17,7 @@ func (h *Handler) resellerPage(c *gin.Context) {
 		return
 	}
 	enabled := h.settings.Bool("reseller_enabled", true)
-	planPrice := int64(h.settings.Int("reseller_plan_price", 0))
+	planPrice := int64(0)
 	discount := int64(h.settings.Int("reseller_discount_percent", 11))
 	days := h.settings.Int("reseller_plan_days", 30)
 	balance, _ := h.repo.WalletBalance(user.ID)
