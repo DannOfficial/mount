@@ -1,6 +1,45 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">CONTROL CENTER</span><h1>Ringkasan operasional</h1><p>Statistik dihitung langsung dari database layanan.</p></div><a href="/admin/products/new" class="button button-primary">+ Produk Baru</a></section>
-<div class="stat-grid admin-stats"><article class="stat-card glass-card"><span>Pendapatan terverifikasi</span><strong class="money">{{money .Overview.Revenue}}</strong><small>Payment status paid</small></article><article class="stat-card glass-card"><span>Estimasi laba</span><strong class="money">{{money .Overview.Profit}}</strong><small>Harga jual - harga modal</small></article><article class="stat-card glass-card"><span>Total pesanan</span><strong>{{.Overview.Orders}}</strong><small>{{.Overview.Pending}} dalam proses</small></article><article class="stat-card glass-card"><span>Pesanan selesai</span><strong>{{.Overview.Completed}}</strong><small>{{.Overview.Failed}} gagal</small></article></div>
-<div class="dashboard-grid"><section class="glass-card table-card"><div class="card-heading"><h2>Pesanan terbaru</h2><a href="/admin/orders">Semua pesanan →</a></div><div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .RecentOrders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td>{{.UserID}}</td><td>{{money .Total}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div></section><aside class="glass-card content-card"><h2>Kesehatan sistem</h2><p>Database: <strong>{{.DatabaseSize}} bytes</strong></p>{{range .Health}}<div class="health-row"><span>{{.Component}}</span>{{template "badge" .Status}}<small>{{.LatencyMS}} ms</small></div>{{else}}<p>Belum ada health log.</p>{{end}}<h2>Background jobs</h2>{{range .Jobs}}<div class="health-row"><span>{{.Type}}</span>{{template "badge" .Status}}<small>{{.Attempts}}/{{.MaxAttempts}}</small></div>{{else}}<p>Belum ada job.</p>{{end}}</aside></div>
+<div class="stat-grid admin-stats">
+  <article class="stat-card glass-card"><span>Pendapatan terverifikasi</span><strong class="money">{{money .Overview.Revenue}}</strong><small>Payment status paid</small></article>
+  <article class="stat-card glass-card"><span>Estimasi laba</span><strong class="money">{{money .Overview.Profit}}</strong><small>Harga jual - harga modal</small></article>
+  <article class="stat-card glass-card"><span>Rata-rata nilai pesanan</span><strong class="money">{{money .AOV}}</strong><small>AOV seluruh pesanan</small></article>
+  <article class="stat-card glass-card"><span>Tingkat penyelesaian</span><strong>{{.CompletionRate}}%</strong><small>{{.Overview.Completed}} selesai dari {{.Overview.Orders}} pesanan</small></article>
+  <article class="stat-card glass-card"><span>Total pesanan</span><strong>{{.Overview.Orders}}</strong><small>{{.Overview.Pending}} dalam proses · {{.Overview.Failed}} gagal</small></article>
+  <article class="stat-card glass-card"><span>Pelanggan aktif</span><strong>{{.Overview.Customers}}</strong><small>{{.Overview.Products}} produk aktif</small></article>
+</div>
+
+<section class="glass-card chart-card">
+  <div class="card-heading"><h2>Pendapatan 14 hari terakhir</h2><strong class="chart-delta" id="chartTrendDelta">–</strong></div>
+  <div class="chart-box" id="chartTrend" aria-hidden="true"></div>
+</section>
+
+<div class="dashboard-grid chart-grid-two">
+  <section class="glass-card chart-card">
+    <div class="card-heading"><h2>Status pesanan</h2></div>
+    <div class="chart-flex" id="chartStatusDonut"></div>
+  </section>
+  <section class="glass-card chart-card">
+    <div class="card-heading"><h2>Produk terlaris</h2><strong class="chart-delta" id="chartTopProductsRevenue">–</strong></div>
+    <div class="chart-box" id="chartTopProducts"></div>
+  </section>
+</div>
+<section class="glass-card chart-card">
+  <div class="card-heading"><h2>Kategori terlaris</h2></div>
+  <div class="chart-box" id="chartTopCategories"></div>
+</section>
+
+<script type="application/json" id="chartDailyData">{{.ChartDaily}}</script>
+<script type="application/json" id="chartStatusData">{{range .ChartStatuses}}{"label":"{{.Label}}","value":{{.Value}}},{{end}}</script>
+<script type="application/json" id="chartTopProductsData">{{range .ChartTopProducts}}{"label":"{{.Label}}","value":{{.Value}},"revenue":{{.Revenue}}},{{end}}</script>
+<script type="application/json" id="chartTopCategoriesData">{{range .ChartTopCategories}}{"label":"{{.Label}}","value":{{.Value}},"revenue":{{.Revenue}}},{{end}}</script>
+
+<div class="dashboard-grid">
+  <section class="glass-card table-card">
+    <div class="card-heading"><h2>Pesanan terbaru</h2><a href="/admin/orders">Semua pesanan →</a></div>
+    <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .RecentOrders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td>{{.UserID}}</td><td>{{money .Total}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div>
+  </section>
+  <aside class="glass-card content-card"><h2>Kesehatan sistem</h2><p>Database: <strong>{{.DatabaseSize}} bytes</strong></p>{{range .Health}}<div class="health-row"><span>{{.Component}}</span>{{template "badge" .Status}}<small>{{.LatencyMS}} ms</small></div>{{else}}<p>Belum ada health log.</p>{{end}}<h2>Background jobs</h2>{{range .Jobs}}<div class="health-row"><span>{{.Type}}</span>{{template "badge" .Status}}<small>{{.Attempts}}/{{.MaxAttempts}}</small></div>{{else}}<p>Belum ada job.</p>{{end}}</aside>
+</div>
 {{end}}
 {{template "base" .}}

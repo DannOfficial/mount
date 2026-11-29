@@ -154,6 +154,8 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
                         return strings.Join(ids, ", ")
                 },
                 "catIcon": categoryIcon,
+                "hasPrefix":   strings.HasPrefix,
+                "hasSuffix":   strings.HasSuffix,
         }
         shared, err := template.New("").Funcs(funcs).ParseFS(web.FS, "templates/base.html", "templates/components.html")
         if err != nil {
@@ -239,7 +241,7 @@ func (h *Handler) Router() *gin.Engine {
                 }
                 rateLimit.Middleware(h.httpError)(c)
         })
-        router.Use(middleware.OptionalAuth(h.repo))
+        router.Use(middleware.OptionalAuth(h.repo, h.cfg.AppSecret))
         router.Use(h.sameOrigin())
         router.Use(h.maintenance())
         staticFS, err := fs.Sub(web.FS, "static")
@@ -309,7 +311,7 @@ func (h *Handler) Router() *gin.Engine {
         }
 
         authGroup := router.Group("/")
-        authGroup.Use(middleware.Auth(h.repo, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
+        authGroup.Use(middleware.Auth(h.repo, h.cfg.AppSecret, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
         {
                 authGroup.POST("/logout", h.logout)
                 authGroup.GET("/dashboard", h.dashboard)
@@ -334,7 +336,7 @@ func (h *Handler) Router() *gin.Engine {
         }
 
         adminGroup := router.Group("/admin")
-        adminGroup.Use(middleware.Auth(h.repo, h.httpError), middleware.Admin(h.repo, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
+        adminGroup.Use(middleware.Auth(h.repo, h.cfg.AppSecret, h.httpError), middleware.Admin(h.repo, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
         {
                 adminGroup.GET("", h.adminOverview)
                 adminGroup.GET("/products", h.adminProducts)
@@ -380,6 +382,9 @@ func (h *Handler) Router() *gin.Engine {
                 adminGroup.POST("/orders/:id/complete", h.adminOrderComplete)
                 adminGroup.POST("/customers/:id/reseller", h.adminCustomerReseller)
                 adminGroup.POST("/settings/logo", h.adminSettingsLogo)
+                adminGroup.POST("/settings/navbar", h.adminNavbarSave)
+                adminGroup.POST("/settings/favicon", h.adminSettingsFavicon)
+                adminGroup.POST("/settings/ogimage", h.adminSettingsOGImage)
                 adminGroup.GET("/broadcasts", h.adminBroadcasts)
                 adminGroup.POST("/broadcasts", h.adminBroadcastSave)
                 adminGroup.GET("/broadcasts/:id", h.adminBroadcastDetail)
@@ -702,6 +707,14 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
         data["ResellerEnabled"] = h.settings.Bool("reseller_enabled", true)
         data["PaymentMethods"] = h.activeMethodViews()
         data["LogoURL"] = h.settings.String("site_logo_url", "")
+        data["FaviconURL"] = h.settings.String("favicon_url", "")
+        data["OGImageURL"] = h.settings.String("og_image_url", "")
+        data["AppURL"] = h.cfg.AppURL
+        // Navbar kustom (label + link internal); kosong = default.
+        // Jangan menimpa bila handler sudah mengisi versi khusus (form admin).
+        if _, exists := data["NavbarLinks"]; !exists {
+                data["NavbarLinks"] = h.navbarLinkViews()
+        }
         pages := h.settings.String("mascot_pages", "home,auth,error,empty")
         pageKey := strings.Split(name, ".")[0]
         data["ShowMascot"] = strings.Contains(","+pages+",", ","+pageKey+",") || strings.Contains(","+pages+",", ",auth,") && strings.Contains(name, "auth/")

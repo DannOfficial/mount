@@ -23,9 +23,23 @@ func (h *Handler) adminOverview(c *gin.Context) {
         jobs, _ := h.repo.ListJobs(8)
         health, _ := h.repo.LatestHealth()
         size, _ := h.repo.DatabaseSize()
+        daily, statuses, topProducts, topCategories, _ := h.repo.DashboardCharts()
+        // KPI tambahan: rata-rata nilai pesanan (paid) & tingkat penyelesaian.
+        aov := int64(0)
+        if overview.Orders > 0 {
+                aov = overview.Revenue / overview.Orders
+        }
+        completion := 0
+        if overview.Orders > 0 {
+                completion = int(overview.Completed * 100 / overview.Orders)
+        }
+        dailyJSON, _ := json.Marshal(daily)
         h.render(c, "admin/overview.html", pageData{
                 "Title": "Ringkasan Operasional", "PageClass": "admin-page", "Overview": overview,
                 "RecentOrders": h.orderViews(orders), "Jobs": jobs, "Health": health, "DatabaseSize": size,
+                "ChartDaily": string(dailyJSON),
+                "ChartStatuses": statuses, "ChartTopProducts": topProducts, "ChartTopCategories": topCategories,
+                "AOV": aov, "CompletionRate": completion,
         })
 }
 
@@ -384,7 +398,7 @@ func (h *Handler) adminCustomerSave(c *gin.Context) {
 
 func (h *Handler) adminSettings(c *gin.Context) {
         settings, _ := h.settings.All()
-        h.render(c, "admin/settings.html", pageData{"Title": "Pengaturan", "PageClass": "admin-page", "AdminSettings": settings, "QuickButtons": h.quickButtonsRows(), "Success": successMessage(c.Query("success")), "Error": c.Query("error")})
+        h.render(c, "admin/settings.html", pageData{"Title": "Pengaturan", "PageClass": "admin-page", "AdminSettings": settings, "QuickButtons": h.quickButtonsRows(), "NavbarLinks": h.navbarLinksRows(), "FaviconURL": h.settings.String("favicon_url", ""), "OGImageURL": h.settings.String("og_image_url", ""), "Success": successMessage(c.Query("success")), "Error": c.Query("error")})
 }
 
 func (h *Handler) quickButtonsRows() []map[string]string {
@@ -402,6 +416,73 @@ func (h *Handler) quickButtonsRows() []map[string]string {
                 }
         }
         return rows
+}
+
+// navbarLinksRows mengubah setting navbar_links (JSON) menjadi baris form.
+// Selalu mengembalikan 6 baris agar form tetap stabil.
+func (h *Handler) navbarLinksRows() []map[string]string {
+        rows := make([]map[string]string, 6)
+        for i := range rows {
+                rows[i] = map[string]string{"label": "", "link": ""}
+        }
+        var parsed []map[string]string
+        _ = json.Unmarshal([]byte(h.settings.String("navbar_links", "[]")), &parsed)
+        for i := 0; i < len(parsed) && i < 6; i++ {
+                for _, key := range []string{"label", "link"} {
+                        if parsed[i][key] != "" {
+                                rows[i][key] = parsed[i][key]
+                        }
+                }
+        }
+        return rows
+}
+
+func (h *Handler) adminNavbarSave(c *gin.Context) {
+        admin := middleware.CurrentUser(c)
+        _ = c.Request.ParseForm()
+        links := make([]map[string]string, 0, 6)
+        for i := 1; i <= 6; i++ {
+                label := strings.TrimSpace(c.PostForm(fmt.Sprintf("nav_label%d", i)))
+                if label == "" {
+                        continue
+                }
+                link := strings.TrimSpace(c.PostForm(fmt.Sprintf("nav_link%d", i)))
+                if link == "" {
+                        link = "/products"
+                }
+                if !validInternalURL(link) {
+                        h.redirect(c, "/admin/settings?error=Link+navbar+harus+path+internal+yang+valid")
+                        return
+                }
+                links = append(links, map[string]string{"label": label, "link": link})
+        }
+        encoded, err := json.Marshal(links)
+        if err != nil {
+                h.redirect(c, "/admin/settings?error=Konfigurasi+navbar+tidak+valid")
+                return
+        }
+        if err := h.settings.Set("navbar_links", string(encoded)); err != nil {
+                h.redirect(c, "/admin/settings?error="+url.QueryEscape(err.Error()))
+                return
+        }
+        h.admin.Audit(admin.ID, "settings.navbar", "settings", "navbar_links", "", middleware.ClientIP(c))
+        h.redirect(c, "/admin/settings?success=Navbar+berhasil+disimpan")
+}
+
+// navbarLinkViews mengembalikan link navbar kustom untuk template publik.
+func (h *Handler) navbarLinkViews() []map[string]string {
+        var parsed []map[string]string
+        _ = json.Unmarshal([]byte(h.settings.String("navbar_links", "[]")), &parsed)
+        links := make([]map[string]string, 0, len(parsed))
+        for _, entry := range parsed {
+                label := strings.TrimSpace(entry["label"])
+                link := strings.TrimSpace(entry["link"])
+                if label == "" || !validInternalURL(link) {
+                        continue
+                }
+                links = append(links, map[string]string{"label": label, "link": link})
+        }
+        return links
 }
 
 func (h *Handler) adminQuickButtonsSave(c *gin.Context) {

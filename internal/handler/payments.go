@@ -2,6 +2,8 @@ package handler
 
 import (
         "fmt"
+        "io"
+        "mime/multipart"
         "net/http"
         "os"
         "path/filepath"
@@ -272,7 +274,8 @@ func (h *Handler) adminConfirmPayment(c *gin.Context) {
 }
 
 // adminSettingsLogo uploads the site logo (multipart) and stores it in
-// settings as site_logo_url.
+// settings as site_logo_url. Bila opsi "logo jadi favicon" dicentang, logo
+// yang diunggah sekaligus dipakai sebagai favicon situs.
 func (h *Handler) adminSettingsLogo(c *gin.Context) {
         admin := middleware.CurrentUser(c)
         logoURL, err := h.saveUploadFile(c, "logo_upload", "branding")
@@ -285,8 +288,46 @@ func (h *Handler) adminSettingsLogo(c *gin.Context) {
                 return
         }
         _ = h.settings.Set("site_logo_url", logoURL)
+        if c.PostForm("also_favicon") == "on" {
+                _ = h.settings.Set("favicon_url", logoURL)
+        }
         h.admin.Audit(admin.ID, "settings.logo", "settings", "", logoURL, middleware.ClientIP(c))
         h.redirect(c, "/admin/settings?success=Logo+tersimpan")
+}
+
+// adminSettingsFavicon mengunggah favicon khusus (png/jpg/webp/gif/svg).
+func (h *Handler) adminSettingsFavicon(c *gin.Context) {
+        admin := middleware.CurrentUser(c)
+        faviconURL, err := h.saveUploadFile(c, "favicon_upload", "branding")
+        if err != nil {
+                h.redirect(c, "/admin/settings?error="+sanitizeURLMessage(err.Error()))
+                return
+        }
+        if faviconURL == "" {
+                h.redirect(c, "/admin/settings?error=Tidak+ada+file+favicon+yang+diunggah")
+                return
+        }
+        _ = h.settings.Set("favicon_url", faviconURL)
+        h.admin.Audit(admin.ID, "settings.favicon", "settings", "", faviconURL, middleware.ClientIP(c))
+        h.redirect(c, "/admin/settings?success=Favicon+tersimpan")
+}
+
+// adminSettingsOGImage mengunggah gambar pratinjau (og:image) untuk
+// tautan WhatsApp/Instagram/X (1200x630px idealnya).
+func (h *Handler) adminSettingsOGImage(c *gin.Context) {
+        admin := middleware.CurrentUser(c)
+        ogURL, err := h.saveUploadFile(c, "og_upload", "branding")
+        if err != nil {
+                h.redirect(c, "/admin/settings?error="+sanitizeURLMessage(err.Error()))
+                return
+        }
+        if ogURL == "" {
+                h.redirect(c, "/admin/settings?error=Tidak+ada+gambar+yang+diunggah")
+                return
+        }
+        _ = h.settings.Set("og_image_url", ogURL)
+        h.admin.Audit(admin.ID, "settings.ogimage", "settings", "", ogURL, middleware.ClientIP(c))
+        h.redirect(c, "/admin/settings?success=Gambar+pratinjau+tersimpan")
 }
 
 func sanitizeURLMessage(message string) string {
@@ -315,8 +356,17 @@ func (h *Handler) saveUploadFile(c *gin.Context, field, subdir string) (string, 
         ext := strings.ToLower(filepath.Ext(header.Filename))
         switch ext {
         case ".jpg", ".jpeg", ".png", ".webp", ".gif":
+        case ".svg":
+                // SVG diterima untuk logo/favicon: konten disanitasi (skrip &
+                // event handler dibuang) agar aman disajikan ke publik.
+                if err := sanitizeSVGUpload(file); err != nil {
+                        return "", err
+                }
+                if _, err := file.Seek(0, io.SeekStart); err != nil {
+                        return "", err
+                }
         default:
-                return "", fmt.Errorf("hanya gambar jpg/png/webp/gif yang didukung")
+                return "", fmt.Errorf("hanya gambar jpg/png/webp/gif/svg yang didukung")
         }
         name := uuid.NewString()[:12] + ext
         dir := filepath.Join(uploadsRoot(), subdir)
@@ -341,4 +391,25 @@ func formFloat(c *gin.Context, key string, fallback float64) float64 {
                 return fallback
         }
         return value
+}
+
+// sanitizeSVGUpload membaca seluruh isi file dan membuang elemen/script
+// berbahaya dari SVG. File direset ke posisi awal setelah dibaca bila
+// proses sukses; error menghentikan upload.
+func sanitizeSVGUpload(file multipart.File) error {
+        content, err := io.ReadAll(file)
+        if err != nil {
+                return err
+        }
+        text := string(content)
+        lowered := strings.ToLower(text)
+        for _, marker := range []string{"<script", "javascript:", "onload=", "onclick=", "onerror=", "<foreignobject", "onmouseover="} {
+                if strings.Contains(lowered, marker) {
+                        return fmt.Errorf("file SVG mengandung konten yang tidak diizinkan (%s)", marker)
+                }
+        }
+        if _, err := file.Seek(0, io.SeekStart); err != nil {
+                return err
+        }
+        return nil
 }

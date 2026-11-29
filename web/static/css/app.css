@@ -404,3 +404,100 @@ body.drawer-open{overflow:hidden}
 .cs-menu{border-radius:18px}
 .notice{border-radius:14px}
 code{border-radius:6px}
+
+/* ============================================================
+   TAMPILAN ADMIN MOBILE — kartu rapih, tidak berantakan
+   ============================================================ */
+.admin-page .dashboard-grid{gap:18px}
+.admin-page .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.stat-card{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border:1px solid var(--line);border-radius:16px}
+.stat-card span{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.stat-card strong{font-family:var(--display);font-size:24px;line-height:1.2}
+.stat-card small{color:var(--muted);font-size:12px}
+/* Tabel -> kartu bertumpuk di layar sempit */
+@media (max-width:760px){
+  .admin-page .responsive-table{overflow-x:visible}
+  .admin-page .responsive-table table{border-collapse:collapse}
+  .admin-page .responsive-table thead{display:none}
+  .admin-page .responsive-table tbody tr{display:block;border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px;background:rgba(10,16,34,.45)}
+  .admin-page .responsive-table tbody td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border:0;text-align:right;font-size:13px}
+  .admin-page .responsive-table tbody td::before{content:attr(data-label);flex:0 0 auto;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left}
+  .admin-page .responsive-table tbody td:empty{display:none}
+  .admin-page .dashboard-grid{grid-template-columns:1fr}
+  .admin-page .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .admin-page .stat-card{padding:14px}
+  .admin-page .stat-card strong{font-size:18px}
+  .admin-page .form-grid{grid-template-columns:1fr !important;gap:12px}
+  .admin-page .filter-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .admin-page .filter-bar input[type="search"]{grid-column:1/-1}
+  .admin-page .filter-bar .button,.admin-page .filter-bar a{width:100%;text-align:center;justify-content:center}
+  .admin-page .form-actions{grid-template-columns:1fr 1fr !important}
+  .admin-page .admin-form label,.admin-page .settings-form label,.admin-page .form-card label{display:flex;flex-direction:column;gap:6px}
+  .admin-page input,.admin-page select,.admin-page textarea{width:100%;max-width:100%}
+  .admin-page .admin-mobile-nav{position:sticky;top:68px;z-index:38;display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none;-ms-overflow-style:none;background:rgba(6,10,22,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .admin-page .admin-mobile-nav::-webkit-scrollbar{display:none}
+  .admin-page .admin-mobile-nav a{flex:0 0 auto;padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);background:rgba(15,23,43,.5)}
+  .admin-page .admin-mobile-nav a:hover{color:var(--text);border-color:var(--brand)}
+  .admin-page .dashboard-heading{padding:22px 16px 16px}
+  .admin-page .dashboard-heading h1{font-size:22px}
+  .admin-page .card-heading{padding:14px 16px}
+  .admin-page .table-card{border-radius:16px}
+  .admin-page .pagination{flex-wrap:wrap;gap:8px;justify-content:center}
+  .admin-page .quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+  .voucher-row-item{grid-template-columns:1fr 1fr !important;gap:8px}
+  .customer-cards{grid-template-columns:1fr !important}
+}
+@media (min-width:761px){
+  .customer-cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+}
+/* Form actions: dua tombol berdampingan */
+.form-actions{display:flex;flex-direction:row !important;gap:10px;flex-wrap:wrap}
+.form-actions .button{flex:1 1 160px}
+
+/* ============================================================
+   GRAFIK DASHBOARD (charts.js)
+   ============================================================ */
+.chart-card{padding:0 0 16px}
+.chart-card .card-heading{padding:16px 18px 6px}
+.chart-box{padding:6px 14px 0;overflow-x:auto}
+.chart-svg{width:100%;height:auto;display:block;min-width:560px}
+@media (max-width:760px){.chart-svg{min-width:480px}}
+.chart-grid{stroke:rgba(148,163,184,.14);stroke-width:1}
+.chart-axis-text{fill:var(--muted);font-size:10.5px;font-family:var(--body)}
+.chart-line{fill:none;stroke:var(--brand,#357cff);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart-area{fill:rgba(53,124,255,.14)}
+.chart-dot{fill:#0a1022;stroke:var(--brand,#357cff);stroke-width:2}
+.chart-bar-track{fill:rgba(148,163,184,.1)}
+.chart-bar{fill:var(--brand,#357cff)}
+.chart-bar-label{fill:var(--text);font-size:11.5px;font-family:var(--body)}
+.chart-donut{width:170px;height:170px;margin:4px auto 10px;display:block}
+.chart-donut-total{fill:var(--text);font-size:26px;font-weight:700;font-family:var(--display)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;padding:0 16px 6px;font-size:12px;color:var(--muted)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.chart-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chart-flex{display:flex;flex-direction:column;align-items:center}
+.chart-delta{font-size:12px;color:var(--muted);font-weight:500}
+.chart-up{color:var(--success)}
+.chart-down{color:var(--danger)}
+.chart-grid-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.chart-grid-two{grid-template-columns:1fr}}
+
+/* ============================================================
+   PENGATURAN — tema, navbar, logo
+   ============================================================ */
+.settings-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media (max-width:960px){.settings-cols{grid-template-columns:1fr}}
+.color-input{width:64px;height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg-soft);cursor:pointer}
+.theme-presets{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.theme-presets button{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.16);cursor:pointer;transition:transform .15s ease,border-color .15s ease}
+.theme-presets button:hover{transform:scale(1.12);border-color:#fff}
+.theme-pickers span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.navbar-edit-row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:end;border:1px dashed var(--line);border-radius:12px;padding:10px}
+.navbar-edit-row small{display:block;color:var(--muted);margin-bottom:4px}
+.navbar-edit-row input{width:100%}
+@media (max-width:680px){.navbar-edit-row{grid-template-columns:1fr}}
+.expiry-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:4px 0 14px;background:rgba(10,16,34,.5)}
+.expiry-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.expiry-date{font-family:var(--display);font-size:15px}
+.session-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.quick-button-edit,.navbar-edit-row{margin-bottom:10px}

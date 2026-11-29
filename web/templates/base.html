@@ -5,9 +5,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#070b18">
-  <meta name="description" content="MOUNT STORE — marketplace produk digital premium dengan pemrosesan otomatis dan pembayaran terverifikasi.">
+  <meta name="description" content="{{settingValue (index .Settings "store_description")}}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{settingValue (index .Settings "store_name")}}">
+  <meta property="og:title" content="{{.Title}}">
+  <meta property="og:description" content="{{settingValue (index .Settings "store_description")}}">
+  {{if .OGImageURL}}<meta property="og:image" content="{{if hasPrefix .OGImageURL "http"}}{{safeURL .OGImageURL}}{{else}}{{safeURL .AppURL}}{{safeURL .OGImageURL}}{{end}}">{{end}}
+  <meta name="twitter:card" content="{{if .OGImageURL}}summary_large_image{{else}}summary{{end}}">
+  {{if .OGImageURL}}<meta name="twitter:image" content="{{if hasPrefix .OGImageURL "http"}}{{safeURL .OGImageURL}}{{else}}{{safeURL .AppURL}}{{safeURL .OGImageURL}}{{end}}">{{end}}
   <title>{{.Title}}</title>
-  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  {{if .FaviconURL}}<link rel="icon" href="{{safeURL .FaviconURL}}" type="{{if hasSuffix .FaviconURL ".svg"}}image/svg+xml{{else}}image/png{{end}}">
+  <link rel="apple-touch-icon" href="{{safeURL .FaviconURL}}">{{if ne .FaviconURL .LogoURL}}{{if .LogoURL}}<link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{end}}{{end}}{{else if .LogoURL}}<link rel="icon" href="{{safeURL .LogoURL}}"><link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{else}}<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/images/ant-happy.svg">{{end}}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -70,8 +78,9 @@
     {{else}}
       <nav class="main-nav" aria-label="Navigasi utama">
         {{if and .User (eq .User.Role "admin")}}<a href="/admin" class="nav-link-icon">Control Center</a>{{end}}
+        {{if .NavbarLinks}}{{range .NavbarLinks}}<a href="{{safeURL .link}}" class="nav-link-icon">{{.label}}</a>{{end}}{{else}}
         <a href="/faq" class="nav-link-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 2.9-1 4.4-2 5.5-.6.6-.2 1.5.7 1.5h16.6c.9 0 1.3-.9.7-1.5-1-1.1-2-2.6-2-5.5a7 7 0 0 0-7-7Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/></svg>Bantuan</a>
-        <a href="/contact" class="nav-link-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5Z"/></svg>Kontak</a>
+        <a href="/contact" class="nav-link-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5Z"/></svg>Kontak</a>{{end}}
         {{if .User}}<a href="/notifications" class="nav-link-icon nav-bell" aria-label="Notifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6c0 2.5-.8 3.8-1.7 4.7-.5.6-.1 1.3.6 1.3h14.2c.7 0 1.1-.7.6-1.3-.9-.9-1.7-2.2-1.7-4.7a6 6 0 0 0-6-6Z"/><path d="M9.8 18.5a2.4 2.4 0 0 0 4.4 0"/></svg>Notifikasi{{if .Unread}}<span class="bell-badge">{{.Unread}}</span>{{end}}</a>{{end}}
       </nav>
       <div class="nav-actions">
@@ -143,10 +152,10 @@
       <p class="drawer-label">Menu Utama</p>
       <a href="/"><span class="drawer-ico">⌂</span>Beranda</a>
       <a href="/products"><span class="drawer-ico">▣</span>Semua Produk</a>
-      <a href="/check-username"><span class="drawer-ico">⌕</span>Cek Username</a>
+      {{if .NavbarLinks}}{{range .NavbarLinks}}<a href="{{safeURL .link}}"><span class="drawer-ico">◆</span>{{.label}}</a>{{end}}{{else}}<a href="/check-username"><span class="drawer-ico">⌕</span>Cek Username</a>
       <a href="/payment-methods"><span class="drawer-ico">▤</span>Metode Pembayaran</a>
       <a href="/transactions"><span class="drawer-ico">↗</span>Transaksi</a>
-      <a href="/reseller"><span class="drawer-ico">％</span>Reseller</a>
+      <a href="/reseller"><span class="drawer-ico">％</span>Reseller</a>{{end}}
       <p class="drawer-label">Bantuan</p>
       <a href="/faq"><span class="drawer-ico">?</span>FAQ / Bantuan</a>
       <a href="/contact"><span class="drawer-ico">✆</span>Kontak</a>
@@ -241,6 +250,7 @@
   </nav>
   {{end}}
   {{if .TurnstileRequired}}<script src="/static/js/turnstile.js" defer></script>{{end}}
+  {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js" defer></script><script src="/static/js/charts.js" defer></script>{{end}}
   <script src="/static/js/app.js" defer></script>
 </body>
 </html>

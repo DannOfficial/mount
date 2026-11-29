@@ -3,6 +3,90 @@
 
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
+<div class="dashboard-grid settings-cols">
+<form class="glass-card settings-form" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Tema situs</h2>
+  <p class="microcopy">Warna utama dipakai untuk tombol, tautan aktif, dan aksen seluruh halaman. Pilih preset atau tentukan warna sendiri.</p>
+  <div class="theme-pickers">
+    <label><span>Warna utama (brand)</span><input type="color" name="brand_primary" id="brandColor" value="{{settingValue (index .Settings "brand_primary")}}" class="color-input"></label>
+    <div class="theme-presets" id="brandPresets">
+      <button type="button" data-color="#3b82f6" style="background:#3b82f6" aria-label="Biru"></button>
+      <button type="button" data-color="#357cff" style="background:#357cff" aria-label="Biru terang"></button>
+      <button type="button" data-color="#46dca0" style="background:#46dca0" aria-label="Hijau"></button>
+      <button type="button" data-color="#f6c760" style="background:#f6c760" aria-label="Kuning"></button>
+      <button type="button" data-color="#ff7089" style="background:#ff7089" aria-label="Merah muda"></button>
+      <button type="button" data-color="#a78bfa" style="background:#a78bfa" aria-label="Ungu"></button>
+      <button type="button" data-color="#4be5ff" style="background:#4be5ff" aria-label="Cyan"></button>
+      <button type="button" data-color="#f97316" style="background:#f97316" aria-label="Oranye"></button>
+    </div>
+    <p class="form-hint">Simpan untuk menerapkan ke seluruh halaman toko.</p>
+  </div>
+  <button class="button button-primary">Simpan Tema</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings/navbar">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Navbar (menu atas situs)</h2>
+  <p class="microcopy">Isi label + link internal (contoh: /products, /faq). Kosongkan label untuk menghapus baris. Bila semua kosong, menu default (Bantuan, Kontak) dipakai. Link eksternal tidak diizinkan demi keamanan.</p>
+  <div class="form-grid">
+    {{$nav := .NavbarLinks}}
+    {{range $i, $n := slice "1" "2" "3" "4" "5" "6"}}
+    <div class="navbar-edit-row">
+      <small>Menu {{add $i 1}}</small>
+      <input name="nav_label{{add $i 1}}" value="{{index $nav $i "label"}}" placeholder="Label (contoh: Produk)" maxlength="30">
+      <input name="nav_link{{add $i 1}}" value="{{index $nav $i "link"}}" placeholder="/products" maxlength="200">
+    </div>
+    {{end}}
+  </div>
+  <button class="button button-primary">Simpan Navbar</button>
+</form>
+</div>
+
+<div class="dashboard-grid settings-cols">
+<form class="glass-card settings-form" method="post" action="/admin/settings/logo" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Logo toko</h2>
+  <p class="microcopy">Unggah logo (jpg/png/webp/gif/svg maks 2MB) — langsung dipakai di header situs. Logo saat ini: {{if (settingValue (index .Settings "site_logo_url"))}}aktif{{else}}default semut{{end}}.</p>
+  <div class="form-grid">
+    <label class="upload-label">File logo (jpg/png/webp/gif/svg)<input type="file" name="logo_upload" accept="image/*,.svg" required></label>
+    <label class="checkbox-label"><input type="checkbox" name="also_favicon" checked> Jadikan favicon (ikon tab browser)</label>
+  </div>
+  <button class="button button-primary">Simpan Logo</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings/favicon" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Favicon (ikon tab &amp; pratinjau)</h2>
+  <p class="microcopy">Ikon terpisah dari logo — muncul di tab browser, bookmark, dan ikon aplikasi. SVG direkomendasikan (tajam di semua ukuran). Status: {{if .FaviconURL}}aktif{{else}}default{{end}}.</p>
+  <div class="form-grid">
+    <label class="upload-label">File favicon (png/svg)<input type="file" name="favicon_upload" accept="image/*,.svg" required></label>
+  </div>
+  <button class="button button-primary">Simpan Favicon</button>
+</form>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings/ogimage" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Icon pratinjau (meta share)</h2>
+  <p class="microcopy">Gambar yang muncul saat link situs dibagikan ke WhatsApp/Instagram/X (og:image). Idealnya 1200x630px. Status: {{if .OGImageURL}}aktif{{else}}belum ada{{end}}.</p>
+  <div class="form-grid">
+    <label class="upload-label">Gambar pratinjau (jpg/png)<input type="file" name="og_upload" accept="image/*" required></label>
+  </div>
+  <button class="button button-primary">Simpan Gambar Pratinjau</button>
+</form>
+</div>
+
+<form class="glass-card settings-form" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Keamanan login — Google &amp; captcha</h2>
+  <p class="microcopy">Login Google dan captcha Cloudflare Turnstile aktif bila kredensial dari environment (.env / Vercel) tersedia. Turnstile melindungi form masuk, daftar, dan lupa password dari bot.</p>
+  <div class="form-grid">
+    <label><span>Login dengan Google</span><select name="google_login_enabled"><option value="true" {{if eq (settingValue (index .Settings "google_login_enabled")) "true"}}selected{{end}}>Aktif (tombol Google di halaman masuk)</option><option value="false" {{if eq (settingValue (index .Settings "google_login_enabled")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+    <label><span>Captcha Cloudflare (Turnstile)</span><select name="turnstile_required"><option value="true" {{if eq (settingValue (index .Settings "turnstile_required")) "true"}}selected{{end}}>Wajib di form masuk/daftar</option><option value="false" {{if eq (settingValue (index .Settings "turnstile_required")) "false"}}selected{{end}}>Nonaktif</option></select></label>
+  </div>
+  <button class="button button-primary">Simpan Keamanan Login</button>
+</form>
+
 <form class="glass-card settings-form" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Layanan Pelanggan (CS) — widget mengambang</h2>
@@ -15,16 +99,6 @@
     <label><span>Teks sapaan widget CS</span><input name="cs_widget_text" value="{{settingValue (index .Settings "cs_widget_text")}}" placeholder="Butuh bantuan? Chat CS kami sekarang" maxlength="80"></label>
   </div>
   <button class="button button-primary">Simpan Kontak CS</button>
-</form>
-
-<form class="glass-card settings-form" method="post" action="/admin/settings/logo" enctype="multipart/form-data">
-  <input type="hidden" name="_csrf" value="{{.CSRF}}">
-  <h2>Logo toko (import gambar)</h2>
-  <p class="microcopy">Unggah logo (jpg/png/webp/gif maks 2MB) — langsung dipakai di header situs. Logo saat ini: {{if (settingValue (index .Settings "site_logo_url"))}}aktif{{else}}default semut{{end}}.</p>
-  <div class="form-grid">
-    <label class="upload-label">File logo<input type="file" name="logo_upload" accept="image/*" required></label>
-  </div>
-  <button class="button button-primary">Simpan Logo</button>
 </form>
 
 <form class="glass-card settings-form" method="post" action="/admin/settings/quickbuttons">
@@ -46,6 +120,14 @@
   <button class="button button-primary">Simpan Tombol Cepat</button>
 </form>
 
-<form class="glass-card settings-form" method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="{{.CSRF}}"><div class="settings-grid">{{range .AdminSettings}}<label><span>{{.Key}}</span><small>{{.Category}}</small>{{if or (eq .Value "true") (eq .Value "false")}}<select name="{{.Key}}"><option value="true" {{if eq .Value "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Value "false"}}selected{{end}}>Nonaktif</option></select>{{else}}<input name="{{.Key}}" value="{{settingValue .Value}}">{{end}}</label>{{end}}</div><button class="button button-primary">Simpan Pengaturan</button></form>
+<form class="glass-card settings-form" method="post" action="/admin/settings"><input type="hidden" name="_csrf" value="{{.CSRF}}"><div class="settings-grid">{{range .AdminSettings}}{{if and (ne .Key "navbar_links") (ne .Key "favicon_url") (ne .Key "og_image_url") (ne .Key "brand_primary") (ne .Key "google_login_enabled") (ne .Key "turnstile_required") (ne .Key "contact_whatsapp") (ne .Key "contact_telegram") (ne .Key "social_instagram") (ne .Key "contact_email") (ne .Key "cs_widget_text") (ne .Key "site_logo_url")}}<label><span>{{.Key}}</span><small>{{.Category}}</small>{{if or (eq .Value "true") (eq .Value "false")}}<select name="{{.Key}}"><option value="true" {{if eq .Value "true"}}selected{{end}}>Aktif</option><option value="false" {{if eq .Value "false"}}selected{{end}}>Nonaktif</option></select>{{else}}<input name="{{.Key}}" value="{{settingValue .Value}}">{{end}}</label>{{end}}{{end}}</div><button class="button button-primary">Simpan Pengaturan</button></form>
+<script>
+(function(){
+  var input=document.getElementById('brandColor');if(!input)return;
+  document.querySelectorAll('#brandPresets button').forEach(function(btn){
+    btn.addEventListener('click',function(){input.value=btn.getAttribute('data-color');});
+  });
+})();
+</script>
 {{end}}
 {{template "base" .}}

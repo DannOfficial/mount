@@ -49,6 +49,54 @@
 
   let appliedVoucher = { code: '', discount: 0, valid: false };
 
+  // Validasi ulang voucher ke server terhadap produk (denominasi) yang
+  // sedang dipilih. Dipanggil saat apply manual maupun otomatis saat
+  // denominasi berganti — agar diskon & syarat min. belanja selalu
+  // dihitung dari nominal yang benar (bukan nominal lama).
+  async function revalidateVoucher(code, options) {
+    const opts = options || {};
+    if (!code) {
+      appliedVoucher = { code: '', discount: 0, valid: false };
+      renderTotals();
+      return;
+    }
+    const body = new URLSearchParams();
+    body.set('code', code);
+    body.set('product_id', form.querySelector('[name="product_id"]')?.value || productId);
+    if (csrfField) body.set('_csrf', csrfField.value);
+    try {
+      const response = await fetch('/api/v1/voucher/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+        body: body.toString()
+      });
+      const data = await response.json();
+      if (data.valid) {
+        appliedVoucher = { code, discount: Number(data.discount) || 0, valid: true };
+        if (voucherFeedback && !opts.silent) {
+          voucherFeedback.textContent = 'Voucher ' + code + ' aktif — hemat ' + money(appliedVoucher.discount);
+          voucherFeedback.className = 'voucher-feedback ok';
+        } else if (voucherFeedback && opts.silent) {
+          voucherFeedback.textContent = 'Voucher ' + code + ' diperbarui — hemat ' + money(appliedVoucher.discount);
+          voucherFeedback.className = 'voucher-feedback ok';
+        }
+      } else {
+        appliedVoucher = { code: '', discount: 0, valid: false };
+        if (voucherFeedback) {
+          voucherFeedback.textContent = (opts.reason ? opts.reason + ' — ' : '') + (data.error || 'Voucher tidak dapat digunakan.');
+          voucherFeedback.className = 'voucher-feedback err';
+        }
+        if (voucherInput) voucherInput.value = '';
+      }
+    } catch (error) {
+      if (voucherFeedback && !opts.silent) {
+        voucherFeedback.textContent = 'Gagal memeriksa voucher: ' + error.message;
+        voucherFeedback.className = 'voucher-feedback err';
+      }
+    }
+    renderTotals();
+  }
+
   function input(name) {
     return form.querySelector('[data-checkout="' + name + '"]');
   }
@@ -127,46 +175,14 @@
     }
   }
 
-  voucherApply?.addEventListener('click', async () => {
+  voucherApply?.addEventListener('click', () => {
     const code = (voucherInput?.value || '').trim().toUpperCase();
     if (!code) {
       if (voucherFeedback) { voucherFeedback.textContent = 'Masukkan kode voucher dulu.'; voucherFeedback.className = 'voucher-feedback err'; }
       return;
     }
     voucherApply.classList.add('is-loading');
-    try {
-      const body = new URLSearchParams();
-      body.set('code', code);
-      // product_id harus dibaca real-time: denominasi bisa berganti
-      // setelah halaman dimuat, dan voucher divalidasi terhadap nominal
-      // yang sedang dipilih.
-      body.set('product_id', form.querySelector('[name="product_id"]')?.value || productId);
-      if (csrfField) body.set('_csrf', csrfField.value);
-      const response = await fetch('/api/v1/voucher/preview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
-        body: body.toString()
-      });
-      const data = await response.json();
-      if (data.valid) {
-        appliedVoucher = { code, discount: Number(data.discount) || 0, valid: true };
-        if (voucherFeedback) {
-          voucherFeedback.textContent = 'Voucher ' + code + ' aktif — hemat ' + money(appliedVoucher.discount);
-          voucherFeedback.className = 'voucher-feedback ok';
-        }
-      } else {
-        appliedVoucher = { code: '', discount: 0, valid: false };
-        if (voucherFeedback) {
-          voucherFeedback.textContent = data.error || 'Voucher tidak dapat digunakan.';
-          voucherFeedback.className = 'voucher-feedback err';
-        }
-      }
-    } catch (error) {
-      if (voucherFeedback) { voucherFeedback.textContent = 'Gagal memeriksa voucher: ' + error.message; voucherFeedback.className = 'voucher-feedback err'; }
-    } finally {
-      voucherApply.classList.remove('is-loading');
-    }
-    renderTotals();
+    revalidateVoucher(code).finally(() => voucherApply.classList.remove('is-loading'));
   });
 
   const methodCards = document.querySelectorAll('.pay-method');
@@ -194,7 +210,14 @@
     if (baseField) baseField.value = radio.dataset.price;
     const reseller = document.getElementById('resellerPrice');
     if (reseller) reseller.value = '';
-    renderTotals();
+    // Voucher divalidasi ulang otomatis (realtime) terhadap nominal baru:
+    // diskon persen berubah, dan syarat min. belanja bisa gagal di nominal
+    // yang lebih kecil — jangan biarkan diskon basi tampil di total.
+    if (appliedVoucher.valid && appliedVoucher.code) {
+      revalidateVoucher(appliedVoucher.code, { silent: true, reason: 'Nominal berubah' });
+    } else {
+      renderTotals();
+    }
   }
   denomRadios.forEach((radio) => {
     radio.addEventListener('change', () => { if (radio.checked) selectDenomination(radio); });
