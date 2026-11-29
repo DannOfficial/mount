@@ -280,6 +280,7 @@ func (h *Handler) Router() *gin.Engine {
         router.POST("/unsubscribe", h.unsubscribe)
         router.GET("/check-username", h.checkUsernamePage)
         router.POST("/api/v1/check-username", h.apiCheckUsername)
+        router.POST("/api/v1/site-challenge", h.siteChallenge)
         router.GET("/payment-methods", h.paymentMethodsPage)
         router.GET("/reseller", h.resellerPage)
         router.GET("/transactions", h.transactionsPage)
