@@ -3,8 +3,12 @@
   "framework": "go",
   "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": "/api"
+      "source": "/",
+      "destination": "/api?__mount_path=/"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api?__mount_path=/:path*"
     }
   ]
 }
