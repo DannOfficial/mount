@@ -235,3 +235,15 @@
   .wt-stats { grid-template-columns: 1fr; gap: 8px; }
   .wt-flag-badge { width: 18px; height: 18px; top: 5px; left: 5px; }
 }
+
+
+/* Cloudflare Turnstile homepage security panel */
+.turnstile-home-card{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 22px;padding:20px 24px;border:1px solid rgba(105,145,255,.22);border-radius:18px;background:linear-gradient(135deg,rgba(24,39,77,.78),rgba(11,18,36,.88));box-shadow:0 14px 36px rgba(0,0,0,.16)}
+.turnstile-home-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
+.turnstile-home-copy strong{font-size:1rem;color:var(--text,#f5f7ff)}
+.turnstile-home-copy small{color:var(--muted,#9ca8c3);font-size:.84rem}
+.turnstile-home-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.turnstile-home-form .cf-turnstile{min-height:65px}
+.turnstile-home-form .form-hint{flex-basis:100%;margin:0}
+.turnstile-home-form button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){.turnstile-home-card{align-items:stretch;flex-direction:column;gap:14px;padding:16px}.turnstile-home-form{align-items:flex-start;flex-direction:column}.turnstile-home-form .cf-turnstile{max-width:100%;overflow:hidden}}
