@@ -2,7 +2,7 @@ package handler
 
 import (
 	"github.com/gin-gonic/gin"
-	"mountstore/internal/bot"
+	"mountstore/internal/bot/botview"
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/middleware"
 	"strings"
@@ -29,11 +29,11 @@ func (h *Handler) adminBot(c *gin.Context) {
 	if !status.LastChecked.IsZero() {
 		lastCheckedText = status.LastChecked.In(time.FixedZone("WIB", 7*3600)).Format("2006-01-02 15:04")
 	}
-	managerStatus := bot.ManagerStatus{}
-	var logs []bot.LogEntry
-	var botUsers, botGroups []bot.BotUser
+	managerStatus := botview.ManagerStatus{}
+	var logs []botview.LogEntry
+	var botUsers, botGroups []botview.UserRow
 	if h.botManager != nil {
-		managerStatus = h.botManager.Snapshot()
+		managerStatus = h.botManager.RuntimeStatus()
 		logs = h.botManager.RecentLogs(80)
 		botUsers = h.botManager.BotUsers(100)
 		botGroups = h.botManager.BotGroups(50)

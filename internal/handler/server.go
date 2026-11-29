@@ -11,7 +11,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
-	"mountstore/internal/bot"
+	"mountstore/internal/bot/botview"
 	"mountstore/internal/bot/bridge"
 	"mountstore/internal/config"
 	"mountstore/internal/domain"
@@ -42,7 +42,7 @@ type Handler struct {
 	emails       *email.Service
 	hub          *service.Hub
 	botBridge    *bridge.Bridge
-	botManager   *bot.Manager
+	botManager   BotManagerControl
 	suppliers    map[string]supplier.Adapter
 	google       oauth2.Config
 	oidcVerifier oidcTokenVerifier
@@ -186,7 +186,18 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
 	}
 	return &Handler{cfg: cfg, repo: repo, auth: auth, settings: settings, commerce: commerce, admin: admin, notify: notify, emails: emails, hub: hub, botBridge: botBridge, suppliers: suppliers, google: googleConfig, templates: templates}, nil
 }
-func (h *Handler) SetBotManager(m *bot.Manager) {
+
+type BotManagerControl interface {
+	Start() error
+	Stop() error
+	Restart() error
+	RuntimeStatus() botview.ManagerStatus
+	RecentLogs(limit int) []botview.LogEntry
+	BotUsers(limit int) []botview.UserRow
+	BotGroups(limit int) []botview.UserRow
+}
+
+func (h *Handler) SetBotManager(m BotManagerControl) {
 	h.botManager = m
 }
 func (h *Handler) googleVerifier(ctx context.Context) (oidcTokenVerifier, error) {

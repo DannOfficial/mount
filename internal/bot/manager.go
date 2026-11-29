@@ -8,6 +8,7 @@ import (
 	waLog "github.com/polymorfa/hypermeow/util/log"
 	"io"
 	"log"
+	"mountstore/internal/bot/botview"
 	"mountstore/internal/bot/bridge"
 	botcommands "mountstore/internal/bot/commands"
 	botcore "mountstore/internal/bot/core"
@@ -20,26 +21,6 @@ import (
 	"time"
 )
 
-type LogEntry struct {
-	Time     time.Time `json:"time"`
-	Level    string    `json:"level"`
-	Category string    `json:"category"`
-	Message  string    `json:"message"`
-}
-type BotUser struct {
-	JID      string
-	LastSeen time.Time
-	Active   bool
-	Store    string
-}
-type ManagerStatus struct {
-	Enabled      bool
-	Running      bool
-	StartedAt    time.Time
-	LastAction   string
-	LastActionAt time.Time
-	LastError    string
-}
 type botInstance struct {
 	cancel     context.CancelFunc
 	done       chan struct{}
@@ -60,7 +41,7 @@ type Manager struct {
 	lastAction   string
 	lastActionAt time.Time
 	logMu        sync.Mutex
-	logs         []LogEntry
+	logs         []botview.LogEntry
 	botDB        *sql.DB
 	stdLog       *log.Logger
 }
@@ -98,11 +79,11 @@ func NewManager(storeDBPath string) *Manager {
 	return m
 }
 func (m *Manager) Bridge() *bridge.Bridge { return m.bridge }
-func (m *Manager) Snapshot() ManagerStatus {
+func (m *Manager) RuntimeStatus() botview.ManagerStatus {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	running := m.instance != nil
-	status := ManagerStatus{Enabled: m.opts.Enabled, Running: running, LastError: m.lastError}
+	status := botview.ManagerStatus{Enabled: m.opts.Enabled, Running: running, LastError: m.lastError}
 	if running {
 		status.StartedAt = m.instance.startedAt
 	}
@@ -113,7 +94,7 @@ func (m *Manager) Snapshot() ManagerStatus {
 	return status
 }
 func (m *Manager) record(level, category, message string) {
-	entry := LogEntry{Time: time.Now(), Level: level, Category: category, Message: strings.TrimSpace(message)}
+	entry := botview.LogEntry{Time: time.Now(), Level: level, Category: category, Message: strings.TrimSpace(message)}
 	m.logMu.Lock()
 	m.logs = append(m.logs, entry)
 	if len(m.logs) > 400 {
@@ -146,7 +127,7 @@ func (m *Manager) botDBHandle() *sql.DB {
 	m.botDB = db
 	return db
 }
-func (m *Manager) RecentLogs(limit int) []LogEntry {
+func (m *Manager) RecentLogs(limit int) []botview.LogEntry {
 	if limit <= 0 || limit > 400 {
 		limit = 60
 	}
@@ -159,7 +140,7 @@ func (m *Manager) RecentLogs(limit int) []LogEntry {
 	if start < 0 {
 		start = 0
 	}
-	out := make([]LogEntry, len(m.logs)-start)
+	out := make([]botview.LogEntry, len(m.logs)-start)
 	copy(out, m.logs[start:])
 	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
 		out[i], out[j] = out[j], out[i]
@@ -183,7 +164,7 @@ func (w ringLogWriter) Write(p []byte) (int, error) {
 			category = "bot"
 		}
 		w.m.logMu.Lock()
-		w.m.logs = append(w.m.logs, LogEntry{Time: time.Now(), Level: level, Category: category, Message: text})
+		w.m.logs = append(w.m.logs, botview.LogEntry{Time: time.Now(), Level: level, Category: category, Message: text})
 		if len(w.m.logs) > 400 {
 			w.m.logs = w.m.logs[len(w.m.logs)-400:]
 		}
@@ -205,7 +186,7 @@ type teeWaLogger struct {
 func (t teeWaLogger) outputf(level, msg string, args ...interface{}) {
 	text := fmt.Sprintf(msg, args...)
 	t.m.logMu.Lock()
-	t.m.logs = append(t.m.logs, LogEntry{Time: time.Now(), Level: strings.ToLower(level), Category: "whatsapp", Message: text})
+	t.m.logs = append(t.m.logs, botview.LogEntry{Time: time.Now(), Level: strings.ToLower(level), Category: "whatsapp", Message: text})
 	if len(t.m.logs) > 400 {
 		t.m.logs = t.m.logs[len(t.m.logs)-400:]
 	}
@@ -290,7 +271,7 @@ func (m *Manager) Restart() error {
 	m.record("bot", "restart", "bot WhatsApp direstart dari Control Center")
 	return nil
 }
-func (m *Manager) BotUsers(limit int) []BotUser {
+func (m *Manager) BotUsers(limit int) []botview.UserRow {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
@@ -304,9 +285,9 @@ func (m *Manager) BotUsers(limit int) []BotUser {
 	}
 	defer rows.Close()
 	cutoff := time.Now().Add(-24 * time.Hour)
-	var out []BotUser
+	var out []botview.UserRow
 	for rows.Next() {
-		var user BotUser
+		var user botview.UserRow
 		var seen sql.NullString
 		if err := rows.Scan(&user.JID, &seen); err != nil {
 			continue
@@ -326,7 +307,7 @@ func (m *Manager) BotUsers(limit int) []BotUser {
 	}
 	return out
 }
-func (m *Manager) BotGroups(limit int) []BotUser {
+func (m *Manager) BotGroups(limit int) []botview.UserRow {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
@@ -340,9 +321,9 @@ func (m *Manager) BotGroups(limit int) []BotUser {
 	}
 	defer rows.Close()
 	cutoff := time.Now().Add(-24 * time.Hour)
-	var out []BotUser
+	var out []botview.UserRow
 	for rows.Next() {
-		var group BotUser
+		var group botview.UserRow
 		var name sql.NullString
 		var seen sql.NullString
 		if err := rows.Scan(&group.JID, &name, &seen); err != nil {
