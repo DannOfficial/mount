@@ -5,7 +5,7 @@
   <div class="card-heading"><h2>Daftar banner</h2><small>Jadwal menggunakan WIB</small></div>
   {{range .Banners}}
   <article class="banner-row">
-    <img src="{{safeURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Banner{{end}}" loading="lazy">
+    <img src="{{safeImageURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Banner{{end}}" loading="lazy">
     <div><strong>{{if .Title}}{{.Title}}{{else}}(tanpa judul){{end}}</strong><small>{{.Position}} · urutan {{.Placement}} · {{if .Active}}aktif{{else}}nonaktif{{end}} · {{if .StartsAt}}{{datetime .StartsAt}}{{else}}tanpa awal{{end}} → {{if .EndsAt}}{{datetime .EndsAt}}{{else}}tanpa akhir{{end}}</small></div>
     <div class="card-actions">
       <a href="/admin/banners?edit={{.ID}}" class="text-button">Edit</a>
