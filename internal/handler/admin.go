@@ -593,9 +593,9 @@ func (h *Handler) adminSettingsSave(c *gin.Context) {
         h.redirect(c, "/admin/settings?success=1")
 }
 func (h *Handler) syncSpecialProducts() {
-        price := int64(h.settings.Int("reseller_plan_price", 100000))
-        if price <= 0 {
-                price = 100000
+        price := int64(h.settings.Int("reseller_plan_price", 0))
+        if price < 0 {
+                price = 0
                 _ = h.settings.Set("reseller_plan_price", price)
         }
         if err := h.repo.DB.Model(&domain.Product{}).Where("id = ?", service.ResellerPlanProductID).Update("selling_price", price).Error; err != nil {
