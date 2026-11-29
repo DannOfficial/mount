@@ -2,7 +2,7 @@
 <section class="narrow-section section-pad">
   <span class="eyebrow">PROGRAM RESELLER</span>
   <h1>Join Reseller MOUNT STORE.</h1>
-  <p class="page-sub">Aktifkan keanggotaan reseller secara gratis dan dapatkan harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
+  <p class="page-sub">Aktifkan keanggotaan reseller dan dapatkan harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
 
   {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
@@ -25,12 +25,13 @@
   </div>
 
   <div class="glass-card reseller-join-card">
-    <div class="reseller-price"><small>Biaya aktivasi</small><strong>Rp0</strong><small>Gratis · {{.Days}} hari</small></div>
+    <div class="reseller-price"><small>Biaya aktivasi</small><strong>{{money .PlanPrice}}</strong><small>{{if eq .PlanPrice 0}}Aktivasi tanpa pembayaran{{else}}Pembayaran melalui Kasera{{end}} · {{.Days}} hari</small></div>
     <form method="post" action="/reseller/join">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
-      <button class="button button-primary button-large full-width" type="submit">Aktifkan Reseller Gratis <span>↗</span></button>
+      {{if gt .PlanPrice 0}}<input type="hidden" name="pay_method_choice" value="invoice">{{end}}
+      <button class="button button-primary button-large full-width" type="submit">{{if eq .PlanPrice 0}}Aktifkan Reseller{{else}}Bayar &amp; Aktifkan Reseller{{end}} <span>↗</span></button>
     </form>
-    <p class="microcopy">Keanggotaan reseller langsung aktif setelah kamu menekan tombol aktivasi. Tidak ada pembayaran yang diperlukan.</p>
+    <p class="microcopy">{{if eq .PlanPrice 0}}Aktivasi langsung tanpa invoice. Harga aktivasi dapat diatur oleh admin.{{else}}Kamu akan diarahkan ke halaman pembayaran Kasera. Reseller aktif otomatis setelah pembayaran terverifikasi.{{end}}</p>
   </div>
   {{else}}
   <div class="alert alert-warning">Program reseller sedang ditutup sementara. Pantau halaman ini atau hubungi CS.</div>
