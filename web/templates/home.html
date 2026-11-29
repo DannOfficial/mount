@@ -6,7 +6,7 @@
     <div class="wt-hero-track" id="wtHeroTrack">
       {{range .Banners}}
       <a class="wt-hero-slide" href="{{if .Link}}{{safeURL .Link}}{{else if .ProductSlug}}/checkout/{{.ProductSlug}}{{else}}#{{end}}"{{if .Link}} target="_blank" rel="noopener noreferrer"{{end}}>
-        <img src="{{safeURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Promo MOUNT STORE{{end}}" loading="lazy">
+        <img src="{{safeImageURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Promo MOUNT STORE{{end}}" loading="lazy">
       </a>
       {{end}}
     </div>
