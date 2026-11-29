@@ -1,7 +1,9 @@
 package handler
 import (
+        "encoding/base64"
         "encoding/json"
         "fmt"
+        "io"
         "github.com/gin-gonic/gin"
         "mime"
         "mountstore/internal/domain"
@@ -885,11 +887,11 @@ func (h *Handler) adminBannerSave(c *gin.Context) {
         _ = c.Request.ParseMultipartForm(1 << 20)
         link := strings.TrimSpace(c.PostForm("link"))
         imageURL := strings.TrimSpace(c.PostForm("image_url"))
-        if uploadURL, err := h.saveUploadFile(c, "image_upload", "banners"); err != nil {
+        if uploaded, err := bannerImageDataURL(c, "image_upload"); err != nil {
                 h.redirect(c, "/admin/banners?error="+sanitizeURLMessage(err.Error()))
                 return
-        } else if uploadURL != "" {
-                imageURL = uploadURL
+        } else if uploaded != "" {
+                imageURL = uploaded
         }
         if link != "" && !validHTTPSURL(link) && !strings.HasPrefix(link, "/") {
                 h.redirect(c, "/admin/banners?error=Link+harus+http(s)+atau+path+internal")
@@ -910,6 +912,20 @@ func (h *Handler) adminBannerSave(c *gin.Context) {
         }
         h.admin.Audit(admin.ID, "banner.save", "banner", banner.ID, "", middleware.ClientIP(c))
         h.redirect(c, "/admin/banners?success=1")
+}
+// bannerImageDataURL stores uploads in the banner record, avoiding ephemeral /tmp storage on Vercel.
+func bannerImageDataURL(c *gin.Context, field string) (string, error) {
+    file, header, err := c.Request.FormFile(field)
+    if err == http.ErrMissingFile { return "", nil }
+    if err != nil { return "", err }
+    defer file.Close()
+    if header.Size <= 0 || header.Size > 2<<20 { return "", fmt.Errorf("ukuran gambar banner maksimal 2MB") }
+    raw, err := io.ReadAll(io.LimitReader(file, (2<<20)+1))
+    if err != nil { return "", err }
+    if len(raw) == 0 || len(raw) > 2<<20 { return "", fmt.Errorf("ukuran gambar banner maksimal 2MB") }
+    contentType := http.DetectContentType(raw)
+    switch contentType { case "image/png", "image/jpeg", "image/gif", "image/webp": default: return "", fmt.Errorf("format gambar harus PNG, JPG, GIF, atau WebP") }
+    return "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(raw), nil
 }
 func (h *Handler) adminBannerDelete(c *gin.Context) {
         admin := middleware.CurrentUser(c)
