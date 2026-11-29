@@ -79,7 +79,7 @@ func (h *Handler) adminProductSave(c *gin.Context) {
                 Stock: formInt(c, "stock", 0), UnlimitedStock: formBool(c, "unlimited_stock"), Status: c.PostForm("status"), Visible: formBool(c, "visible"),
                 Featured: formBool(c, "featured"), Popular: formBool(c, "popular"), RequiredFields: c.PostForm("required_fields"),
         }
-        if !validHTTPURL(input.ImageURL) {
+        if !validHTTPURL(input.ImageURL) && !validInternalURL(input.ImageURL) {
                 input.ImageURL = ""
         }
         id := c.Param("id")
