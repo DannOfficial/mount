@@ -115,16 +115,20 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
                         if validHTTPURL(value) && value != "" || validInternalURL(value) {
                                 return template.URL(value)
                         }
-                        const prefix = "data:image/png;base64,"
-                        if strings.HasPrefix(value, prefix) {
-                                raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(value, prefix))
-                                if err == nil && len(raw) >= 8 && len(raw) <= 2<<20 && string(raw[:8]) == "\x89PNG\r\n\x1a\n" {
-                                        return template.URL(value)
+                        if strings.HasPrefix(value, "data:image/") {
+                                header, encoded, ok := strings.Cut(value, ",")
+                                if ok && strings.HasSuffix(header, ";base64") {
+                                        raw, err := base64.StdEncoding.DecodeString(encoded)
+                                        declared := strings.TrimSuffix(strings.TrimPrefix(header, "data:"), ";base64")
+                                        detected := http.DetectContentType(raw)
+                                        if err == nil && len(raw) > 0 && len(raw) <= 2<<20 && detected == declared &&
+                                                (declared == "image/png" || declared == "image/jpeg" || declared == "image/gif" || declared == "image/webp") {
+                                                return template.URL(value)
+                                        }
                                 }
                         }
                         return ""
-                },
-                "settingValue": func(value interface{}) string {
+                },                "settingValue": func(value interface{}) string {
                         if text, ok := value.(string); ok {
                                 var decoded string
                                 if json.Unmarshal([]byte(text), &decoded) == nil {
