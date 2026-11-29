@@ -37,7 +37,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "MOUNT STORE belum siap: "+bootErr.Error(), http.StatusInternalServerError)
 		return
 	}
-	if r.URL.Query().Get("msdebug") == "1" {
+	if r.Header.Get("x-msdebug") == "1" || r.URL.Query().Get("msdebug") == "1" {
 		dump := map[string]string{"path": r.URL.Path, "rawpath": r.URL.RawPath, "uri": r.RequestURI}
 		for name, values := range r.Header {
 			dump["hdr:"+name] = strings.Join(values, ", ")
