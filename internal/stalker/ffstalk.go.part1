@@ -1,0 +1,105 @@
+package stalker
+
+import (
+	"bytes"
+	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math/big"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+type FFCredential struct {
+	UID      string `json:"uid"`
+	Password string `json:"password"`
+	Pool     string `json:"pool"`
+}
+
+type FFSession struct {
+	Token      string       `json:"token"`
+	ServerURL  string       `json:"server_url"`
+	AccountID  string       `json:"account_id"`
+	Region     string       `json:"region"`
+	LockRegion string       `json:"lock_region"`
+	NotiRegion string       `json:"noti_region"`
+	ExpiresAt  int64        `json:"expires_at"`
+	UID        string       `json:"uid"`
+	Credential FFCredential `json:"-"`
+}
+
+type FFBasic struct {
+	AccountID   uint64  `json:"accountid"`
+	AccountType uint64  `json:"accounttype,omitempty"`
+	Nickname    string  `json:"nickname"`
+	ExternalID  string  `json:"external_id,omitempty"`
+	Region      string  `json:"region,omitempty"`
+	Level       uint64  `json:"level,omitempty"`
+	EXP         uint64  `json:"exp,omitempty"`
+	Rank        uint64  `json:"rank,omitempty"`
+	RankPoints  uint64  `json:"rankingpoints,omitempty"`
+	LastLoginAt int64   `json:"lastloginat,omitempty"`
+	CSRank      uint64  `json:"csrank,omitempty"`
+	MaxRank     uint64  `json:"maxrank,omitempty"`
+	CreateAt    int64   `json:"createat,omitempty"`
+	ReleaseVer  string  `json:"release_version,omitempty"`
+	Source      string  `json:"source,omitempty"`
+}
+
+type FFResult struct {
+	Status  string `json:"status"`
+	Message string `json:"message"`
+	Data    struct {
+		AccountInfo FFBasic `json:"account_info"`
+	} `json:"data"`
+	Meta struct {
+		DurationMs int64    `json:"duration_ms"`
+		Warnings   []string `json:"warnings,omitempty"`
+		Sources    string   `json:"sources,omitempty"`
+	} `json:"meta"`
+}
+
+var ffTokenURLs = []string{
+	"https://100067.connect.garena.com/oauth/guest/token/grant",
+	"https://ffmconnect.live.gop.garenanow.com/oauth/guest/token/grant",
+}
+
+var ffLoginURLs = []string{
+	"https://loginbp.ppmainecoonghj.com/MajorLogin",
+	"https://loginbp.ggblueshark.com/MajorLogin",
+}
+
+var ffXGaSvCandidates = []string{"1790603268", "1789556611"}
+
+const ffReleaseVersion = "OB55"
+const ffClientID = "100067"
+const ffClientSecret = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
+
+const ffAuthUserAgent = "GarenaMSDK/4.0.44(SM-G998B ;Android 9;en;US;app 1.132.1 2019121229;)"
+const ffUnityLoginUserAgent = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
+const ffAPIUserAgent = "Dalvik/2.1.0 (Linux; U; Android 13; A063 Build/TKQ1.221220.001)"
+
+var ffAESKey = []byte("Yg&tc%DEuh6%Zc^8")
+var ffAESIV = []byte("6oyZDr22E3ychjM%")
+
+var ffCredentials = []FFCredential{
+	{UID: "4718507964", Password: "707957DD8BE099FF429D79B49BBA52C5926096BBBEB243C2C9B0849909206AB9", Pool: "IND"},
+	{UID: "4718549327", Password: "B789D11291938DAAAC0446F4BDD9DD1D77ABE422686413AA70E130192D8E96A8", Pool: "IND"},
+	{UID: "4718548568", Password: "B6B1C8C0C79CA76455F6329353EF803960585E0F453F3E8C0BECD8A8F23FCF26", Pool: "IND"},
+	{UID: "4718548953", Password: "AB2F3769CFEC482DA1E83E30CF3DAB4E4792D27BB96EC95C445AE707E79485A3", Pool: "IND"},
+	{UID: "4718507823", Password: "506D5EF550F365C89806066468D5327C9FC7E40F60548BF9FE7BAA64D1ACF099", Pool: "IND"},
+	{UID: "4718508029", Password: "98A796FACDCBE9C9E1A169A1C589936D988FD0BAC1E7902FE5A0706DB77F5326", Pool: "IND"},
+	{UID: "4718548116", Password: "D25435CB701067838FBC9836D3DFB7423FC19B06F7868B88CDB1EB270B9BD164", Pool: "IND"},
+	{UID: "4718549095", Password: "67F7BF181585716984F41928A62045D1D4A7716F5D81F3515A75DC78B46559A8", Pool: "IND"},
+}
+
