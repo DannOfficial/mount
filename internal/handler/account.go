@@ -157,7 +157,7 @@ func (h *Handler) paymentPage(c *gin.Context) {
 	}
 	payment, _ := h.repo.FindPaymentByOrder(order.ID)
 	paymentError := ""
-	if payment != nil && payment.Provider == "kasera" && order.PaymentStatus == domain.PaymentPending && payment.InvoiceID == "" {
+	if payment != nil && h.settings.String("payment_provider", "kasera") == "kasera" && order.PaymentStatus == domain.PaymentPending && payment.InvoiceID == "" {
 		if err := h.commerce.EnsurePayment(c.Request.Context(), order, payment); err != nil && !errors.Is(err, service.ErrPaymentDisabled) {
 			paymentError = err.Error()
 		}
@@ -214,7 +214,7 @@ func (h *Handler) retryPayment(c *gin.Context) {
 		h.redirect(c, "/orders/"+order.ID+"/payment?notice=method-selected")
 		return
 	}
-	if payment != nil && payment.Provider == "kasera" {
+	if payment != nil && h.settings.String("payment_provider", "kasera") == "kasera" && payment.InvoiceID == "" {
 		if err := h.commerce.EnsurePayment(c.Request.Context(), order, payment); err != nil && !errors.Is(err, service.ErrPaymentDisabled) {
 			h.render(c, "customer/payment.html", pageData{"Title": "Pembayaran", "PageClass": "dashboard-page", "Order": customerOrder(*order), "Payment": customerPayment(*payment), "Error": err.Error()})
 			return
