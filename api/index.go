@@ -27,18 +27,16 @@ var (
         bootErr  error
 )
 func Handler(w http.ResponseWriter, r *http.Request) {
-        // Vercel rewrites every application URL to this single Go function.
-        // Restore the original URL path before passing the request to Gin.
-        if originalPath := strings.TrimSpace(r.URL.Query().Get("__mount_path")); originalPath != "" {
-                if !strings.HasPrefix(originalPath, "/") || strings.Contains(originalPath, "\\") {
-                        http.Error(w, "invalid route", http.StatusBadRequest)
-                        return
+        // Vercel rewrites every application URL to the Go function under the
+        // /api prefix (see vercel.json). The edge strips the original path, so
+        // recover it by trimming the mount prefix before handing off to Gin.
+        if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+                original := strings.TrimPrefix(r.URL.Path, "/api")
+                if original == "" {
+                        original = "/"
                 }
-                query := r.URL.Query()
-                query.Del("__mount_path")
-                r.URL.Path = originalPath
+                r.URL.Path = original
                 r.URL.RawPath = ""
-                r.URL.RawQuery = query.Encode()
         }
         bootOnce.Do(boot)
         if bootErr != nil {
