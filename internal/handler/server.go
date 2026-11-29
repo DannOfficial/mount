@@ -295,6 +295,7 @@ func (h *Handler) Router() *gin.Engine {
                 guestGroup.POST("/checkout", h.checkout)
                 guestGroup.GET("/orders/:id", h.orderDetail)
                 guestGroup.GET("/orders/:id/payment", h.paymentPage)
+                guestGroup.GET("/orders/:id/pay", h.paymentPage)
                 guestGroup.POST("/orders/:id/pay", h.retryPayment)
                 guestGroup.POST("/orders/:id/declared", h.paymentDeclared)
                 guestGroup.GET("/orders/:id/qr.png", h.orderQRImage)
