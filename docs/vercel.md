@@ -7,8 +7,10 @@ Panduan singkat menjalankan MOUNT STORE sebagai fungsi serverless di Vercel
 
 1. Vercel tidak menjalankan `router.Run()` — project ini hanya punya entry
    server biasa (`cmd/server`). Sekarang ada **`api/index.go`** yang
-   mengekspor `Handler(w http.ResponseWriter, r *http.Request)` + rewrite
-   semua route lewat **`vercel.json`**.
+   mengekspor `Handler(w http.ResponseWriter, r *http.Request)`. Rewrite
+   catch-all di **`vercel.json`** meneruskan path asli sebagai query
+   `__mount_path`; handler memulihkan path tersebut sebelum Gin melakukan
+   pencocokan route. Rewrite root ditulis terpisah agar `/` juga cocok.
 2. Filesystem Vercel read-only kecuali `/tmp`. Database dan folder upload
    kini otomatis dialihkan ke `/tmp/mountstore/...` saat `VERCEL=1`.
 3. Driver SQLite lama (mattn/go-sqlite3) butuh CGO — build serverless
