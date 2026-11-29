@@ -913,6 +913,10 @@ func (h *Handler) adminBannerSave(c *gin.Context) {
 }
 func (h *Handler) adminBannerDelete(c *gin.Context) {
         admin := middleware.CurrentUser(c)
+        if c.PostForm("confirmation") != "HAPUS" {
+                h.redirect(c, "/admin/banners?error=Ketik+HAPUS+untuk+mengonfirmasi+penghapusan")
+                return
+        }
         if err := h.repo.DeleteBanner(c.Param("id")); err != nil {
                 h.redirect(c, "/admin/banners?error="+url.QueryEscape(err.Error()))
                 return
