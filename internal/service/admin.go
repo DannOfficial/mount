@@ -15,6 +15,7 @@ import (
 	"mountstore/internal/database"
 	"mountstore/internal/domain"
 	"mountstore/internal/repository"
+	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -725,15 +726,17 @@ func (s *AdminService) SaveBanner(id string, input BannerInput) (*domain.Banner,
 	if input.ImageURL == "" {
 		return nil, fmt.Errorf("gambar banner wajib diisi")
 	}
-	if strings.HasPrefix(input.ImageURL, "data:image/png;base64,") {
-		const prefix = "data:image/png;base64,"
-		encoded := strings.TrimPrefix(input.ImageURL, prefix)
-		if len(encoded) > 3<<20 {
-			return nil, fmt.Errorf("ukuran banner maksimal 2MB")
+	if strings.HasPrefix(input.ImageURL, "data:image/") {
+		header, encoded, ok := strings.Cut(input.ImageURL, ",")
+		if !ok || !strings.HasSuffix(header, ";base64") || len(encoded) > 3<<20 {
+			return nil, fmt.Errorf("data gambar banner tidak valid atau terlalu besar")
 		}
 		raw, err := base64.StdEncoding.DecodeString(encoded)
-		if err != nil || len(raw) < 8 || len(raw) > 2<<20 || string(raw[:8]) != "\x89PNG\r\n\x1a\n" {
-			return nil, fmt.Errorf("gambar banner harus PNG valid maksimal 2MB")
+		detected := http.DetectContentType(raw)
+		declared := strings.TrimSuffix(strings.TrimPrefix(header, "data:"), ";base64")
+		if err != nil || len(raw) == 0 || len(raw) > 2<<20 || detected != declared ||
+			(declared != "image/png" && declared != "image/jpeg" && declared != "image/gif" && declared != "image/webp") {
+			return nil, fmt.Errorf("gambar banner harus PNG, JPG, GIF, atau WebP valid maksimal 2MB")
 		}
 	} else if len(input.ImageURL) > 500 || (!validHTTPURL(input.ImageURL) && !strings.HasPrefix(input.ImageURL, "/")) {
 		return nil, fmt.Errorf("url gambar harus http(s) atau path internal maksimal 500 karakter")
