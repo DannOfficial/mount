@@ -314,6 +314,7 @@ func (h *Handler) home(c *gin.Context) {
         }
         h.render(c, "home.html", pageData{
                 "Title":         h.settings.String("store_name", "MOUNT STORE") + " — Top Up Game Termurah",
+                "PageClass":     "home-page",
                 "Featured":      featured,
                 "Popular":       popular,
                 "Banners":       banners,
