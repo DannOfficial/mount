@@ -156,6 +156,13 @@ func (h *Handler) paymentPage(c *gin.Context) {
 		return
 	}
 	payment, _ := h.repo.FindPaymentByOrder(order.ID)
+	paymentError := ""
+	if payment != nil && payment.Provider == "kasera" && order.PaymentStatus == domain.PaymentPending && payment.InvoiceID == "" {
+		if err := h.commerce.EnsurePayment(c.Request.Context(), order, payment); err != nil && !errors.Is(err, service.ErrPaymentDisabled) {
+			paymentError = err.Error()
+		}
+		payment, _ = h.repo.FindPaymentByOrder(order.ID)
+	}
 	methods := h.activeMethodViews()
 	qrisString := strings.TrimSpace(h.settings.String("qris_v2_string", ""))
 	chosen := (*domain.PaymentMethod)(nil)
@@ -183,7 +190,7 @@ func (h *Handler) paymentPage(c *gin.Context) {
 	}
 	h.render(c, "customer/payment.html", pageData{
 		"Title": "Pembayaran " + order.OrderNumber, "PageClass": "dashboard-page",
-		"Order": customerOrder(*order), "Payment": customerPayment(*payment), "Notice": c.Query("notice"),
+		"Order": customerOrder(*order), "Payment": customerPayment(*payment), "Notice": c.Query("notice"), "Error": paymentError,
 		"Methods": methodsWithFee, "Chosen": chosen, "Fee": fee, "AmountDue": amountDue,
 		"QRISConfigured": qrisString != "", "QRISMerchant": qrisMerchant,
 		"Product": toPublicDomainProduct(*product),
