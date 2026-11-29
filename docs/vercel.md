@@ -70,3 +70,7 @@ internal/seed/      snapshot database ter-embed (go:embed)
 scripts/make_seed/  generator seed dari database utama
 cmd/server/         entry server biasa (VPS) — TIDAK berubah
 ```
+
+## Redeploy note
+
+A redeploy was triggered on 2026-11-30 after the route-rewrite contract (vercel.json + api/index.go) landed, to ensure production serves the latest build.
