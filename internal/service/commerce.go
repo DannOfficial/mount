@@ -113,9 +113,12 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
 	}
 	total := product.SellingPrice
 	if product.ProductType == "reseller_plan" {
-		total = int64(s.settings.Int("reseller_plan_price", 100000))
-		if total <= 0 {
-			return nil, nil, fmt.Errorf("harga paket reseller belum diset admin")
+		total = int64(s.settings.Int("reseller_plan_price", 0))
+		if total < 0 {
+			return nil, nil, fmt.Errorf("harga paket reseller tidak valid")
+		}
+		if total == 0 {
+			return nil, nil, fmt.Errorf("harga reseller Rp0 diaktifkan langsung melalui halaman reseller")
 		}
 		product.SellingPrice = total
 	}
@@ -140,7 +143,7 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
 			total = 1
 		}
 	}
-	if total < int64(s.settings.Int("minimum_order", 10000)) || total > int64(s.settings.Int("maximum_order", 10000000)) {
+	if (product.ProductType != "reseller_plan" && total < int64(s.settings.Int("minimum_order", 10000))) || total > int64(s.settings.Int("maximum_order", 10000000)) {
 		return nil, nil, fmt.Errorf("nominal pesanan di luar batas yang diizinkan")
 	}
 	customerData, err := validatedCustomerFields(product.RequiredFields, input.CustomerData)
