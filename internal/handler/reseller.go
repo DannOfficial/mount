@@ -22,11 +22,15 @@ func (h *Handler) resellerPage(c *gin.Context) {
 	days := h.settings.Int("reseller_plan_days", 30)
 	balance, _ := h.repo.WalletBalance(user.ID)
 	product, _ := h.repo.FindProduct(resellerPlanProductID)
+	var planProduct interface{}
+	if product != nil {
+		planProduct = toPublicDomainProduct(*product)
+	}
 	h.render(c, "reseller.html", pageData{
 		"Title": "Join Reseller", "PageClass": "dashboard-page",
 		"Enabled": enabled, "PlanPrice": planPrice, "Discount": discount, "Days": days,
 		"IsReseller": user.IsReseller(), "ResellerUntil": user.ResellerUntil,
-		"Balance": balance, "PlanProduct": toPublicDomainProduct(*product), "HasPIN": user.PINHash != "",
+		"Balance": balance, "PlanProduct": planProduct, "HasPIN": user.PINHash != "",
 		"IsAdmin": user.Role == domain.RoleAdmin,
 		"Success": successMessage(c.Query("success")), "Error": c.Query("error"),
 	})
