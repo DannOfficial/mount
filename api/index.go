@@ -1,4 +1,4 @@
-package handler
+package mountapi
 import (
         "context"
         "log"
@@ -27,11 +27,11 @@ var (
         bootErr  error
 )
 func Handler(w http.ResponseWriter, r *http.Request) {
-        // Vercel rewrites every application URL to the Go function under the
-        // /api prefix (see vercel.json). The edge strips the original path, so
-        // recover it by trimming the mount prefix before handing off to Gin.
-        if r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
-                original := strings.TrimPrefix(r.URL.Path, "/api")
+        // Vercel rewrites application URLs to the function under the unique
+        // /api/__mount prefix (see vercel.json); the edge loses the original
+        // path, so recover it by trimming the mount prefix for Gin.
+        if strings.HasPrefix(r.URL.Path, "/api/__mount") {
+                original := strings.TrimPrefix(r.URL.Path, "/api/__mount")
                 if original == "" {
                         original = "/"
                 }

@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/:path*",
-      "destination": "/api/:path*"
+      "destination": "/api/__mount/:path*"
     }
   ]
 }
