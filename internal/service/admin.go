@@ -2,6 +2,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -721,11 +722,21 @@ type BannerInput struct {
 }
 func (s *AdminService) SaveBanner(id string, input BannerInput) (*domain.Banner, error) {
 	input.ImageURL = strings.TrimSpace(input.ImageURL)
-	if input.ImageURL == "" || len(input.ImageURL) > 500 {
-		return nil, fmt.Errorf("url gambar banner wajib diisi dalam batas 500 karakter")
+	if input.ImageURL == "" {
+		return nil, fmt.Errorf("gambar banner wajib diisi")
 	}
-	if !validHTTPURL(input.ImageURL) && !strings.HasPrefix(input.ImageURL, "/") {
-		return nil, fmt.Errorf("url gambar harus http(s) atau path internal")
+	if strings.HasPrefix(input.ImageURL, "data:image/png;base64,") {
+		const prefix = "data:image/png;base64,"
+		encoded := strings.TrimPrefix(input.ImageURL, prefix)
+		if len(encoded) > 3<<20 {
+			return nil, fmt.Errorf("ukuran banner maksimal 2MB")
+		}
+		raw, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || len(raw) < 8 || len(raw) > 2<<20 || string(raw[:8]) != "\x89PNG\r\n\x1a\n" {
+			return nil, fmt.Errorf("gambar banner harus PNG valid maksimal 2MB")
+		}
+	} else if len(input.ImageURL) > 500 || (!validHTTPURL(input.ImageURL) && !strings.HasPrefix(input.ImageURL, "/")) {
+		return nil, fmt.Errorf("url gambar harus http(s) atau path internal maksimal 500 karakter")
 	}
 	input.Link = strings.TrimSpace(input.Link)
 	if input.Link != "" && !validHTTPURL(input.Link) && !strings.HasPrefix(input.Link, "/") {
