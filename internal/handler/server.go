@@ -1,6 +1,7 @@
 package handler
 import (
         "context"
+        "encoding/base64"
         "encoding/json"
         "fmt"
         "github.com/coreos/go-oidc/v3/oidc"
@@ -107,6 +108,19 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
                 "safeURL": func(value string) template.URL {
                         if validHTTPURL(value) && value != "" || validInternalURL(value) {
                                 return template.URL(value)
+                        }
+                        return ""
+                },
+                "safeImageURL": func(value string) template.URL {
+                        if validHTTPURL(value) && value != "" || validInternalURL(value) {
+                                return template.URL(value)
+                        }
+                        const prefix = "data:image/png;base64,"
+                        if strings.HasPrefix(value, prefix) {
+                                raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(value, prefix))
+                                if err == nil && len(raw) >= 8 && len(raw) <= 2<<20 && string(raw[:8]) == "\x89PNG\r\n\x1a\n" {
+                                        return template.URL(value)
+                                }
                         }
                         return ""
                 },
