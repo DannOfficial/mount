@@ -128,7 +128,8 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
                                 }
                         }
                         return ""
-                },                "settingValue": func(value interface{}) string {
+                },
+                "settingValue": func(value interface{}) string {
                         if text, ok := value.(string); ok {
                                 var decoded string
                                 if json.Unmarshal([]byte(text), &decoded) == nil {
