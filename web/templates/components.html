@@ -160,7 +160,7 @@
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money $.SellingPrice}}</span>
       </label>
       {{else}}
-      <div class="alert alert-warning">Tidak ada metode Kasera yang tersedia untuk nominal ini. Coba nominal lain atau hubungi CS.</div>
+      <div class="alert alert-warning">Tidak ada kanal Kasera yang aktif untuk nominal ini. Pilih nominal lain atau hubungi CS untuk memeriksa aktivasi metode pembayaran merchant.</div>
       {{end}}
       {{else}}{{range $.PayMethods}}
       <label class="wt-method-row">
@@ -204,9 +204,7 @@
       <div class="wt-summary-total"><span>Total Pembayaran</span><strong id="sumTotal">{{money .SellingPrice}}</strong></div>
       <span class="discount-line" id="discountLine" hidden></span>
 
-      <div class="payment-icons-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">
-        {{range slice "qris" "dana" "gopay" "ovo" "shopeepay" "linkaja" "bca" "bni" "bri" "mandiri" "alfamart"}}<img src="/static/images/payments/{{.}}.png" alt="{{.}}" title="{{.}}" loading="lazy" style="height:24px;width:38px;object-fit:contain;border-radius:8px;padding:2px">{{end}}
-      </div>
+      {{if $.KaseraAuto}}<p class="wt-step-sub" style="margin:10px 0 0">QRIS dapat dibayar dari aplikasi bank atau e-wallet yang mendukung QRIS. Pilihan lain hanya muncul jika kanal tersebut diaktifkan pada akun Kasera.</p>{{end}}
 
       <label class="wt-check"><input type="checkbox" name="confirm" value="on" required> Saya sudah memeriksa kembali produk, data akun, dan nominal yang dipilih.</label>
       <button class="wt-btn wt-btn-primary" type="button" id="previewSubmit" style="width:100%;padding:13px;font-size:15px">Buat Pesanan & Bayar ↗</button>
