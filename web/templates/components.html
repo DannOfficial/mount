@@ -160,7 +160,7 @@
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money $.SellingPrice}}</span>
       </label>
       {{else}}
-      <div class="alert alert-warning">Metode Kasera belum tersedia. Periksa koneksi gateway atau aktifkan metode pembayaran di dashboard Kasera.</div>
+      <div class="alert alert-warning">Tidak ada metode Kasera yang tersedia untuk nominal ini. Coba nominal lain atau hubungi CS.</div>
       {{end}}
       {{else}}{{range $.PayMethods}}
       <label class="wt-method-row">
