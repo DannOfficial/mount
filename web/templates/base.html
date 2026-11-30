@@ -233,7 +233,7 @@
     <a href="{{if .User}}/dashboard{{else}}/login{{end}}" data-nav="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.4 0 8 2.4 8 5.4V21H4v-2.6c0-3 3.6-5.4 8-5.4Z"/></svg><span>Akun</span></a>
   </nav>
   {{end}}
-  {{if .TurnstileRequired}}{{if eq .PageClass "home-page"}}<script src="/static/js/site-turnstile.js?v=20261130" defer></script>{{else}}<script src="/static/js/turnstile.js?v=20261130" defer></script>{{end}}{{end}}
+  {{if .TurnstileRequired}}{{if eq .PageClass "home-page"}}<script src="/static/js/site-turnstile.js?v=20261201" defer></script>{{else}}<script src="/static/js/turnstile.js?v=20261130" defer></script>{{end}}{{end}}
   {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js" defer></script><script src="/static/js/charts.js" defer></script>{{end}}
   <script src="/static/js/app.js" defer></script>
 </body>
