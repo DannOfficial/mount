@@ -20,12 +20,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>:root{--brand:{{settingValue (index .Settings "brand_primary")}}}</style>
-  <link rel="stylesheet" href="/static/css/app.css?v=20261130">
-  <link rel="stylesheet" href="/static/css/center.css?v=20261130">
-  <link rel="stylesheet" href="/static/css/wt.css?v=20261130">
-  {{if eq .PageClass "admin-page"}}<link rel="stylesheet" href="/static/css/admin.css?v=20261130">{{end}}
+  <link rel="stylesheet" href="/static/css/app.css?v=20261201">
+  <link rel="stylesheet" href="/static/css/center.css?v=20261201">
+  <link rel="stylesheet" href="/static/css/wt.css?v=20261201">
+  {{if eq .PageClass "admin-page"}}<link rel="stylesheet" href="/static/css/admin.css?v=20261201">{{end}}
 </head>
-<body class="{{.PageClass}}">
+<body class="{{.PageClass}}"{{if and .Order (ne .PageClass "admin-page")}} data-order-id="{{.Order.ID}}"{{end}}>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <div class="announcement-bar" role="marquee">
     <div class="marquee-track marquee-ltr" style="--speed:{{if .HeaderMarquees}}{{(index .HeaderMarquees 0).Speed}}{{else}}28{{end}}s">
@@ -233,9 +233,10 @@
     <a href="{{if .User}}/dashboard{{else}}/login{{end}}" data-nav="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.4 0 8 2.4 8 5.4V21H4v-2.6c0-3 3.6-5.4 8-5.4Z"/></svg><span>Akun</span></a>
   </nav>
   {{end}}
-  {{if .TurnstileRequired}}{{if eq .PageClass "home-page"}}<script src="/static/js/site-turnstile.js?v=20261201" defer></script>{{else}}<script src="/static/js/turnstile.js?v=20261130" defer></script>{{end}}{{end}}
+  {{if .TurnstileRequired}}{{if eq .PageClass "home-page"}}<script src="/static/js/site-turnstile.js?v=20261201" defer></script>{{else}}<script src="/static/js/turnstile.js?v=20261201" defer></script>{{end}}{{end}}
   {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js" defer></script><script src="/static/js/charts.js" defer></script>{{end}}
   <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/realtime.js?v=20261201" defer></script>
 </body>
 </html>
 {{end}}

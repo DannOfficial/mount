@@ -266,7 +266,28 @@ func (h *Handler) Router() *gin.Engine {
         if err != nil {
                 log.Fatalf("static assets: %v", err)
         }
-        router.StaticFS("/static", http.FS(staticFS))
+        // Pre-compressed delivery: when the browser accepts gzip and a
+        // "<file>.gz" sibling exists (produced by tools/perf/mount-assets),
+        // serve those bytes with Content-Encoding set — zero CPU per request
+        // compared to compressing on the fly.
+        router.GET("/static/*asset", func(c *gin.Context) {
+                name := strings.TrimPrefix(c.Param("asset"), "/")
+                if name == "" || strings.Contains(name, "..") || strings.Contains(name, "\x00") {
+                        c.Status(http.StatusNotFound)
+                        return
+                }
+                if strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") {
+                        if data, err := fs.ReadFile(staticFS, name+".gz"); err == nil {
+                                c.Header("Content-Encoding", "gzip")
+                                c.Header("Cache-Control", "public, max-age=86400")
+                                c.Header("Vary", "Accept-Encoding")
+                                c.Data(http.StatusOK, staticContentType(name), data)
+                                return
+                        }
+                }
+                c.Header("Cache-Control", "public, max-age=86400")
+                c.FileFromFS("/"+name, http.FS(staticFS))
+        })
         _ = os.MkdirAll(uploadsRoot(), 0o755)
         router.Static("/media", uploadsRoot())
         router.GET("/healthz", h.health)
@@ -319,6 +340,7 @@ func (h *Handler) Router() *gin.Engine {
                 guestGroup.POST("/orders/:id/pay", h.retryPayment)
                 guestGroup.POST("/orders/:id/declared", h.paymentDeclared)
                 guestGroup.GET("/orders/:id/qr.png", h.orderQRImage)
+                guestGroup.GET("/api/v1/orders/:id/events", h.orderEvents)
         }
         authGroup := router.Group("/")
         authGroup.Use(middleware.Auth(h.repo, h.cfg.AppSecret, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
@@ -347,6 +369,7 @@ func (h *Handler) Router() *gin.Engine {
         adminGroup := router.Group("/admin")
         adminGroup.Use(middleware.Auth(h.repo, h.cfg.AppSecret, h.httpError), middleware.Admin(h.repo, h.httpError), middleware.CSRF(h.httpError), middleware.NoStore())
         {
+                adminGroup.GET("/api/events", h.adminEvents)
                 adminGroup.GET("", h.adminOverview)
                 adminGroup.GET("/products", h.adminProducts)
                 adminGroup.GET("/products/import", h.adminProductsImport)
@@ -830,4 +853,26 @@ func paginate(c *gin.Context, data pageData, page int, total int64, perPage int)
                 data["NextURL"] = link(page + 1)
         }
         return data
+}
+func staticContentType(name string) string {
+	switch {
+	case strings.HasSuffix(name, ".css"):
+		return "text/css; charset=utf-8"
+	case strings.HasSuffix(name, ".js"):
+		return "text/javascript; charset=utf-8"
+	case strings.HasSuffix(name, ".svg"):
+		return "image/svg+xml"
+	case strings.HasSuffix(name, ".png"):
+		return "image/png"
+	case strings.HasSuffix(name, ".webp"):
+		return "image/webp"
+	case strings.HasSuffix(name, ".jpg"), strings.HasSuffix(name, ".jpeg"):
+		return "image/jpeg"
+	case strings.HasSuffix(name, ".woff2"):
+		return "font/woff2"
+	case strings.HasSuffix(name, ".json"):
+		return "application/json; charset=utf-8"
+	default:
+		return "application/octet-stream"
+	}
 }
