@@ -49,8 +49,8 @@
       <div class="wt-method-row is-selected" style="margin-bottom:14px">
         <img src="/static/images/payments/qris.png" alt="QRIS">
         <div class="wt-method-body">
-          <span class="wt-method-name">QRIS &amp; Metode Pembayaran Otomatis</span>
-          <span class="wt-method-desc">QRIS · DANA · GoPay · OVO · ShopeePay · Virtual Account · Alfamart</span>
+          <span class="wt-method-name">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if eq .Payment.MethodCode "qris"}}QRIS{{else if .Payment.MethodCode}}{{.Payment.MethodCode}}{{else}}Pembayaran Kasera{{end}}</span>
+          <span class="wt-method-desc">{{if eq .Payment.ChannelType "qr"}}QRIS — scan menggunakan aplikasi bank atau e-wallet yang mendukung QRIS, termasuk DANA dan GoPay{{else if eq .Payment.ChannelType "payment_code"}}Virtual Account / kode pembayaran{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
         </div>
         <span class="wt-method-fee">{{money .AmountDue}}</span>
       </div>
@@ -71,7 +71,7 @@
         <div class="wt-qr-panel">
           <img src="/orders/{{.Order.ID}}/kasera-qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="280" height="280" loading="eager">
           <p class="wt-qr-amount">{{money .AmountDue}}</p>
-          <p class="wt-qr-merchant">QRIS · Kasera · a.n. MOUNT STORE</p>
+          <p class="wt-qr-merchant">QRIS · Kasera</p>
           <p style="font-size:11.5px;color:var(--wt-muted);margin:8px auto 0;max-width:340px">Scan QR di atas dengan aplikasi bank/e-wallet apa pun (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay, dll). Nominal {{money .AmountDue}} sudah tertanam di QR.</p>
           <p style="font-size:11px;color:var(--wt-muted);margin:6px 0 0">Halaman ini diperbarui otomatis begitu pembayaran terkonfirmasi.</p>
         </div>

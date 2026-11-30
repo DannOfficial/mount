@@ -191,6 +191,7 @@ type CreatePaymentRequest struct {
 	Customer           Customer `json:"customer"`
 	ReturnURL          string   `json:"return_url"`
 	ExpiresInMinutes   int      `json:"expires_in_minutes"`
+	PaymentMethods     []string `json:"payment_methods,omitempty"`
 	DeliveryDate       string   `json:"delivery_date,omitempty"`
 	DeliveryTermsShown bool     `json:"delivery_terms_shown,omitempty"`
 }
@@ -388,4 +389,33 @@ func (k *Kasera) Refund(ctx context.Context, request RefundRequest) (json.RawMes
 	var response json.RawMessage
 	_, err := k.do(ctx, http.MethodPost, "/refunds", request.IdempotencyKey, request, &response)
 	return response, err
+}
+
+
+type PaymentMethodInfo struct {
+	Code        string `json:"code"`
+	DisplayName string `json:"display_name"`
+	Type        string `json:"type"`
+}
+
+func (k *Kasera) ListMethods(ctx context.Context) ([]payment.MethodInfo, error) {
+	if !k.Configured() {
+		return nil, errors.New("kasera is not configured")
+	}
+	var response struct {
+		Data []PaymentMethodInfo `json:"data"`
+	}
+	if _, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &response); err != nil {
+		return nil, err
+	}
+	methods := make([]payment.MethodInfo, 0, len(response.Data))
+	for _, item := range response.Data {
+		code := strings.TrimSpace(item.Code)
+		name := strings.TrimSpace(item.DisplayName)
+		if code == "" || name == "" {
+			continue
+		}
+		methods = append(methods, payment.MethodInfo{Code: code, Name: name, Type: strings.TrimSpace(item.Type)})
+	}
+	return methods, nil
 }

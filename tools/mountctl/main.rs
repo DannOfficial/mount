@@ -694,3 +694,14 @@ fn cmd_deploy(ctx: &Ctx, rest: &[String]) -> bool {
             true
         }
 }
+
+#[cfg(test)]
+mod tests {
+ use super::*;
+ #[test] fn sha256_matches_known_vector() {
+  assert_eq!(sha256(b"abc").iter().map(|b| format!("{:02x}", b)).collect::<String>(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+ }
+ #[test] fn hmac_sha256_matches_known_vector() {
+  assert_eq!(hex_hmac_sha256(b"key", b"The quick brown fox jumps over the lazy dog"), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
+ }
+}

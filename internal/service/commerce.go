@@ -123,6 +123,18 @@ const (
 func (s *CommerceService) localPaymentsEnabled() bool {
 	return s.settings.String("payment_provider", "kasera") != "kasera"
 }
+func (s *CommerceService) GatewayMethods(ctx context.Context) ([]payment.MethodInfo, error) {
+	if s.gateway == nil || !s.gateway.Configured() {
+		return nil, ErrPaymentDisabled
+	}
+	catalog, ok := s.gateway.(payment.MethodCatalog)
+	if !ok {
+		return nil, fmt.Errorf("gateway tidak mendukung daftar metode pembayaran")
+	}
+	probeCtx, cancel := context.WithTimeout(ctx, 12*time.Second)
+	defer cancel()
+	return catalog.ListMethods(probeCtx)
+}
 func (s *CommerceService) GatewayProbe(ctx context.Context) payment.ProbeResult {
 	if s.cfg.PaymentMode == "disabled" {
 		return payment.ProbeResult{OK: false, Detail: "PAYMENT_MODE=disabled — gateway pembayaran dimatikan di environment server"}
@@ -243,6 +255,26 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
 		CustomerData: string(encodedData), Destination: destination, IdempotencyKey: input.IdempotencyKey,
 		ExpiresAt: &expires, CreatedAt: now, UpdatedAt: now,
 	}
+	if strings.HasPrefix(input.PaymentMethod, "kasera:") {
+		selected := strings.TrimSpace(strings.TrimPrefix(input.PaymentMethod, "kasera:"))
+		if selected == "" || len(selected) > 40 {
+			return nil, nil, fmt.Errorf("metode pembayaran Kasera tidak valid")
+		}
+		methods, methodErr := s.GatewayMethods(ctx)
+		if methodErr != nil {
+			return nil, nil, fmt.Errorf("gagal memuat metode Kasera: %w", methodErr)
+		}
+		found := false
+		for _, method := range methods {
+			if method.Code == selected {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return nil, nil, fmt.Errorf("metode pembayaran %s sedang tidak tersedia", selected)
+		}
+	}
 	if input.PaymentMethod == PaymentMethodWallet && userID != "" {
 		if user.Role != domain.RoleAdmin {
 			return nil, nil, fmt.Errorf("pembayaran saldo hanya untuk admin")
@@ -266,6 +298,9 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
 		ID: uuid.NewString(), OrderID: order.ID, Provider: provider, Amount: total,
 		Status: domain.PaymentPending, Currency: "IDR", LiveMode: &liveMode,
 		ExpiresAt: &expires, CreatedAt: now, UpdatedAt: now,
+	}
+	if strings.HasPrefix(input.PaymentMethod, "kasera:") {
+		paymentRecord.MethodCode = strings.TrimSpace(strings.TrimPrefix(input.PaymentMethod, "kasera:"))
 	}
 	if err := s.repo.CreateOrder(order, paymentRecord); err != nil {
 		existing, findErr := s.repo.FindOrderByIdempotency(input.IdempotencyKey)
@@ -564,6 +599,7 @@ func (s *CommerceService) EnsurePayment(ctx context.Context, order *domain.Order
 		ExternalID: order.ID, MerchantRef: order.OrderNumber, CustomerName: customerName,
 		CustomerEmail: customerEmail, ReturnURL: returnURL,
 		ExpiresInMinutes: 60, DeliveryDate: now.Format("2006-01-02"), DeliveryTermsShown: true,
+		PaymentMethods: func() []string { if paymentRecord.MethodCode != "" { return []string{paymentRecord.MethodCode} }; return nil }(),
 		IdempotencyKey: idempotency,
 	})
 	if err != nil {

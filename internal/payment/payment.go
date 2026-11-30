@@ -22,6 +22,7 @@ type CreateRequest struct {
 	CustomerPhone      string
 	ReturnURL          string
 	ExpiresInMinutes   int
+	PaymentMethods     []string
 	DeliveryDate       string
 	DeliveryTermsShown bool
 	IdempotencyKey     string
@@ -45,4 +46,14 @@ type Result struct {
 	ChannelName  string
 	Fee          int64
 	Net          int64
+}
+
+type MethodInfo struct {
+	Code string
+	Name string
+	Type string
+}
+
+type MethodCatalog interface {
+	ListMethods(ctx context.Context) ([]MethodInfo, error)
 }
