@@ -441,10 +441,10 @@ func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context) []kaseraCheckoutMeth
 	}
 	views := make([]kaseraCheckoutMethod, 0, len(methods))
 	for _, method := range methods {
-		logo := "/static/images/payments/qris.svg"
+		logo := "/static/images/payments/qris.png"
 		if strings.HasPrefix(method.Code, "va_") {
 			bank := strings.TrimPrefix(method.Code, "va_")
-			logo = "/static/images/payments/" + bank + ".svg"
+			logo = "/static/images/payments/" + bank + ".png"
 		}
 		views = append(views, kaseraCheckoutMethod{Code: method.Code, Name: method.Name, Type: method.Type, Logo: logo})
 	}
