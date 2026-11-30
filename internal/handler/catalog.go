@@ -433,6 +433,14 @@ type kaseraCheckoutMethod struct {
 	MaxAmount int64
 }
 
+func (h *Handler) kaseraCheckoutPrice(user *domain.User, basePrice int64) int64 {
+	if user != nil && user.IsReseller() && h.settings.Bool("reseller_enabled", true) {
+		basePrice -= h.commerce.ResellerDiscount(basePrice)
+	}
+	if basePrice > 0 && basePrice < 1 { return 1 }
+	return basePrice
+}
+
 func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context, amount int64) []kaseraCheckoutMethod {
 	if !h.kaseraAutoMode() {
 		return nil
@@ -497,11 +505,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		groups = append(groups, &groupEntry{Name: name, Products: []publicProduct{toPublicProduct(product)}})
 	}
 	user := middleware.CurrentUser(c)
-	kaseraPrice := first.SellingPrice
-	if user != nil && user.IsReseller() && h.settings.Bool("reseller_enabled", true) {
-		kaseraPrice -= h.commerce.ResellerDiscount(first.SellingPrice)
-		if kaseraPrice < 1 { kaseraPrice = 1 }
-	}
+kaseraPrice := h.kaseraCheckoutPrice(user, first.SellingPrice)
 	data := pageData{
 		"Title":              first.Brand + " — Top Up Murah & Cepat",
 		"Product":            view,
