@@ -40,7 +40,7 @@ body{min-height:100vh;background:#0e1013;color:#f4f4f4;font-family:system-ui,-ap
     <h1 class="gate-title">Verifikasi keamanan</h1>
     <p class="gate-sub">Selesaikan verifikasi Cloudflare di bawah ini untuk melanjutkan ke toko.</p>
     <div class="gate-widget-wrap">
-      <div id="gateWidget" class="gate-widget" data-sitekey="{{.SiteKey}}" data-action="homepage" aria-label="Cloudflare Turnstile"></div>
+      <div id="gateWidget" class="gate-widget" data-sitekey="{{.SiteKey}}" data-action="homepage" data-next="{{.Next}}" aria-label="Cloudflare Turnstile"></div>
     </div>
     <p class="gate-status" id="gateStatus" role="status" aria-live="polite" data-tone="muted">Memuat verifikasi Cloudflare…</p>
     <button class="gate-retry" id="gateRetry" type="button">Muat ulang verifikasi</button>
