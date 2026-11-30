@@ -6,6 +6,21 @@
 <div class="glass-card form-card kasera-config">
   <h2>Payment Gateway Kasera — checkout otomatis</h2>
   <p>Status gateway: {{if index .Settings "payment_configured"}}<strong style="color:var(--success)">AKTIF — invoice Kasera dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — pesanan dialihkan ke metode manual di bawah</strong>{{end}}</p>
+  <div class="kasera-live-methods">
+    <h3>Metode yang benar-benar aktif di akun Kasera</h3>
+    {{if .KaseraMethodsError}}
+      <p class="microcopy">Katalog Kasera belum dapat dibaca: {{.KaseraMethodsError}}. Jalankan tes koneksi dan pastikan API key serta mode pembayaran sesuai.</p>
+    {{else if .KaseraMethods}}
+      <div class="kasera-live-method-grid">
+      {{range .KaseraMethods}}
+        <div class="kasera-live-method"><strong>{{.Name}}</strong><span>{{.Code}} · {{if eq .Type "qr"}}QRIS{{else if eq .Type "payment_code"}}Virtual Account{{else if eq .Type "redirect"}}Redirect{{else}}{{.Type}}{{end}}</span><small>{{if gt .MinAmount 0}}Min {{money .MinAmount}}{{else}}Tanpa minimum khusus{{end}}{{if gt .MaxAmount 0}} · Maks {{money .MaxAmount}}{{end}}</small></div>
+      {{end}}
+      </div>
+    {{else}}
+      <p class="microcopy">Belum ada metode pembayaran yang dikembalikan oleh Kasera.</p>
+    {{end}}
+    <p class="microcopy">Jika yang muncul hanya QRIS, buka dashboard Kasera → Pengaturan → Metode pembayaran, aktifkan <strong>Transfer Bank (VA)</strong>, lalu simpan. Checkout hanya menampilkan metode yang dikembalikan API untuk akun ini; metode yang belum diaktifkan tidak boleh dipaksakan muncul.</p>
+  </div>
   <form method="post" action="/admin/payments-gateway-test" style="margin:10px 0 16px">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <button class="button button-ghost" type="submit">Tes Koneksi Kasera Sekarang</button>
