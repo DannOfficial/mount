@@ -158,14 +158,14 @@ fn render_manifest(
     total_after: u64,
     saved: f64,
 ) -> String {
-    let mut out = String::from("{\n  \"total_original\": ");
+    let mut out = String::from("{\n  "total_original": ");
     out.push_str(&total_before.to_string());
-    out.push_str(",\n  \"total_gzip\": ");
+    out.push_str(",\n  "total_gzip": ");
     out.push_str(&total_after.to_string());
-    out.push_str(&format!(",\n  \"saved_percent\": {:.1},\n  \"files\": {{\n", saved));
+    out.push_str(&format!(",\n  "saved_percent": {:.1},\n  "files": {{\n", saved));
     for (i, (k, v)) in entries.iter().enumerate() {
         out.push_str(&format!(
-            "    \"{}\": {{\"sha256\": \"{}\", \"original\": {}, \"gzip\": {}, \"processing\": \"{}\"}}{}\n",
+            "    "{}": {{"sha256": "{}", "original": {}, "gzip": {}, "processing": "{}"}}{}\n",
             k,
             v.sha256,
             v.original,
@@ -279,10 +279,10 @@ mod tests {
  use flate2::read::GzDecoder;
  use std::io::Read;
  #[test] fn css_minifier_keeps_strings_and_valid_media_rules() {
-  let input = br#"/* comment */ @media (max-width: 600px) { .x { content: \"a  b\"; color: red; } }"#;
+  let input = br#"/* comment */ @media (max-width: 600px) { .x { content: "a  b"; color: red; } }"#;
   let output = String::from_utf8(minify_css(input)).unwrap();
   assert!(output.contains("@media(max-width:600px)"));
-  assert!(output.contains(r#"content:\"a  b\""#));
+  assert!(output.contains(r#"content:"a  b""#));
   assert!(!output.contains("comment"));
  }
  #[test] fn gzip_output_round_trips() {
