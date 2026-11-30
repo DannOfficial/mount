@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"mountstore/internal/domain"
 	"mountstore/internal/middleware"
+	"mountstore/internal/payment"
 	"mountstore/internal/repository"
 	"net/http"
 	"strconv"
@@ -424,6 +425,33 @@ func (h *Handler) checkoutMethodViews(basePrice int64) []checkoutMethod {
 func (h *Handler) kaseraAutoMode() bool {
 	return h.settings.String("payment_provider", "kasera") == "kasera"
 }
+type kaseraCheckoutMethod struct {
+	Code string
+	Name string
+	Type string
+	Logo string
+}
+
+func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context) []kaseraCheckoutMethod {
+	if !h.kaseraAutoMode() {
+		return nil
+	}
+	methods, err := h.commerce.GatewayMethods(c.Request.Context())
+	if err != nil {
+		return nil
+	}
+	views := make([]kaseraCheckoutMethod, 0, len(methods))
+	for _, method := range methods {
+		logo := "/static/images/payments/qris.svg"
+		if strings.HasPrefix(method.Code, "va_") {
+			bank := strings.TrimPrefix(method.Code, "va_")
+			logo = "/static/images/payments/" + bank + ".svg"
+		}
+		views = append(views, kaseraCheckoutMethod{Code: method.Code, Name: method.Name, Type: method.Type, Logo: logo})
+	}
+	return views
+}
+
 func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData {
 	items, err := h.repo.FindProductsByBrandSlug(slug)
 	if err != nil || len(items) == 0 {
@@ -474,7 +502,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		"PaymentConfigured":  h.settings.MapValue("payment_configured"),
 		"WalletTopupEnabled": h.settings.Bool("wallet_topup_enabled", true),
 		"Region":             repository.RegionOfSlug(first.BrandSlug),
-		"PayMethods":         h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(),
+		"PayMethods": h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c),
 		"ShowWallet": user != nil && user.Role == domain.RoleAdmin,
 	}
 	if view.CheckerType != "" {
