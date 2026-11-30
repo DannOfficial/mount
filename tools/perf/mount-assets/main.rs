@@ -17,7 +17,13 @@ fn main() {
     }
     let check = args.iter().any(|a| a == "--check");
     let out_flag = args.iter().position(|a| a == "--out");
-    let manifest_path = out_flag.map(|i| args[i + 1].clone());
+    let manifest_path = match out_flag {
+        Some(i) => match args.get(i + 1) {
+            Some(path) if !path.starts_with("--") => Some(path.clone()),
+            _ => { eprintln!("--out membutuhkan path file manifest"); std::process::exit(2); }
+        },
+        None => None,
+    };
     
     let mut roots: Vec<PathBuf> = Vec::new();
     let mut skip_next = false;
@@ -34,6 +40,10 @@ fn main() {
             continue;
         }
         roots.push(PathBuf::from(a));
+    }
+
+    for root in &roots {
+        if !root.is_dir() { eprintln!("static root tidak ditemukan atau bukan direktori: {}", root.display()); std::process::exit(1); }
     }
 
     let mut manifest: BTreeMap<String, ManifestEntry> = BTreeMap::new();
@@ -261,4 +271,26 @@ fn hex(bytes: &[u8]) -> String {
         s.push_str(&format!("{:02x}", b));
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+ use super::*;
+ use flate2::read::GzDecoder;
+ use std::io::Read;
+ #[test] fn css_minifier_keeps_strings_and_valid_media_rules() {
+  let input = br#"/* comment */ @media (max-width: 600px) { .x { content: \"a  b\"; color: red; } }"#;
+  let output = String::from_utf8(minify_css(input)).unwrap();
+  assert!(output.contains("@media(max-width:600px)"));
+  assert!(output.contains(r#"content:\"a  b\""#));
+  assert!(!output.contains("comment"));
+ }
+ #[test] fn gzip_output_round_trips() {
+  let original = b"mount store rust asset pipeline";
+  let compressed = gzip(original);
+  let mut decoder = GzDecoder::new(compressed.as_slice());
+  let mut decoded = Vec::new();
+  decoder.read_to_end(&mut decoded).unwrap();
+  assert_eq!(decoded, original);
+ }
 }
