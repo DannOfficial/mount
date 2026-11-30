@@ -184,7 +184,7 @@ func (h *Handler) paymentPage(c *gin.Context) {
 	}
 	fee := int64(0)
 	amountDue := order.Total
-	if payment != nil && payment.Amount > 0 && payment.Provider != "manual" && payment.Provider != "kasera" {
+	if payment != nil && payment.Amount > 0 && payment.Provider != "manual" {
 		amountDue = payment.Amount
 		fee = amountDue - order.Total
 	}

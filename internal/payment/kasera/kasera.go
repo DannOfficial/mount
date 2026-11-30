@@ -274,6 +274,7 @@ func (k *Kasera) Probe(ctx context.Context) payment.ProbeResult {
 		Data []struct {
 			Code        string `json:"code"`
 			DisplayName string `json:"display_name"`
+	Name string `json:"name"`
 		} `json:"data"`
 	}
 	if _, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &methods); err != nil {
@@ -395,6 +396,7 @@ func (k *Kasera) Refund(ctx context.Context, request RefundRequest) (json.RawMes
 type PaymentMethodInfo struct {
 	Code        string `json:"code"`
 	DisplayName string `json:"display_name"`
+	Name        string `json:"name"`
 	Type        string `json:"type"`
 }
 
@@ -404,17 +406,23 @@ func (k *Kasera) ListMethods(ctx context.Context) ([]payment.MethodInfo, error) 
 	}
 	var response struct {
 		Data []PaymentMethodInfo `json:"data"`
+		PaymentMethods []PaymentMethodInfo `json:"payment_methods"`
 	}
 	if _, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &response); err != nil {
 		return nil, err
 	}
-	methods := make([]payment.MethodInfo, 0, len(response.Data))
-	for _, item := range response.Data {
+	items := response.Data
+	if len(items) == 0 { items = response.PaymentMethods }
+	methods := make([]payment.MethodInfo, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
 		code := strings.TrimSpace(item.Code)
 		name := strings.TrimSpace(item.DisplayName)
-		if code == "" || name == "" {
+		if name == "" { name = strings.TrimSpace(item.Name) }
+		if code == "" || name == "" || seen[code] {
 			continue
 		}
+		seen[code] = true
 		methods = append(methods, payment.MethodInfo{Code: code, Name: name, Type: strings.TrimSpace(item.Type)})
 	}
 	return methods, nil
