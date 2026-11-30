@@ -78,3 +78,5 @@ require (
 	modernc.org/memory v1.11.0 // indirect
 	modernc.org/sqlite v1.55.0 // indirect
 )
+
+// bump: force function rebuild 2026-11-30.3

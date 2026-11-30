@@ -28,15 +28,17 @@ var (
 )
 func Handler(w http.ResponseWriter, r *http.Request) {
         // Vercel rewrites application URLs to this function under the unique
-        // /api/app/__mount prefix (see vercel.json); the edge loses the
-        // original path, so recover it by trimming the mount prefix for Gin.
-        if strings.HasPrefix(r.URL.Path, "/api/app/__mount") {
-                original := strings.TrimPrefix(r.URL.Path, "/api/app/__mount")
+        // mountPrefix (see vercel.json); the edge loses the original path, so
+        // recover it by trimming the prefix (repeatedly, tolerating nested
+        // rewrites) before handing off to Gin.
+        for strings.HasPrefix(r.URL.Path, mountPrefix) {
+                original := strings.TrimPrefix(r.URL.Path, mountPrefix)
                 if original == "" {
                         original = "/"
                 }
                 r.URL.Path = original
                 r.URL.RawPath = ""
+                break
         }
         bootOnce.Do(boot)
         if bootErr != nil {
