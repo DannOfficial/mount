@@ -155,7 +155,7 @@
         <span class="kasera-method-icon" aria-hidden="true">{{if eq $method.Type "qr"}}QR{{else if eq $method.Type "payment_code"}}VA{{else}}PAY{{end}}</span>
         <div class="wt-method-body">
           <span class="wt-method-name">{{$method.Name}}</span>
-          <span class="wt-method-desc">{{if eq $method.Type "qr"}}QRIS — bayar dengan aplikasi bank atau e-wallet yang mendukung QRIS{{else if eq $method.Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
+          <span class="wt-method-desc">{{if eq $method.Type "qr"}}QRIS — bayar dengan aplikasi bank atau e-wallet yang mendukung QRIS{{else if eq $method.Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else if eq $method.Type "redirect"}}Redirect ke aplikasi pembayaran{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
         </div>
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money $.SellingPrice}}</span>
       </label>
