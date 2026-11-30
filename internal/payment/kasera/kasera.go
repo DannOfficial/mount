@@ -191,6 +191,7 @@ type CreatePaymentRequest struct {
 	Customer           Customer `json:"customer"`
 	ReturnURL          string   `json:"return_url"`
 	ExpiresInMinutes   int      `json:"expires_in_minutes"`
+	PaymentMethods     []string `json:"payment_methods,omitempty"`
 	DeliveryDate       string   `json:"delivery_date,omitempty"`
 	DeliveryTermsShown bool     `json:"delivery_terms_shown,omitempty"`
 }
