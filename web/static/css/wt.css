@@ -237,13 +237,21 @@
 }
 
 
-/* Cloudflare Turnstile homepage security panel */
-.turnstile-home-card{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 22px;padding:20px 24px;border:1px solid rgba(105,145,255,.22);border-radius:18px;background:linear-gradient(135deg,rgba(24,39,77,.78),rgba(11,18,36,.88));box-shadow:0 14px 36px rgba(0,0,0,.16)}
-.turnstile-home-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
-.turnstile-home-copy strong{font-size:1rem;color:var(--text,#f5f7ff)}
-.turnstile-home-copy small{color:var(--muted,#9ca8c3);font-size:.84rem}
-.turnstile-home-form{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.turnstile-home-form .cf-turnstile{min-height:65px}
-.turnstile-home-form .form-hint{flex-basis:100%;margin:0}
-.turnstile-home-form button:disabled{opacity:.55;cursor:not-allowed}
-@media(max-width:760px){.turnstile-home-card{align-items:stretch;flex-direction:column;gap:14px;padding:16px}.turnstile-home-form{align-items:flex-start;flex-direction:column}.turnstile-home-form .cf-turnstile{max-width:100%;overflow:hidden}}
+/* Full-page Cloudflare-style verification interstitial. The actual challenge is
+   still rendered and verified by Cloudflare Turnstile, not simulated here. */
+.turnstile-home-card{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;min-height:100dvh;padding:28px;background:#080808;color:#f5f5f5}
+.turnstile-challenge-panel{width:min(100%,830px);min-height:min(72vh,590px);display:flex;flex-direction:column;justify-content:center;margin:auto;position:relative;padding:clamp(22px,5vw,42px) 0 76px}
+.turnstile-challenge-brand{font-size:clamp(22px,3vw,32px);font-weight:750;letter-spacing:-.035em;margin-bottom:10px;color:#f6f6f6}
+.turnstile-challenge-panel h1{font-size:clamp(19px,2.5vw,24px);line-height:1.25;margin:0 0 8px;font-weight:650;color:#f4f4f4}
+.turnstile-challenge-panel>p{max-width:820px;margin:0 0 22px;color:#b8b8b8;font-size:14px;line-height:1.6}
+.turnstile-home-form{display:flex;flex-direction:column;align-items:flex-start;gap:12px;width:min(100%,360px)}
+.turnstile-home-form .cf-turnstile{min-height:65px;max-width:100%}
+.turnstile-home-form button{min-width:130px}
+.turnstile-home-form button:disabled{opacity:.5;cursor:not-allowed}
+.turnstile-home-form .form-hint{margin:0;color:#a8a8a8;font-size:12px;line-height:1.5}
+.turnstile-home-form .form-hint[data-tone="success"]{color:#80d9a2}
+.turnstile-home-form .form-hint[data-tone="warning"],.turnstile-home-form .form-hint[data-tone="danger"]{color:#ff9b9b}
+.turnstile-challenge-footer{position:absolute;bottom:0;left:0;right:0;display:flex;flex-direction:column;gap:6px;padding:16px 0;border-top:1px solid #5a5a5a;color:#b4b4b4;font-size:11px;text-align:center}
+.turnstile-challenge-footer a{color:#c7d9ff;text-decoration:underline}
+@media(max-width:600px){.turnstile-home-card{padding:20px}.turnstile-challenge-panel{min-height:80dvh;padding-bottom:90px}.turnstile-challenge-footer{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.turnstile-home-card *{scroll-behavior:auto!important;transition:none!important}}
