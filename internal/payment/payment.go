@@ -52,6 +52,8 @@ type MethodInfo struct {
 	Code string
 	Name string
 	Type string
+	MinAmount int64
+	MaxAmount int64
 }
 
 type MethodCatalog interface {
