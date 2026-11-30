@@ -339,7 +339,7 @@ func (h *Handler) checkout(c *gin.Context) {
 			"WalletTopupEnabled": h.settings.Bool("wallet_topup_enabled", true),
 			"PaymentConfigured":  h.settings.MapValue("payment_configured"),
 			"VoucherCode":        strings.TrimSpace(c.PostForm("voucher_code")),
-			"PayMethods": h.checkoutMethodViews(basePrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c),
+			"PayMethods": h.checkoutMethodViews(basePrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, basePrice),
 		}
 		if user == nil {
 			data["IsGuest"] = true
