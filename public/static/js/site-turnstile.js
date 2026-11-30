@@ -1,15 +1,48 @@
 (() => {
   const form = document.getElementById('homeTurnstileForm');
   const widget = document.getElementById('homeTurnstileWidget');
-  const submit = document.getElementById('homeTurnstileSubmit');
   const status = document.getElementById('homeTurnstileStatus');
-  if (!form || !widget || !submit || !status) return;
+  if (!form || !widget || !status) return;
 
   let widgetId = null;
   let token = '';
+  let verifying = false;
   const say = (message, tone = 'muted') => {
     status.textContent = message;
     status.dataset.tone = tone;
+  };
+
+  // Server-side verification: the token is validated by /api/v1/site-challenge
+  // before the gate ever opens. Auto-submit mirrors the native Cloudflare
+  // challenge behaviour — once the widget passes, the page unlocks itself.
+  const verify = async () => {
+    if (!token || verifying) return;
+    verifying = true;
+    say('Memeriksa verifikasi…');
+    try {
+      const body = new URLSearchParams({ 'cf-turnstile-response': token });
+      const response = await fetch('/api/v1/site-challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        credentials: 'same-origin',
+        body
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Verifikasi gagal.');
+      say('Verifikasi selesai. Membuka toko…', 'success');
+      const gate = form.closest('.turnstile-gate');
+      if (gate) {
+        gate.setAttribute('aria-live', 'polite');
+        gate.classList.add('is-verified');
+        window.setTimeout(() => gate.remove(), 300);
+      }
+    } catch (error) {
+      say(error.message || 'Verifikasi gagal. Silakan coba lagi.', 'danger');
+      token = '';
+      if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+    } finally {
+      verifying = false;
+    }
   };
 
   const render = () => {
@@ -20,17 +53,14 @@
       theme: 'dark',
       callback(value) {
         token = value;
-        submit.disabled = false;
-        say('Verifikasi selesai. Tekan tombol untuk mengonfirmasi.', 'success');
+        verify();
       },
       'expired-callback'() {
         token = '';
-        submit.disabled = true;
         say('Verifikasi kedaluwarsa. Silakan ulangi.', 'warning');
       },
       'error-callback'() {
         token = '';
-        submit.disabled = true;
         say('Widget gagal dimuat. Muat ulang halaman atau periksa koneksi.', 'danger');
       }
     });
@@ -45,37 +75,8 @@
   script.onerror = () => say('Cloudflare Turnstile tidak dapat dimuat.', 'danger');
   document.head.appendChild(script);
 
-  form.addEventListener('submit', async (event) => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!token) {
-      say('Selesaikan verifikasi terlebih dahulu.', 'warning');
-      return;
-    }
-    submit.disabled = true;
-    say('Memeriksa token keamanan…');
-    try {
-      const body = new URLSearchParams({ 'cf-turnstile-response': token });
-      const response = await fetch('/api/v1/site-challenge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-        credentials: 'same-origin',
-        body
-      });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || 'Verifikasi gagal.');
-      say('Verification complete. Redirecting to the store…', 'success');
-      const challenge = form.closest('.turnstile-home-card');
-      if (challenge) {
-        challenge.setAttribute('aria-live', 'polite');
-        challenge.classList.add('is-verified');
-        window.setTimeout(() => challenge.remove(), 350);
-      }
-    } catch (error) {
-      say(error.message || 'Verifikasi gagal. Silakan coba lagi.', 'danger');
-      token = '';
-      if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
-    } finally {
-      if (document.body.contains(form)) submit.disabled = !token;
-    }
+    verify();
   });
 })();

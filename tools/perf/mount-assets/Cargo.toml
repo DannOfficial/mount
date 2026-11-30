@@ -1,0 +1,21 @@
+[package]
+name = "mount-assets"
+version = "1.0.0"
+edition = "2021"
+description = "Build-time asset pipeline for MOUNT STORE: minifies CSS, pre-compresses static assets with gzip, and emits a content-hash manifest. Rust is used here because the pipeline is CPU-bound byte crunching that runs on every deploy."
+license = "MIT"
+
+[[bin]]
+name = "mount-assets"
+path = "main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+sha2 = "0.10"
