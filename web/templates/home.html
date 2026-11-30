@@ -1,13 +1,18 @@
 {{define "content"}}
 <div class="wt-container wt-page" style="padding-top:24px">
   {{if .TurnstileRequired}}
-  <section class="turnstile-home-card glass-card" aria-label="Proteksi Cloudflare">
-    <div class="turnstile-home-copy"><span class="eyebrow">CLOUDFLARE PROTECTED</span><strong>Verifikasi keamanan MOUNT STORE</strong><small>Pastikan kunjungan Anda aman sebelum melanjutkan.</small></div>
-    <form id="homeTurnstileForm" class="turnstile-home-form">
-      <div id="homeTurnstileWidget" class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="homepage" data-theme="dark"></div>
-      <button class="button button-primary" type="submit" disabled id="homeTurnstileSubmit">Verifikasi</button>
-      <p id="homeTurnstileStatus" class="form-hint" role="status">Selesaikan verifikasi Cloudflare.</p>
-    </form>
+  <section class="turnstile-home-card" aria-label="Cloudflare security verification">
+    <div class="turnstile-challenge-panel">
+      <div class="turnstile-challenge-brand">{{settingValue (index .Settings "store_name")}}</div>
+      <h1>Performing security verification</h1>
+      <p>This website uses a security service to protect against malicious bots. Complete the check below so we can verify this visit is legitimate.</p>
+      <form id="homeTurnstileForm" class="turnstile-home-form">
+        <div id="homeTurnstileWidget" class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="homepage" data-theme="dark"></div>
+        <button class="button button-primary" type="submit" disabled id="homeTurnstileSubmit">Continue</button>
+        <p id="homeTurnstileStatus" class="form-hint" role="status">Waiting for Cloudflare verification…</p>
+      </form>
+      <div class="turnstile-challenge-footer"><span>Ray ID is provided by Cloudflare on edge challenges</span><span>Performance &amp; Security by <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a> · <a href="/privacy">Privacy</a></span></div>
+    </div>
   </section>
   {{end}}
 
