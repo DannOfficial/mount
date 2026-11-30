@@ -317,7 +317,7 @@ func (h *Handler) checkout(c *gin.Context) {
 			h.render(c, "customer/checkout.html", pageData{
 				"Title": "Checkout", "PageClass": "dashboard-page", "Product": view,
 				"Fields": fields, "Error": "Alamat email tidak valid. Email dipakai untuk bukti dan status pesanan.", "IdempotencyKey": idempotency, "IsGuest": true,
-				"PayMethods": h.checkoutMethodViews(basePrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, basePrice),
+				"PayMethods": h.checkoutMethodViews(basePrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, h.kaseraCheckoutPrice(user, basePrice)),
 			})
 			return
 		}
