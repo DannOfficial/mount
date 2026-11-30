@@ -1,5 +1,7 @@
 package domain
+
 import "time"
+
 type AuditLog struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`
 	UserID    string    `gorm:"index;size:36" json:"user_id"`

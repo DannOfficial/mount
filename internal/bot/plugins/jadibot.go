@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"fmt"
 	"github.com/polymorfa/hypermeow/types"
@@ -7,6 +8,7 @@ import (
 	"strings"
 	"time"
 )
+
 func registerJadibot(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return

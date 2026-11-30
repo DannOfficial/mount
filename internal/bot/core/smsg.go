@@ -1,4 +1,5 @@
 package core
+
 import (
 	"fmt"
 	"github.com/polymorfa/hypermeow/types"
@@ -6,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 )
+
 type SMessage struct {
 	Event      *events.Message
 	Chat       types.JID
@@ -26,6 +28,7 @@ type SMessage struct {
 	IsViowonce bool
 	IsPoll     bool
 }
+
 func (a *App) Smsg(ev *events.Message) *SMessage {
 	if a == nil || ev == nil {
 		return nil

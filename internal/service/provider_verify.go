@@ -1,13 +1,16 @@
 package service
+
 import (
 	"errors"
 	"mountstore/internal/payment/kasera"
 	"time"
 )
+
 var (
 	ErrWebhookSignature = errors.New("invalid webhook signature")
 	ErrWebhookPayload   = errors.New("invalid webhook payload")
 )
+
 func verifyKasera(raw []byte, signature, secret string, now time.Time) (kasera.WebhookEvent, error) {
 	event, err := kasera.VerifyWebhook(raw, signature, secret, now)
 	if err != nil {

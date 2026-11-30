@@ -1,4 +1,5 @@
 package middleware
+
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -8,16 +9,21 @@ import (
 	"sync"
 	"time"
 )
+
 const contextDatabaseGateRelease = "database_gate_release"
+
 type ErrorHandler func(*gin.Context, int, string)
+
 func respondWithError(c *gin.Context, status int, message string, handler ErrorHandler) {
 	handler(c, status, message)
 	c.Abort()
 }
+
 type databaseGateRelease struct {
 	once    sync.Once
 	release func()
 }
+
 func DatabaseGate(repo *repository.Repository, onError ErrorHandler) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if !repo.Gate.TryAcquire() {
@@ -49,6 +55,7 @@ func SecurityHeaders() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
 type rateEntry struct {
 	count   int
 	resetAt time.Time
@@ -59,6 +66,7 @@ type RateLimiter struct {
 	limit   int
 	window  time.Duration
 }
+
 func NewRateLimiter(limit int) *RateLimiter {
 	return &RateLimiter{entries: make(map[string]rateEntry), limit: limit, window: time.Minute}
 }

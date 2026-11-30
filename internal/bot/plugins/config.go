@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"fmt"
 	"mountstore/internal/bot/commands"
@@ -6,6 +7,7 @@ import (
 	"strings"
 	"time"
 )
+
 func registerConfig(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return

@@ -1,4 +1,5 @@
 package email
+
 import (
 	"context"
 	"crypto/tls"
@@ -17,6 +18,7 @@ import (
 	"strings"
 	"time"
 )
+
 type Sender interface {
 	Send(ctx context.Context, to, subject, body string) error
 }
@@ -24,6 +26,7 @@ type Service struct {
 	repo   *repository.Repository
 	sender Sender
 }
+
 func NewService(repo *repository.Repository, sender Sender) *Service {
 	return &Service{repo: repo, sender: sender}
 }
@@ -152,6 +155,7 @@ func (s *Service) Deliver(ctx context.Context, payload string) error {
 	}
 	return err
 }
+
 type SMTPSender struct {
 	host      string
 	port      int
@@ -160,6 +164,7 @@ type SMTPSender struct {
 	fromEmail string
 	fromName  string
 }
+
 func NewSMTPSender(cfg *config.Config) *SMTPSender {
 	return &SMTPSender{host: cfg.SMTPHost, port: cfg.SMTPPort, username: cfg.SMTPUsername, password: cfg.SMTPPassword, fromEmail: cfg.SMTPFromEmail, fromName: cfg.SMTPFromName}
 }

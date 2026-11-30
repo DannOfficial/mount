@@ -6,7 +6,6 @@
 # Rahasia & konfigurasi lokal
 .env
 .env.*
-!.env.example
 
 # Database operasional & runtime (berisi data user — jangan masuk git)
 storage/
@@ -38,4 +37,7 @@ sessions/
 # Rust asset pipeline build output (binary di-build saat butuh, bukan artefak repo)
 tools/perf/mount-assets/target/
 tools/perf/mount-assets/Cargo.lock
+tools/perf/mount-assets/mount-assets
+tools/mountctl/target/
+tools/mountctl/Cargo.lock
 server

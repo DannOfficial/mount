@@ -30,10 +30,7 @@ var (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	// Vercel rewrites application URLs to this function under the unique
-	// mountPrefix (see vercel.json); the edge loses the original path, so
-	// recover it by trimming the prefix (repeatedly, tolerating nested
-	// rewrites) before handing off to Gin.
+
 	for strings.HasPrefix(r.URL.Path, mountPrefix) {
 		original := strings.TrimPrefix(r.URL.Path, mountPrefix)
 		if original == "" {
@@ -133,9 +130,7 @@ func stripTrailingSlash(next http.Handler) http.Handler {
 			}
 			r.URL.RawPath = ""
 		}
-		// Serve HEAD with GET handlers: net/http discards the response body
-		// for HEAD, so monitors and prefetchers get proper headers instead of
-		// a 404 on pages registered as GET-only.
+
 		if r.Method == http.MethodHead {
 			r.Method = http.MethodGet
 		}

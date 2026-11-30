@@ -30,7 +30,7 @@ Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTM
 Prasyarat: Go 1.26 atau lebih baru, CGO aktif, dan compiler C (MinGW-w64 di Windows atau GCC di Linux).
 
 ```bash
-cp .env.example .env
+isi file .env langsung (lihat daftar variabel di bawah)
 # Isi APP_SECRET untuk production; untuk development boleh kosong.
 # Isi ADMIN_EMAIL dan ADMIN_PASSWORD hanya jika ingin bootstrap admin pertama.
 
@@ -45,7 +45,7 @@ Panduan lengkap: [docs/installation.md](docs/installation.md).
 
 ## Konfigurasi
 
-Salin `.env.example`, lalu isi hanya nilai yang diperlukan. Secret tidak boleh dimasukkan ke source code, frontend, log, atau repository.
+Isi file `.env` langsung sesuai kebutuhan. Secret tidak boleh dimasukkan ke source code, frontend, log, atau repository.
 
 Variabel penting:
 

@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"encoding/json"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"strings"
 )
+
 type InteractiveButton struct {
 	Name   string         `json:"name"`
 	Params map[string]any `json:"params"`
@@ -58,6 +60,7 @@ type InteractiveResponse struct {
 	Params      map[string]any
 	RawJSON     string
 }
+
 var webSupportedNativeFlows = map[string]bool{
 	"quick_reply": true, "cta_call": true, "cta_url": true,
 	"cta_catalog": true, "catalog_message": true, "cta_copy": true,
@@ -65,6 +68,7 @@ var webSupportedNativeFlows = map[string]bool{
 	"booking_confirmation": true, "payment_request": true, "api_signup": true,
 	"inapp_signup": true, "cta_app": true, "form_message": true,
 }
+
 func NativeFlowButtonName(button NativeFlowButton) string {
 	if name := strings.TrimSpace(button.Name); name != "" {
 		return name
@@ -684,7 +688,9 @@ func (a *App) SendListMessagePaginated(ctx context.Context, jid types.JID, body,
 func (a *App) SendInteractive(ctx context.Context, jid types.JID, opts InteractiveMessageOptions) error {
 	return a.SendNativeFlow(ctx, jid, opts)
 }
+
 type Reply func(string)
+
 func (a *App) React(ctx context.Context, chat types.JID, key *waCommon.MessageKey, emoji string) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")

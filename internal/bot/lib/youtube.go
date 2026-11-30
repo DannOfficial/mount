@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"bytes"
 	"context"
@@ -19,6 +20,7 @@ import (
 	"sync"
 	"time"
 )
+
 const (
 	youtubeBaseURL              = "https://www.youtube.com"
 	youtubeAPIBase              = "https://www.youtube.com/youtubei/v1"
@@ -29,10 +31,12 @@ const (
 	youtubeAndroidClientVersion = "19.29.37"
 	youtubeAndroidKey           = "AIzaSyA8eiZmM1FaDVjOyrt1uVfg4uCwKbEDCDE"
 )
+
 var (
 	youtubeCookieMu sync.RWMutex
 	youtubeCookie   string
 )
+
 func SetYouTubeCookie(s string) {
 	s = strings.TrimSpace(s)
 	youtubeCookieMu.Lock()
@@ -55,6 +59,7 @@ func ytApplyCookie(req *http.Request) {
 	req.Header.Set("Sec-Fetch-Mode", "cors")
 	req.Header.Set("Sec-Fetch-Site", "same-site")
 }
+
 type YouTubeMetadataResult struct {
 	ID           string   `json:"id"`
 	URL          string   `json:"url"`
@@ -118,6 +123,7 @@ type ytClientContext struct {
 		OriginalURL   string `json:"originalUrl,omitempty"`
 	} `json:"client"`
 }
+
 func ytContext() map[string]any {
 	return map[string]any{"client": map[string]any{
 		"hl": "en", "gl": "US", "clientName": "WEB", "clientVersion": youtubeClientVersion,
@@ -790,6 +796,7 @@ func YouTubeChannel(ctx context.Context, raw string, latestLimit int) (*YouTubeC
 	}
 	return result, nil
 }
+
 type ytRSS struct {
 	Entries []struct {
 		ID        string `xml:"videoId"`
@@ -798,6 +805,7 @@ type ytRSS struct {
 		Published string `xml:"published"`
 	} `xml:"entry"`
 }
+
 func youtubeChannelFeed(ctx context.Context, id string) ([]YouTubeSearchItem, error) {
 	u := "https://www.youtube.com/feeds/videos.xml?channel_id=" + url.QueryEscape(id)
 	req, err := newRequest(ctx, http.MethodGet, u, nil)
@@ -887,6 +895,7 @@ func YouTubeDownload(ctx context.Context, raw, mode string, maxBytes int64) (*Yo
 	}
 	return downloadYTAsMP4(ctx, meta, formats, maxBytes)
 }
+
 type ytFormat struct {
 	Itag            int    `json:"itag"`
 	URL             string `json:"url"`
@@ -899,6 +908,7 @@ type ytFormat struct {
 	SignatureCipher string `json:"signatureCipher"`
 	AudioQuality    string `json:"audioQuality"`
 }
+
 func ytFormatURL(f ytFormat) string {
 	if f.URL != "" {
 		return f.URL

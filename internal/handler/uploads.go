@@ -1,8 +1,10 @@
 package handler
+
 import (
 	"os"
 	"path/filepath"
 )
+
 func uploadsRoot() string {
 	if root := os.Getenv("UPLOADS_DIR"); root != "" {
 		return root

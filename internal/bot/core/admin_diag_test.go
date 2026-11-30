@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"database/sql"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 )
+
 func TestDashboardDiag(t *testing.T) {
 	tmp, err := os.CreateTemp("", "diag-*.db")
 	if err != nil {

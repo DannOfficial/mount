@@ -1,4 +1,5 @@
 package repository
+
 import (
 	"errors"
 	"github.com/google/uuid"
@@ -6,11 +7,13 @@ import (
 	"mountstore/internal/domain"
 	"time"
 )
+
 var (
 	ErrOAuthLinkRequired    = errors.New("akun dengan email ini sudah terdaftar; gunakan metode login yang tersedia")
 	ErrOAuthAccountConflict = errors.New("akun Google tidak dapat ditautkan ke pengguna ini")
 	ErrOAuthRegistrationOff = errors.New("registrasi akun Google sedang ditutup")
 )
+
 func (r *Repository) FindUserByEmail(email string) (*domain.User, error) {
 	var user domain.User
 	err := r.DB.Where("email = ?", email).First(&user).Error

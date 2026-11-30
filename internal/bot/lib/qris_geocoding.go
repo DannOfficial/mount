@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"encoding/json"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 )
+
 type PostalRecord struct {
 	Lat      float64 `json:"lat"`
 	Lng      float64 `json:"lng"`
@@ -39,12 +41,14 @@ type QRISGeocodeInput interface {
 	GetMerchantCriteria() string
 	GetMerchantName() string
 }
+
 func (p *QRISParsed) GetPostalCode() string       { return p.PostalCode }
 func (p *QRISParsed) GetMerchantCity() string     { return p.MerchantCity }
 func (p *QRISParsed) GetNMID() string             { return p.NMID }
 func (p *QRISParsed) GetPAN() string              { return p.PAN }
 func (p *QRISParsed) GetMerchantCriteria() string { return p.MerchantCriteria }
 func (p *QRISParsed) GetMerchantName() string     { return p.MerchantName }
+
 type Coordinates struct {
 	Lat float64 `json:"lat"`
 	Lng float64 `json:"lng"`
@@ -79,6 +83,7 @@ type LocationResult struct {
 	FullAddress      string            `json:"fullAddress"`
 	MapURL           string            `json:"mapUrl"`
 }
+
 var PostalDB = map[string]PostalRecord{
 	"10110": {-6.1685, 106.8342, "Jakarta Pusat", "DKI Jakarta", "Gambir"},
 	"10120": {-6.1754, 106.8272, "Jakarta Pusat", "DKI Jakarta", "Gambir"},
@@ -280,6 +285,7 @@ var MerchantCriteriaDB = map[string]MerchantCriteria{
 	"UME": {"Usaha Menengah", "Omzet Rp2,5 miliar - Rp50 miliar/tahun", "0.5%"},
 	"UBE": {"Usaha Besar", "Omzet >= Rp50 miliar/tahun", "0.7%"},
 }
+
 func ResolveLocation(ctx context.Context, parsed QRISGeocodeInput) *LocationResult {
 	if parsed == nil {
 		parsed = &QRISParsed{}

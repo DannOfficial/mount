@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"fmt"
@@ -11,7 +12,9 @@ import (
 	"strconv"
 	"strings"
 )
+
 const maxGroupTargets = 20
+
 func registerGroup(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil || a.WA == nil {
 		return

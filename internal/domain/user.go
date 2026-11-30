@@ -1,5 +1,7 @@
 package domain
+
 import "time"
+
 const (
 	RoleCustomer  = "customer"
 	RoleAdmin     = "admin"
@@ -7,6 +9,7 @@ const (
 	UserActive    = "active"
 	UserSuspended = "suspended"
 )
+
 type User struct {
 	ID              string     `gorm:"primaryKey;size:36" json:"id"`
 	Name            string     `gorm:"size:120;not null" json:"name"`
@@ -28,6 +31,7 @@ type User struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 }
+
 func (u *User) IsReseller() bool {
 	if u == nil {
 		return false
@@ -40,6 +44,7 @@ func (u *User) IsReseller() bool {
 	}
 	return u.ResellerUntil.After(time.Now())
 }
+
 type Session struct {
 	ID        string     `gorm:"primaryKey;size:36" json:"-"`
 	UserID    string     `gorm:"index;size:36;not null" json:"-"`
@@ -51,7 +56,9 @@ type Session struct {
 	UserAgent string     `gorm:"size:300" json:"-"`
 	IPAddress string     `gorm:"size:64" json:"-"`
 }
+
 func (Session) TableName() string { return "user_sessions" }
+
 type EmailVerification struct {
 	ID        string `gorm:"primaryKey;size:36"`
 	UserID    string `gorm:"index;size:36;not null"`
@@ -85,7 +92,9 @@ type OAuthAccount struct {
 	ProviderUserID string `gorm:"size:120;not null"`
 	CreatedAt      time.Time
 }
+
 func (OAuthAccount) TableName() string { return "oauth_accounts" }
+
 type TwoFactorSettings struct {
 	UserID    string `gorm:"primaryKey;size:36"`
 	Enabled   bool
@@ -102,7 +111,9 @@ type WalletTransaction struct {
 	Note         string    `gorm:"size:300" json:"note,omitempty"`
 	CreatedAt    time.Time `gorm:"index:idx_wallet_user_time" json:"created_at"`
 }
+
 func (WalletTransaction) TableName() string { return "wallet_transactions" }
+
 const (
 	WalletKindTopup     = "topup"
 	WalletKindPurchase  = "purchase"
@@ -111,6 +122,7 @@ const (
 	WalletKindAdminSend = "admin_send"
 	WalletKindAdjust    = "adjust"
 )
+
 type Voucher struct {
 	ID           string     `gorm:"primaryKey;size:36" json:"id"`
 	Code         string     `gorm:"uniqueIndex;size:40;not null" json:"code"`
@@ -137,4 +149,5 @@ type VoucherRedemption struct {
 	Discount  int64     `gorm:"not null" json:"discount"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
 func (VoucherRedemption) TableName() string { return "voucher_redemptions" }

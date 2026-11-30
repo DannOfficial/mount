@@ -1,5 +1,7 @@
 package domain
+
 import "time"
+
 const (
 	OrderPendingPayment = "pending_payment"
 	OrderPaid           = "paid"
@@ -16,6 +18,7 @@ const (
 	PaymentRefunded     = "refunded"
 	PaymentDisabled     = "disabled"
 )
+
 type Order struct {
 	ID                    string     `gorm:"primaryKey;size:36" json:"id"`
 	OrderNumber           string     `gorm:"uniqueIndex;size:40;not null" json:"order_number"`
@@ -55,6 +58,11 @@ type Payment struct {
 	InvoiceID        string     `gorm:"size:160" json:"invoice_id,omitempty"`
 	InvoiceURL       string     `gorm:"size:700" json:"invoice_url,omitempty"`
 	Instructions     string     `gorm:"type:text" json:"instructions,omitempty"`
+	MethodCode       string     `gorm:"size:40" json:"method_code,omitempty"`
+	ChannelType      string     `gorm:"size:32" json:"channel_type,omitempty"`
+	QRString         string     `gorm:"type:text" json:"-"`
+	ChannelCode      string     `gorm:"size:200" json:"channel_code,omitempty"`
+	ChannelName      string     `gorm:"size:120" json:"channel_name,omitempty"`
 	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
 	PaidAt           *time.Time `json:"paid_at,omitempty"`
 	ProviderRef      string     `gorm:"size:160" json:"-"`
@@ -80,6 +88,7 @@ type PaymentMethod struct {
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 }
+
 func (PaymentMethod) TableName() string { return "payment_methods" }
 func (m *PaymentMethod) FeeFor(total int64) int64 {
 	fee := m.FeeFlat
@@ -102,6 +111,7 @@ func (m *PaymentMethod) TypeLabel() string {
 		return m.Type
 	}
 }
+
 type WebhookEvent struct {
 	ID             string     `gorm:"primaryKey;size:36" json:"-"`
 	Provider       string     `gorm:"size:32;not null" json:"provider"`

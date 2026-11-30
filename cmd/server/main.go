@@ -159,9 +159,7 @@ func normalizePath(next http.Handler) http.Handler {
 			}
 			r.URL.RawPath = ""
 		}
-		// Serve HEAD with GET handlers: net/http discards the response body
-		// for HEAD, so monitors and prefetchers get proper headers instead of
-		// a 404 on pages registered as GET-only.
+
 		if r.Method == http.MethodHead {
 			r.Method = http.MethodGet
 		}

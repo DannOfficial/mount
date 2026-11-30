@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	crand "crypto/rand"
@@ -25,6 +26,7 @@ import (
 	"time"
 	"unicode"
 )
+
 type App struct {
 	Name, Prefix, Currency  string
 	Footer, Timezone        string
@@ -68,6 +70,7 @@ type PairingInfo struct {
 	Kind      string
 	ExpiresAt time.Time
 }
+
 func (a *App) LastPairing() *PairingInfo {
 	if a == nil {
 		return nil
@@ -339,11 +342,13 @@ func isPhoneJID(j types.JID) bool {
 	s := strings.ToLower(j.Server)
 	return s == "s.whatsapp.net" || strings.HasSuffix(s, ".s.whatsapp.net")
 }
+
 type RuntimeLog struct {
 	Time     time.Time
 	Category string
 	Message  string
 }
+
 func (a *App) logf(level, format string, args ...any) {
 	message := fmt.Sprintf(format, args...)
 	line := fmt.Sprintf("[LOGS] [%s] %s", level, message)
@@ -790,7 +795,9 @@ func (a *App) SetUserRole(jid, role string, enabled bool) error {
 	_, err := a.DB.Exec(`DELETE FROM user_roles WHERE jid=? AND role=?`, jid, role)
 	return err
 }
+
 const DefaultDailyLimit = 1000
+
 func (a *App) UserLimit(jid string) int {
 	if a == nil || a.DB == nil {
 		return DefaultDailyLimit
@@ -1071,6 +1078,7 @@ func (a *App) SendTextMentions(ctx context.Context, jid types.JID, text string, 
 	a.logf("SEND", "mention message accepted by WhatsApp server chat=%s id=%s mentions=%d", jid, resp.ID, len(mentions))
 	return nil
 }
+
 type RuntimeStats struct {
 	Uptime        time.Duration
 	Goroutines    int
@@ -1083,6 +1091,7 @@ type RuntimeStats struct {
 	Events        uint64
 	Connected     bool
 }
+
 func (a *App) Stats() RuntimeStats {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
@@ -1226,6 +1235,12 @@ func (a *App) ConnectPairing(ctx context.Context, phone string) error {
 		}
 	}()
 	return nil
+}
+func (a *App) Linked() bool {
+	if a == nil || a.WA == nil || a.WA.Store == nil {
+		return false
+	}
+	return a.WA.Store.ID != nil
 }
 func (a *App) DevicePhone() string {
 	if a == nil || a.WA == nil || a.WA.Store == nil || a.WA.Store.ID == nil {

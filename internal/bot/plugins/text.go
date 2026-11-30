@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 )
+
 func registerText(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Text Tools", Handler: fn})

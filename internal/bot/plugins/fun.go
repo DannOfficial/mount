@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"crypto/rand"
 	"fmt"
@@ -7,6 +8,7 @@ import (
 	"mountstore/internal/bot/core"
 	"strings"
 )
+
 func registerFun(a *core.App, r *commands.Registry) {
 	reg := func(name string, aliases []string, desc string, fn commands.Handler) {
 		r.Register(commands.Command{Name: name, Aliases: aliases, Description: desc, Category: "Fun", Handler: fn})

@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"encoding/json"
@@ -9,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 )
+
 type InstagramProfileResult struct {
 	Username      string   `json:"username"`
 	FullName      string   `json:"full_name,omitempty"`
@@ -23,7 +25,9 @@ type InstagramProfileResult struct {
 	LatestPosts   []string `json:"latest_posts,omitempty"`
 	Source        string   `json:"source,omitempty"`
 }
+
 var instagramStalkUsernameRE = regexp.MustCompile(`(?i)(?:@|instagram\.com/)([A-Za-z0-9._]{1,30})`)
+
 func InstagramStalkAccount(ctx context.Context, input string) (*InstagramProfileResult, error) {
 	if ctx == nil {
 		ctx = context.Background()

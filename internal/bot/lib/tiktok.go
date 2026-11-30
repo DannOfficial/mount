@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"bytes"
 	"context"
@@ -13,13 +14,16 @@ import (
 	"strings"
 	"time"
 )
+
 const tiktokUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
 const maxTikTokResponse = 16 << 20
 const maxTikTokDownload = 256 << 20
+
 var (
 	tiktokIDPattern    = regexp.MustCompile(`/(?:video|v|photo)/(\d{15,22})`)
 	tiktokStatePattern = regexp.MustCompile(`(?s)<script[^>]*id=["']__FRONTITY_CONNECT_STATE__["'][^>]*>(.*?)</script>`)
 )
+
 type TikTokMetadataResult struct {
 	ID, Author, Nickname, Title, Description string
 	Duration                                 int64
@@ -30,6 +34,7 @@ type TikTokMetadataResult struct {
 	VideoURL, AudioURL                       string
 	Photos                                   []string
 }
+
 func TikTokExtractID(raw string) string {
 	m := tiktokIDPattern.FindStringSubmatch(raw)
 	if len(m) != 2 {
@@ -394,6 +399,7 @@ func optionalInt(v any) *int64 {
 	}
 	return nil
 }
+
 type TikTokMedia struct {
 	Data     []byte
 	MIMEType string
@@ -402,6 +408,7 @@ type TikTokMedia struct {
 	IsAudio  bool
 	Index    int
 }
+
 func FetchTikTokMedia(ctx context.Context, meta *TikTokMetadataResult, audio bool, maxBytes int64) ([]TikTokMedia, error) {
 	if meta == nil {
 		return nil, errors.New("metadata TikTok kosong")

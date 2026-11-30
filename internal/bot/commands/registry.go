@@ -1,4 +1,5 @@
 package commands
+
 import (
 	"context"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"time"
 	"unicode"
 )
+
 type Context struct {
 	Context                   context.Context
 	Chat                      types.JID
@@ -63,6 +65,7 @@ type TrackedPoll struct {
 	Options   []string
 	CreatedAt time.Time
 }
+
 func NewRegistry(prefix string) *Registry {
 	if strings.TrimSpace(prefix) == "" {
 		prefix = "."
@@ -573,11 +576,13 @@ func editDistance(a, b string) int {
 	}
 	return prev[len(rb)]
 }
+
 type SuggestionResult struct {
 	Name  string
 	Alias string
 	Score float64
 }
+
 func (r *Registry) SuggestBySimilarity(input string, threshold float64, limit int) []SuggestionResult {
 	if r == nil {
 		return nil

@@ -1,10 +1,13 @@
 package core
+
 import (
 	"database/sql"
 	"fmt"
 	"strings"
 )
+
 type FeatureScope string
+
 const (
 	ScopeOwner      FeatureScope = "owner"
 	ScopeAdmin      FeatureScope = "admin"
@@ -15,11 +18,13 @@ const (
 	ChatPrivate     FeatureScope = "private"
 	ChatGroup       FeatureScope = "group"
 )
+
 var AllScopes = []FeatureScope{ScopeOwner, ScopeAdmin, ScopeEnterprise, ScopePremium, ScopeVIP, ScopeAll}
 var FeatureKeys = []string{
 	"autoread", "antibot", "viewonce", "antidelete",
 	"self", "antispam", "antilink", "antitoxic", "welcome",
 }
+
 func (a *App) FeatureEnabled(feature string, role FeatureScope, chat FeatureScope) bool {
 	if a == nil {
 		return false

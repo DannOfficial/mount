@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"encoding/json"
@@ -8,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 )
+
 type TikTokProfileResult struct {
 	Username     string   `json:"username"`
 	Nickname     string   `json:"nickname,omitempty"`
@@ -23,7 +25,9 @@ type TikTokProfileResult struct {
 	LatestVideos []string `json:"latest_videos,omitempty"`
 	Source       string   `json:"source,omitempty"`
 }
+
 var tiktokUsernameRE = regexp.MustCompile(`(?i)(?:@|tiktok\.com/@)([A-Za-z0-9._]{1,24})`)
+
 func TikTokStalkAccount(ctx context.Context, input string) (*TikTokProfileResult, error) {
 	if ctx == nil {
 		ctx = context.Background()

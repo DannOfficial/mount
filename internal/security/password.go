@@ -1,4 +1,5 @@
 package security
+
 import (
 	"crypto/rand"
 	"crypto/subtle"
@@ -7,6 +8,7 @@ import (
 	"golang.org/x/crypto/argon2"
 	"strings"
 )
+
 func HashPassword(password string) (string, error) {
 	salt := make([]byte, 16)
 	if _, err := rand.Read(salt); err != nil {

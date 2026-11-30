@@ -1,4 +1,5 @@
 package stalker
+
 import (
 	"bytes"
 	"context"
@@ -18,6 +19,7 @@ import (
 	"sync"
 	"time"
 )
+
 type FFCredential struct {
 	UID      string `json:"uid"`
 	Password string `json:"password"`
@@ -63,6 +65,7 @@ type FFResult struct {
 		Sources    string   `json:"sources,omitempty"`
 	} `json:"meta"`
 }
+
 var ffTokenURLs = []string{
 	"https://100067.connect.garena.com/oauth/guest/token/grant",
 	"https://ffmconnect.live.gop.garenanow.com/oauth/guest/token/grant",
@@ -72,12 +75,14 @@ var ffLoginURLs = []string{
 	"https://loginbp.ggblueshark.com/MajorLogin",
 }
 var ffXGaSvCandidates = []string{"1790603268", "1789556611"}
+
 const ffReleaseVersion = "OB55"
 const ffClientID = "100067"
 const ffClientSecret = "2ee44819e9b4598845141067b281621874d0d5d7af9d8f7e00c1e54715b7d1e3"
 const ffAuthUserAgent = "GarenaMSDK/4.0.44(SM-G998B ;Android 9;en;US;app 1.132.1 2019121229;)"
 const ffUnityLoginUserAgent = "UnityPlayer/2018.4.12f1 (UnityWebRequest/1.0, libcurl/8.5.0-DEV)"
 const ffAPIUserAgent = "Dalvik/2.1.0 (Linux; U; Android 13; A063 Build/TKQ1.221220.001)"
+
 var ffAESKey = []byte("Yg&tc%DEuh6%Zc^8")
 var ffAESIV = []byte("6oyZDr22E3ychjM%")
 var ffCredentials = []FFCredential{
@@ -92,12 +97,14 @@ var ffCredentials = []FFCredential{
 }
 var ffJWTRe = regexp.MustCompile(`^eyJ[\w-]+\.[\w-]+\.[\w-]+$`)
 var ffErrNotFound = errors.New("ff account not found")
+
 type ffProtoField struct {
 	field int
 	wire  int
 	value []byte
 	num   uint64
 }
+
 func readVarint(buf []byte, offset int) (uint64, int, error) {
 	var value uint64
 	var shift uint
@@ -301,6 +308,7 @@ func decodeJWTExpiry(token string) int64 {
 func isFFValidJWT(token string) bool {
 	return len(token) > 40 && ffJWTRe.MatchString(token)
 }
+
 type ffStalker struct {
 	client     *http.Client
 	mu         sync.Mutex
@@ -309,6 +317,7 @@ type ffStalker struct {
 	credential int
 	template   []byte
 }
+
 func newFFStalker(timeout time.Duration) *ffStalker {
 	raw, err := base64.StdEncoding.DecodeString(loginTemplateB64)
 	if err != nil || len(raw) == 0 {
@@ -567,8 +576,10 @@ func ffPrintable(buf []byte) string {
 	}
 	return text
 }
+
 var ffErrorTextRe = regexp.MustCompile(`^(RE_|ERR_|[A-Z][A-Z0-9_]{3,})`)
 var ffAuthErrorRe = regexp.MustCompile(`(?i)\b(TOKEN|LOGIN|AUTH|SESSION|EXPIRED|RE_LOGIN|RE_TOKEN|UNAUTHORIZED)\b`)
+
 func ffLooksLikeErrorText(buf []byte) bool {
 	text := strings.TrimSpace(string(buf))
 	if text == "" || len(text) > 240 {
@@ -813,6 +824,7 @@ func FFRankName(rankID uint64) string {
 	}
 	return ""
 }
+
 var _ = big.NewInt
 var _ = url.Values{}
 var _ = errors.New

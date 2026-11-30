@@ -1,5 +1,7 @@
 package botview
+
 import "time"
+
 type LogEntry struct {
 	Time     time.Time
 	Level    string

@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"crypto/sha256"
@@ -9,6 +10,7 @@ import (
 	"sync"
 	"time"
 )
+
 func (a *App) SendPollTracked(ctx context.Context, chat types.JID, question string, options []string, maxSelections int, commandName string) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return fmt.Errorf("WhatsApp belum terhubung")
@@ -192,10 +194,12 @@ func (a *App) handlePollVote(v *events.Message) {
 		}
 	}
 }
+
 var pollVoteClaims = struct {
 	mu   sync.Mutex
 	seen map[string]time.Time
 }{seen: map[string]time.Time{}}
+
 func (a *App) pollVoteClaim(key string) bool {
 	pollVoteClaims.mu.Lock()
 	defer pollVoteClaims.mu.Unlock()

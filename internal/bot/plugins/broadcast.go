@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 )
+
 func registerBroadcast(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return

@@ -1,4 +1,5 @@
 package kasera
+
 import (
 	"bytes"
 	"context"
@@ -10,18 +11,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mountstore/internal/payment"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
 	"time"
 )
+
 var (
 	ErrInvalidSignature      = errors.New("invalid webhook signature")
 	ErrTimestampOutside      = errors.New("webhook timestamp outside tolerance")
 	ErrInvalidWebhookPayload = errors.New("invalid webhook payload")
 	ErrUnverifiedAccount     = errors.New("kasera account unverified")
 )
+
 type Kasera struct {
 	apiKey   string
 	baseURL  string
@@ -30,10 +34,12 @@ type Kasera struct {
 	lastReq  time.Time
 	minSpace time.Duration
 }
+
 const (
 	kaseraMaxRetries  = 3
 	kaseraMinInterval = 400 * time.Millisecond
 )
+
 func New(apiKey, baseURL string, client *http.Client) *Kasera {
 	if baseURL == "" {
 		baseURL = "https://pay.kasera.id/v1"
@@ -151,10 +157,12 @@ func errorOf(raw []byte) string {
 	_ = json.Unmarshal(raw, &errBody)
 	return errBody.Error.Message
 }
+
 type retryableError struct {
 	err        error
 	retryAfter string
 }
+
 func (r *retryableError) Error() string { return r.err.Error() }
 func (r *retryableError) Unwrap() error { return r.err }
 func retryAfterOf(err error) string {
@@ -169,6 +177,7 @@ func unwrapRetryable(err error) error {
 	}
 	return err
 }
+
 type Customer struct {
 	Name  string `json:"name,omitempty"`
 	Email string `json:"email,omitempty"`
@@ -186,20 +195,40 @@ type CreatePaymentRequest struct {
 	DeliveryTermsShown bool     `json:"delivery_terms_shown,omitempty"`
 }
 type PaymentResult struct {
-	ID           string          `json:"id"`
-	Status       string          `json:"status"`
-	Amount       int64           `json:"amount"`
-	Currency     string          `json:"currency"`
-	ExternalID   string          `json:"external_id"`
-	MerchantRef  string          `json:"merchant_ref"`
-	LiveMode     *bool           `json:"livemode"`
-	Fee          int64           `json:"fee"`
-	Net          int64           `json:"net"`
-	CheckoutURL  string          `json:"checkout_url"`
-	Payment      json.RawMessage `json:"payment"`
-	Instructions json.RawMessage `json:"instructions"`
-	ExpiresAt    string          `json:"expires_at"`
-	PaidAt       string          `json:"paid_at"`
+	ID            string          `json:"id"`
+	Status        string          `json:"status"`
+	Amount        int64           `json:"amount"`
+	Currency      string          `json:"currency"`
+	ExternalID    string          `json:"external_id"`
+	MerchantRef   string          `json:"merchant_ref"`
+	LiveMode      *bool           `json:"livemode"`
+	Fee           int64           `json:"fee"`
+	Net           int64           `json:"net"`
+	CheckoutURL   string          `json:"checkout_url"`
+	PaymentMethod string          `json:"payment_method"`
+	Payment       json.RawMessage `json:"payment"`
+	Instructions  json.RawMessage `json:"instructions"`
+	ExpiresAt     string          `json:"expires_at"`
+	PaidAt        string          `json:"paid_at"`
+}
+type PaymentChannel struct {
+	Type     string `json:"type"`
+	QRString string `json:"qr_string"`
+	QRCode   string `json:"qr_code"`
+	Code     string `json:"code"`
+	Number   string `json:"number"`
+	Bank     string `json:"bank"`
+	Name     string `json:"name"`
+	URL      string `json:"url"`
+}
+
+func ParseChannel(raw json.RawMessage) PaymentChannel {
+	var channel PaymentChannel
+	if len(raw) == 0 {
+		return channel
+	}
+	_ = json.Unmarshal(raw, &channel)
+	return channel
 }
 func (k *Kasera) CreatePayment(ctx context.Context, request CreatePaymentRequest, idempotencyKey string) (PaymentResult, error) {
 	if !k.Configured() {
@@ -236,6 +265,35 @@ func (k *Kasera) HealthCheck(ctx context.Context) (bool, error) {
 	_, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &response)
 	return err == nil, err
 }
+func (k *Kasera) Probe(ctx context.Context) payment.ProbeResult {
+	if !k.Configured() {
+		return payment.ProbeResult{OK: false, Detail: "API key / base URL Kasera belum diisi di environment server"}
+	}
+	var methods struct {
+		Data []struct {
+			Code        string `json:"code"`
+			DisplayName string `json:"display_name"`
+		} `json:"data"`
+	}
+	if _, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &methods); err != nil {
+		if errors.Is(err, ErrUnverifiedAccount) {
+			return payment.ProbeResult{OK: false, Detail: "API key valid tetapi akun Kasera belum terverifikasi (unverified_count_cap): selesaikan verifikasi di dashboard Kasera. Selama itu, pesanan otomatis dialihkan ke metode manual."}
+		}
+		return payment.ProbeResult{OK: false, Detail: err.Error()}
+	}
+	names := make([]string, 0, len(methods.Data))
+	for _, method := range methods.Data {
+		if method.DisplayName != "" {
+			names = append(names, method.DisplayName)
+		}
+	}
+	detail := fmt.Sprintf("Terhubung — %d metode aktif", len(methods.Data))
+	if len(names) > 0 {
+		detail += " (" + strings.Join(names, ", ") + ")"
+	}
+	return payment.ProbeResult{OK: true, Detail: detail}
+}
+
 type WebhookEvent struct {
 	ID        string `json:"id"`
 	Type      string `json:"type"`
@@ -251,6 +309,7 @@ type WebhookEvent struct {
 		PaidAt           string `json:"paid_at"`
 	} `json:"data"`
 }
+
 func VerifyWebhook(raw []byte, signatureHeader, secret string, now time.Time) (WebhookEvent, error) {
 	var event WebhookEvent
 	if secret == "" || signatureHeader == "" {
@@ -314,12 +373,14 @@ func VerifyWebhook(raw []byte, signatureHeader, secret string, now time.Time) (W
 	}
 	return event, nil
 }
+
 type RefundRequest struct {
 	TransactionID  string `json:"transaction_id"`
 	Amount         int64  `json:"amount,omitempty"`
 	Reason         string `json:"reason,omitempty"`
 	IdempotencyKey string `json:"-"`
 }
+
 func (k *Kasera) Refund(ctx context.Context, request RefundRequest) (json.RawMessage, error) {
 	if !k.Configured() {
 		return nil, errors.New("kasera is not configured")

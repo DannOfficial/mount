@@ -1,4 +1,5 @@
 package supplier
+
 import (
 	"context"
 	"errors"
@@ -6,8 +7,10 @@ import (
 	"strings"
 	"time"
 )
+
 var ErrNotConfigured = errors.New("supplier integration is not configured")
 var ErrUnverified = errors.New("supplier API documentation has not been verified")
+
 type Product struct {
 	SKU            string
 	Name           string
@@ -60,6 +63,7 @@ type Adapter interface {
 	CheckTransactionStatus(ctx context.Context, request TransactionRequest) (TransactionResult, error)
 	HealthCheck(ctx context.Context) (Health, error)
 }
+
 func NormalizeStatus(status, code string) string {
 	status = strings.ToLower(strings.TrimSpace(status))
 	if code == "00" || status == "sukses" || status == "success" || status == "succeeded" {

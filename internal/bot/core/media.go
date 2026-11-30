@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"reflect"
 	"strings"
 )
+
 func (a *App) SendMediaBytes(ctx context.Context, chat types.JID, data []byte, mimeType, caption, fileName string) error {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return errors.New("WhatsApp belum terhubung")

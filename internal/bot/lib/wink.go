@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"time"
 )
+
 type WinkPage struct {
 	URL         string
 	Title       string
@@ -18,6 +20,7 @@ type WinkPage struct {
 	Text        string
 	StatusCode  int
 }
+
 func ScrapeWinkPublic(ctx context.Context) (*WinkPage, error) {
 	if ctx == nil {
 		ctx = context.Background()

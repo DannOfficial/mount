@@ -1,8 +1,10 @@
 package plugins
+
 import (
 	"mountstore/internal/bot/commands"
 	"mountstore/internal/bot/core"
 )
+
 func RegisterAll(a *core.App, r *commands.Registry, downloaderEnabled bool) {
 	if a == nil || r == nil {
 		return

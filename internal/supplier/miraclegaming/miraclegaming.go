@@ -1,4 +1,5 @@
 package miraclegaming
+
 import (
 	"bytes"
 	"context"
@@ -12,11 +13,13 @@ import (
 	"strings"
 	"time"
 )
+
 type MiracleGaming struct {
 	apiKey  string
 	baseURL string
 	client  *http.Client
 }
+
 func New(apiKey, baseURL string, client *http.Client) *MiracleGaming {
 	if baseURL == "" {
 		baseURL = "https://a-api.miraclegaming.store"
@@ -123,6 +126,7 @@ func (m *MiracleGaming) post(ctx context.Context, path string, payload map[strin
 	}
 	return raw, nil
 }
+
 type envelope struct {
 	Status bool            `json:"status"`
 	Msg    string          `json:"msg"`
@@ -132,6 +136,7 @@ type kategoriResponse struct {
 	Msg  string          `json:"msg"`
 	Data json.RawMessage `json:"data"`
 }
+
 func (m *MiracleGaming) GetProducts(ctx context.Context, _ string) ([]supplier.Product, error) {
 	if !m.Configured() {
 		return nil, supplier.ErrNotConfigured
@@ -178,11 +183,13 @@ func (m *MiracleGaming) GetProducts(ctx context.Context, _ string) ([]supplier.P
 	}
 	return products, nil
 }
+
 type balanceResponse struct {
 	Status bool            `json:"status"`
 	Msg    string          `json:"msg"`
 	Data   json.RawMessage `json:"data"`
 }
+
 func (m *MiracleGaming) CheckBalance(ctx context.Context) (int64, error) {
 	if !m.Configured() {
 		return 0, supplier.ErrNotConfigured
@@ -202,6 +209,7 @@ func (m *MiracleGaming) CheckBalance(ctx context.Context) (int64, error) {
 	}
 	return parseInteger(data.Balance), nil
 }
+
 type orderResponse struct {
 	Status bool            `json:"status"`
 	Msg    string          `json:"msg"`
@@ -216,6 +224,7 @@ type orderData struct {
 	Target    string          `json:"target"`
 	Price     json.RawMessage `json:"harga"`
 }
+
 func (m *MiracleGaming) CreateTransaction(ctx context.Context, request supplier.TransactionRequest) (supplier.TransactionResult, error) {
 	if !m.Configured() {
 		return supplier.TransactionResult{}, supplier.ErrNotConfigured
@@ -337,4 +346,5 @@ func errorText(err error) string {
 	}
 	return err.Error()
 }
+
 var _ supplier.Adapter = (*MiracleGaming)(nil)

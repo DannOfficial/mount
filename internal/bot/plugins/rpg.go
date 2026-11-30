@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"database/sql"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"time"
 )
+
 func registerRPG(a *core.App, r *commands.Registry) {
 	if a == nil || a.DB == nil {
 		return

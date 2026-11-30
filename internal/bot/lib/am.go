@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"fmt"
@@ -6,6 +7,7 @@ import (
 	"strings"
 	"time"
 )
+
 type AlightShareResult struct {
 	URL           string `json:"url"`
 	User          string `json:"user"`
@@ -22,10 +24,12 @@ type AlightShareResult struct {
 	FetchedAt     string `json:"fetched_at"`
 	Source        string `json:"source"`
 }
+
 var alightShareRe = regexp.MustCompile(`alight(?:creative|motion)\.com/am/share/u/([A-Za-z0-9_-]+)/p/([0-9a-fA-F-]+)`)
 var ogRe = regexp.MustCompile(`(?i)<meta\s+[^>]*(?:property|name)=["']og:([a-z_:]+)["']\s+[^>]*content=["']([^"']*)["']`)
 var thumbVariantRe = regexp.MustCompile(`https://firebasestorage\.googleapis\.com/v0/b/[^"'\s]+?(?:/|%2F)thumb-(med|tiny)\.jpg[^"'\s]*`)
 var alightDescRe = regexp.MustCompile(`(?i)contains\s+(\d+)\s+project(?:s)?,\s+total\s+([0-9.]+\s*[KMG]?B)`)
+
 func AlightShareURLPattern() *regexp.Regexp { return alightShareRe }
 func AlightNormalizeShareURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
@@ -166,10 +170,12 @@ func nonEmptyStr(s, fallback string) string {
 	}
 	return s
 }
+
 var (
 	htmlTitleRe  = regexp.MustCompile(`(?is)<title>(.*?)</title>`)
 	importHrefRe = regexp.MustCompile(`(?i)<a[^>]*class=["']button["'][^>]*href=["']([^"']+)["']`)
 )
+
 func findHTMLTitle(body string) string {
 	m := htmlTitleRe.FindStringSubmatch(body)
 	if len(m) < 2 {

@@ -15,12 +15,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// openRemote connects to a remote libSQL / Turso database via DATABASE_URL.
-//
-// The remote speaks the same SQL dialect as the embedded SQLite seed, so the
-// standard migration ledger runs unchanged. WAL-related PRAGMAs are local-only
-// and therefore skipped. Pool limits are conservative because every serverless
-// instance shares the same remote database.
 func openRemote(url string) (*gorm.DB, error) {
 	if !strings.HasPrefix(url, "libsql://") && !strings.HasPrefix(url, "https://") &&
 		!strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "wss://") && !strings.HasPrefix(url, "ws://") {
@@ -52,11 +46,6 @@ func openRemote(url string) (*gorm.DB, error) {
 	return db, nil
 }
 
-// SeedRemoteCatalog copies the embedded catalog (categories, products,
-// payment_methods, settings) into a freshly migrated remote database so a
-// brand-new Turso DB does not start empty. No-op when the remote already has
-// products or when no DATABASE_URL is configured. openSeedBytes must return
-// the raw bytes of the embedded SQLite seed database.
 func SeedRemoteCatalog(db *gorm.DB, openSeedBytes func() ([]byte, error)) error {
 	if !RemoteEnabled() || db == nil {
 		return nil
@@ -120,8 +109,7 @@ func copyTable(src *sql.DB, dst *gorm.DB, table string) error {
 			if err := rows.Scan(ptrs...); err != nil {
 				return err
 			}
-			// []byte from the SQLite driver becomes BLOB for libsql; plain
-			// strings survive the wire format better.
+
 			for i, v := range values {
 				if b, ok := v.([]byte); ok {
 					values[i] = string(b)
@@ -138,4 +126,4 @@ func copyTable(src *sql.DB, dst *gorm.DB, table string) error {
 	})
 }
 
-var _ = io.Discard // keep io import stable for future streaming helpers
+var _ = io.Discard

@@ -1,4 +1,5 @@
 package repository
+
 import (
 	"errors"
 	"fmt"
@@ -7,6 +8,7 @@ import (
 	"mountstore/internal/domain"
 	"time"
 )
+
 func (r *Repository) ListPaymentMethods(activeOnly bool) ([]domain.PaymentMethod, error) {
 	query := r.DB.Model(&domain.PaymentMethod{})
 	if activeOnly {

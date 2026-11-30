@@ -1,4 +1,5 @@
 package handler
+
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -9,7 +10,9 @@ import (
 	"strings"
 	"time"
 )
+
 const resellerPlanProductID = "reseller-plan-product"
+
 func (h *Handler) resellerPage(c *gin.Context) {
 	user := middleware.CurrentUser(c)
 	if user == nil {
@@ -63,7 +66,7 @@ func (h *Handler) resellerJoin(c *gin.Context) {
 		until := now.AddDate(0, 0, days)
 		if err := h.repo.DB.Model(&domain.User{}).Where("id = ?", user.ID).Updates(map[string]interface{}{
 			"reseller_until": until,
-			"updated_at": now,
+			"updated_at":     now,
 		}).Error; err != nil {
 			h.redirect(c, "/reseller?error=Gagal+mengaktifkan+reseller")
 			return

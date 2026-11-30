@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"crypto/md5"
@@ -24,6 +25,7 @@ import (
 	"sync"
 	"time"
 )
+
 const (
 	winkBaseURL      = "https://wink.ai/"
 	winkWorkspace    = "https://wink.ai/workspace"
@@ -34,8 +36,10 @@ const (
 	winkUploadSubdir = "wink-uploads"
 	winkFlowTimeout  = 10 * time.Minute
 )
+
 var winkUploadTmpDir = filepath.Join(os.TempDir(), winkUploadSubdir)
 var winkChromeSearchPaths = winkChromeSearchPathsFor(runtime.GOOS)
+
 func winkChromeSearchPathsFor(goos string) []string {
 	switch goos {
 	case "windows":
@@ -90,11 +94,13 @@ func winkExpandEnvPath(p string) string {
 	}
 	return p
 }
+
 var winkBrowserMu sync.Mutex
 var (
 	winkResolvedChromeMu sync.Mutex
 	winkResolvedChrome   string
 )
+
 func resolveWinkChrome(a *core.App) (string, error) {
 	winkResolvedChromeMu.Lock()
 	defer winkResolvedChromeMu.Unlock()
@@ -146,12 +152,14 @@ func isExecutable(path string) bool {
 	}
 	return st.Mode().Perm()&0o111 != 0
 }
+
 type winkMediaPayload struct {
 	Data        []byte
 	MIMEType    string
 	FileName    string
 	ContentType string
 }
+
 func downloadWinkMedia(a *core.App, ctx context.Context, ev *events.Message, kind string) winkMediaPayload {
 	out := winkMediaPayload{}
 	if a.WA == nil {
@@ -877,6 +885,7 @@ func winkBypassUpload(ctx context.Context, a *core.App, mediaPath, cookieStr, fe
 	}
 	return metaURL, metaStatus, resultURL, authed, nil
 }
+
 type WinkSession struct {
 	OK         bool
 	Who        string
@@ -888,6 +897,7 @@ type WinkSession struct {
 	AvatarURL  string
 	UID        string
 }
+
 func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) (WinkSession, error) {
 	var s WinkSession
 	if _, err := chromedp.RunResponse(ctx, chromedp.Navigate(winkWorkspace)); err != nil {
@@ -1038,6 +1048,7 @@ func winkVerifySession(ctx context.Context, cookieStr, localStorageJSON string) 
 	}
 	return s, nil
 }
+
 const winkJSLib = `
 function wkVisible(el){
   if(!el) return false;
@@ -1076,6 +1087,7 @@ function wkFindInput(kind){
   return best;
 }
 `
+
 type winkCookieRecord struct {
 	Name     string `json:"name"`
 	Value    string `json:"value"`
@@ -1085,6 +1097,7 @@ type winkCookieRecord struct {
 	HTTPOnly bool   `json:"http_only"`
 	SameSite string `json:"same_site"`
 }
+
 func winkTagInputJS(kind string) string {
 	return `(function(){` + winkJSLib + `
         var old=document.querySelectorAll('[data-wink-target="` + kind + `"]');
@@ -1486,6 +1499,7 @@ func winkInjectSavedSession(ctx context.Context, a *core.App, cookieStr string) 
 	}
 	return winkInjectCookies(ctx, cookieStr)
 }
+
 type winkOauthMeta struct {
 	Code int    `json:"code"`
 	Msg  string `json:"msg"`
@@ -1506,6 +1520,7 @@ type winkUserInfoResp struct {
 	Code  int              `json:"code"`
 	Data  winkUserInfoData `json:"data"`
 }
+
 func winkParseUserInfo(body string) WinkSession {
 	var s WinkSession
 	var r winkUserInfoResp
@@ -1551,6 +1566,7 @@ func winkParseUserInfo(body string) WinkSession {
 	}
 	return s
 }
+
 type winkFeature struct {
 	Name string
 	Desc string
@@ -1560,6 +1576,7 @@ type winkFeatureGroup struct {
 	Title    string
 	Features []winkFeature
 }
+
 func winkExtractFeatures(bctx context.Context) []winkFeatureGroup {
 	js := `(function(){
         var groups = [];
@@ -1747,12 +1764,14 @@ func winkExtractAccessToken(body string) string {
 	}
 	return r.Response.AccessToken
 }
+
 type winkOauthResponseData struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	UID          int64  `json:"uid"`
 	ExpiresAt    int64  `json:"expires_at"`
 }
+
 func winkExtractOauthData(body string) winkOauthResponseData {
 	var r struct {
 		Response winkOauthResponseData `json:"response"`
@@ -3260,11 +3279,14 @@ func checkWinkChrome(a *core.App) string {
 	}
 	return fmt.Sprintf("*WINK STATUS*\nChromium binary: %s\nUpload dir: %s\nStatus: chromedp siap. Jalankan .wink lalu kirim media.", bin, winkUploadTmpDir)
 }
+
 type winkPending struct {
 	mu  sync.Mutex
 	cfg map[string]string
 }
+
 var winkPendingStore = winkPending{cfg: map[string]string{}}
+
 func (w *winkPending) set(chat, sender string) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -3281,11 +3303,14 @@ func (w *winkPending) clear(chat string) {
 	defer w.mu.Unlock()
 	delete(w.cfg, chat)
 }
+
 type winkOTPPending struct {
 	mu  sync.Mutex
 	cfg map[string]chan string
 }
+
 var winkOTPPendingStore = winkOTPPending{cfg: map[string]chan string{}}
+
 type winkFeatureEntry struct {
 	Name string
 	Href string
@@ -3297,10 +3322,12 @@ type winkFeatureStoreT struct {
 	pending  map[string]string
 	groups   []winkFeatureGroup
 }
+
 var winkFeatureStore = winkFeatureStoreT{
 	features: map[string]winkFeatureEntry{},
 	pending:  map[string]string{},
 }
+
 func (s *winkFeatureStoreT) setFeatures(groups []winkFeatureGroup) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -3345,15 +3372,18 @@ func (s *winkFeatureStoreT) clearPending(chat string) {
 	defer s.mu.Unlock()
 	delete(s.pending, chat)
 }
+
 type winkModeStoreT struct {
 	mu      sync.Mutex
 	modes   map[string][]winkFeature
 	pending map[string]string
 }
+
 var winkModeStore = winkModeStoreT{
 	modes:   map[string][]winkFeature{},
 	pending: map[string]string{},
 }
+
 func (s *winkModeStoreT) setModes(chat string, modes []winkFeature) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -3437,8 +3467,11 @@ func normalizeNumberWink(s string) string {
 	}
 	return b.String()
 }
+
 var winkApp *core.App
+
 func SetWinkApp(a *core.App) { winkApp = a }
+
 var _ = proto.Marshal
 var _ waE2E.Message
 var _ types.JID

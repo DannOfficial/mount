@@ -1,4 +1,5 @@
 package email
+
 import (
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	texttemplate "text/template"
 	"time"
 )
+
 func (s *Service) ListTemplates() ([]domain.EmailTemplate, error) {
 	return s.repo.ListEmailTemplates()
 }

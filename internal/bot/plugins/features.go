@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"time"
 )
+
 func registerMode(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil {
 		return
@@ -414,6 +416,7 @@ func registerDevice(a *core.App, r *commands.Registry) {
 		},
 	})
 }
+
 var (
 	libInstagramStalk = func(ctx context.Context, handle string) (string, error) {
 		return "", fmt.Errorf("Instagram stalk belum diinisialisasi")
@@ -422,6 +425,7 @@ var (
 		return "", fmt.Errorf("TikTok stalk belum diinisialisasi")
 	}
 )
+
 func digitsOnlyLocal(s string) string {
 	var b strings.Builder
 	for _, r := range s {

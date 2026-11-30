@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"encoding/json"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 )
+
 const adminDashboardHTML = `<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MountBot Control Center</title>
 <style>
@@ -84,6 +86,7 @@ window.qaLimit=async(n)=>{let jid=$('#qajid').value.trim();if(!jid){toast('isi J
 $('#saveaccess').onclick=async()=>{let payload={jid:$('#accessjid').value.trim(),role:$('#accessrole').value,enabled:$('#accessenabled').checked,limit:Number($('#accesslimit').value||0)};try{await api('/api/users/access',{method:'PUT',body:JSON.stringify(payload)});toast('User access tersimpan');loadRoles();loadTierCounts()}catch(e){toast(e.message)}};
 loadStatus();loadLogs();setInterval(()=>{loadStatus();loadLogs()},6000);
 </script></body></html>`
+
 type adminCommand struct {
 	Name           string   `json:"name"`
 	Aliases        []string `json:"aliases"`
@@ -108,6 +111,7 @@ type commandInput struct {
 	Category    string `json:"category"`
 	Response    string `json:"response"`
 }
+
 func (a *App) StartAdminServer(addr, token string) error {
 	if a == nil {
 		return fmt.Errorf("app nil")

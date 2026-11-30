@@ -67,9 +67,26 @@
           <button class="wt-btn wt-btn-primary" type="submit" style="width:100%">Buat Invoice Baru</button>
         </form>
       {{else if .Payment.InvoiceURL}}
-        <a class="wt-btn wt-btn-primary" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer" style="width:100%;text-align:center">Bayar Sekarang ↗</a>
-        <p style="font-size:11.5px;color:var(--wt-muted);margin:10px 0 14px;text-align:center">Klik tombol di atas, pilih metode pembayaran (QRIS semua bank/e-wallet, DANA, GoPay, OVO, ShopeePay, VA bank, Alfamart), lalu selesaikan pembayaran. Status pesanan diperbarui otomatis setelah bayar.</p>
-        <div class="alert alert-info" style="display:flex;gap:8px;align-items:center"><span class="wt-status-dot" style="color:var(--wt-primary)"></span>Halaman ini diperbarui otomatis begitu pembayaran terkonfirmasi.</div>
+        {{if .Payment.QRString}}
+        <div class="wt-qr-panel">
+          <img src="/orders/{{.Order.ID}}/kasera-qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="280" height="280" loading="eager">
+          <p class="wt-qr-amount">{{money .AmountDue}}</p>
+          <p class="wt-qr-merchant">QRIS · Kasera · a.n. MOUNT STORE</p>
+          <p style="font-size:11.5px;color:var(--wt-muted);margin:8px auto 0;max-width:340px">Scan QR di atas dengan aplikasi bank/e-wallet apa pun (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay, dll). Nominal {{money .AmountDue}} sudah tertanam di QR.</p>
+          <p style="font-size:11px;color:var(--wt-muted);margin:6px 0 0">Halaman ini diperbarui otomatis begitu pembayaran terkonfirmasi.</p>
+        </div>
+        {{else if and (eq .Payment.ChannelType "payment_code") .Payment.ChannelCode}}
+        <div style="background:#0d1320;border:1px solid var(--wt-border);border-radius:10px;padding:14px;margin-bottom:14px">
+          <small style="color:var(--wt-muted);font-size:11px">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else}}Virtual Account{{end}} — nomor tujuan</small>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <strong style="font-size:18px;color:var(--wt-foreground);letter-spacing:.5px">{{.Payment.ChannelCode}}</strong>
+            <button type="button" class="wt-copy-btn copy-button" data-copy="{{.Payment.ChannelCode}}" data-label="Salin">Salin</button>
+          </div>
+        </div>
+        {{end}}
+        {{if .Payment.Instructions}}<div class="pay-instructions" style="font-size:12px;color:var(--wt-muted);margin:0 0 14px">{{range (splitLines .Payment.Instructions)}}<p style="margin:2px 0">{{.}}</p>{{end}}</div>{{end}}
+        <a class="wt-btn wt-btn-outline" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer" style="width:100%;text-align:center">Metode lain (VA · e-wallet · gerai) ↗</a>
+        <div class="alert alert-info" style="display:flex;gap:8px;align-items:center;margin-top:14px"><span class="wt-status-dot" style="color:var(--wt-primary)"></span>Halaman ini diperbarui otomatis begitu pembayaran terkonfirmasi.</div>
       {{else}}
         <form method="post" action="/orders/{{.Order.ID}}/pay">
           <input type="hidden" name="_csrf" value="{{.CSRF}}">

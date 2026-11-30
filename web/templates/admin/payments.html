@@ -6,6 +6,11 @@
 <div class="glass-card form-card kasera-config">
   <h2>Payment Gateway Kasera — checkout otomatis</h2>
   <p>Status gateway: {{if index .Settings "payment_configured"}}<strong style="color:var(--success)">AKTIF — invoice Kasera dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — pesanan dialihkan ke metode manual di bawah</strong>{{end}}</p>
+  <form method="post" action="/admin/payments-gateway-test" style="margin:10px 0 16px">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <button class="button button-ghost" type="submit">Tes Koneksi Kasera Sekarang</button>
+    <span class="microcopy" style="margin-left:8px">Memeriksa API key + daftar metode pembayaran langsung ke server Kasera.</span>
+  </form>
   <p class="microcopy">Aturan Kasera <strong>tidak dikelola dari halaman ini</strong> — kredensialnya dibaca langsung dari environment server (file <code>.env</code> / Environment Variables Vercel), bukan dari database admin:</p>
   <dl class="definition-list">
     <div><dt>PAYMENT_MODE</dt><dd>disabled / test / live — test wajib key <code>kp_test_…</code>, live wajib <code>kp_live_…</code></dd></div>

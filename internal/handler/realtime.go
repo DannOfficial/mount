@@ -10,10 +10,6 @@ import (
 	"mountstore/internal/service"
 )
 
-// streamSSE runs a Server-Sent Events loop for the given topics: it pushes a
-// heartbeat every 25s and forwards every published payload as an "update"
-// event. The database gate is released before the long-lived loop so the
-// connection never holds one of the scarce SQLite slots.
 func (h *Handler) streamSSE(c *gin.Context, topics ...string) {
 	c.Writer.Header().Set("Content-Type", "text/event-stream")
 	c.Writer.Header().Set("Cache-Control", "no-cache")
@@ -55,10 +51,6 @@ func (h *Handler) streamSSE(c *gin.Context, topics ...string) {
 	}
 }
 
-// orderEvents streams live status changes for one order page. Guest-safe by
-// design: the order id inside the URL is the same unguessable secret that
-// guards /orders/:id itself, and the stream carries no customer PII beyond
-// what that page already shows.
 func (h *Handler) orderEvents(c *gin.Context) {
 	order, ok := h.findAccessibleOrder(c)
 	if !ok {
@@ -67,8 +59,6 @@ func (h *Handler) orderEvents(c *gin.Context) {
 	h.streamSSE(c, service.OrderTopic(order.ID))
 }
 
-// adminEvents streams every order/payment event plus the admin's own
-// notifications, so dashboard tables and counters update live.
 func (h *Handler) adminEvents(c *gin.Context) {
 	admin := middleware.CurrentUser(c)
 	topics := []string{service.AdminTopic}

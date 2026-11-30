@@ -1,0 +1,15 @@
+[package]
+name = "mountctl"
+version = "1.0.0"
+edition = "2021"
+description = "MOUNT STORE control plane: build, run, stop, health, assets, database backup, bot WhatsApp, Cloudflare gate, payment mode, dan deploy dari satu binary Rust."
+license = "MIT"
+
+[[bin]]
+name = "mountctl"
+path = "main.rs"
+
+[profile.release]
+opt-level = 2
+strip = true
+panic = "abort"

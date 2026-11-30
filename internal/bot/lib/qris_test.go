@@ -1,10 +1,12 @@
 package lib
+
 import (
 	"context"
 	"fmt"
 	"strings"
 	"testing"
 )
+
 func qrisBuildTag(tag, value string) string {
 	return fmt.Sprintf("%s%02d%s", tag, len(value), value)
 }

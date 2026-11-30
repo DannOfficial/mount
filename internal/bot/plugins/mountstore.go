@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"fmt"
 	"mountstore/internal/bot/bridge"
@@ -7,7 +8,9 @@ import (
 	"strconv"
 	"strings"
 )
+
 var mountStoreBridge *bridge.Bridge
+
 func SetMountStore(b *bridge.Bridge)   { mountStoreBridge = b }
 func MountStoreBridge() *bridge.Bridge { return mountStoreBridge }
 func storeAdmin(c *commands.Context) bool {

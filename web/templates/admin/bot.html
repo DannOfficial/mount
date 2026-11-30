@@ -5,7 +5,7 @@
 
 {{$s := .Status}}{{$m := .Manager}}
 <div class="stat-grid admin-stats">
-  <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if $s.Connected}}Terhubung{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
+  <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if and $s.Connected $s.Phone}}Terhubung{{else if $s.Connected}}Menunggu pairing{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
   <article class="stat-card glass-card"><span>Runtime bot</span><strong>{{if $m.Running}}Berjalan{{else}}Berhenti{{end}}</strong><small>{{if $m.LastAction}}Aksi terakhir: {{$m.LastAction}}{{if $m.LastActionAt}} · {{datetime $m.LastActionAt}}{{end}}{{else}}Belum ada aksi manual{{end}}</small></article>
   <article class="stat-card glass-card"><span>User bot terdaftar</span><strong>{{len .BotUsers}}</strong><small>{{.TotalUsers}} akun store · {{.ActiveToday}} login 24 jam</small></article>
   <article class="stat-card glass-card"><span>Grup terpantau</span><strong>{{len .BotGroups}}</strong><small>Prefix: {{$s.Prefix}}</small></article>
@@ -22,6 +22,12 @@
     </div>
     {{if not $s.Enabled}}<p class="microcopy">Bot dinonaktifkan (BOT_ENABLED=false di .env). Aktifkan lalu start bot dari sini.</p>{{end}}
     {{if $s.LastError}}<p class="notice notice-error">Error terakhir: {{$s.LastError}}</p>{{end}}
+    {{if contains $s.LastError "rate-overlimit"}}
+      <div class="notice notice-info">
+        <p><strong>Pairing dibatasi WhatsApp (rate limit).</strong></p>
+        <p>WhatsApp menolak permintaan kode pairing karena terlalu sering diminta. Bot otomatis mencoba ulang setiap 15 menit — <strong>jangan restart berulang</strong> karena itu memperpanjang pembatasan. Alternatif: ganti <code>BOT_AUTH_MODE=qr</code> di .env lalu restart server untuk menautkan lewat QR code.</p>
+      </div>
+    {{end}}
     {{if $s.PairingCode}}
       <div class="notice notice-info">
         <p><strong>Kode pairing WhatsApp aktif:</strong></p>

@@ -1,4 +1,5 @@
 package repository
+
 import (
 	"errors"
 	"fmt"
@@ -7,7 +8,9 @@ import (
 	"mountstore/internal/domain"
 	"time"
 )
+
 var ErrInsufficientBalance = errors.New("saldo tidak cukup")
+
 func (r *Repository) WalletBalance(userID string) (int64, error) {
 	var user domain.User
 	if err := r.DB.Select("balance").Where("id = ?", userID).First(&user).Error; err != nil {

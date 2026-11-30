@@ -1,12 +1,15 @@
 package repository
+
 import (
 	"gorm.io/gorm"
 	"sync"
 )
+
 type DatabaseGate struct {
 	mu        sync.RWMutex
 	restoreMu sync.Mutex
 }
+
 func (g *DatabaseGate) TryAcquire() bool {
 	return g.mu.TryRLock()
 }
@@ -21,10 +24,12 @@ func (g *DatabaseGate) AcquireRestore() func() {
 		g.restoreMu.Unlock()
 	}
 }
+
 type Repository struct {
 	DB   *gorm.DB
 	Gate *DatabaseGate
 }
+
 func New(db *gorm.DB) *Repository {
 	return &Repository{DB: db, Gate: &DatabaseGate{}}
 }

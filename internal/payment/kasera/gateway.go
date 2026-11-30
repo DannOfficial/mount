@@ -1,4 +1,5 @@
 package kasera
+
 import (
 	"context"
 	"encoding/json"
@@ -6,6 +7,7 @@ import (
 	"strings"
 	"time"
 )
+
 func (k *Kasera) Create(ctx context.Context, req payment.CreateRequest) (payment.Result, error) {
 	result, err := k.CreatePayment(ctx, CreatePaymentRequest{
 		Amount: req.Amount, Description: req.Description, ExternalID: req.ExternalID,
@@ -35,10 +37,21 @@ func toGatewayResult(result PaymentResult) payment.Result {
 		parts = append(parts, official.Steps...)
 		instructions = strings.Join(parts, "\n")
 	}
+	channel := ParseChannel(result.Payment)
+	channelCode := channel.Code
+	if channelCode == "" {
+		channelCode = channel.Number
+	}
+	channelName := channel.Name
+	if channelName == "" {
+		channelName = channel.Bank
+	}
 	return payment.Result{
 		ID: result.ID, Status: result.Status, Amount: result.Amount, Currency: result.Currency,
 		ExternalID: result.ExternalID, MerchantRef: result.MerchantRef, LiveMode: result.LiveMode,
 		CheckoutURL: result.CheckoutURL, Instructions: instructions, ExpiresAt: result.ExpiresAt, PaidAt: result.PaidAt,
+		MethodCode: result.PaymentMethod, ChannelType: channel.Type, QRString: channel.QRString,
+		ChannelCode: channelCode, ChannelName: channelName, Fee: result.Fee, Net: result.Net,
 	}
 }
 func ParseTime(value string) *time.Time {
@@ -51,4 +64,5 @@ func ParseTime(value string) *time.Time {
 	}
 	return &parsed
 }
+
 var _ payment.Gateway = (*Kasera)(nil)

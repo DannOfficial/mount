@@ -1,4 +1,5 @@
 package middleware
+
 import (
 	"crypto/hmac"
 	"crypto/sha256"
@@ -11,13 +12,16 @@ import (
 	"strings"
 	"time"
 )
+
 const sessionCookiePrefix = "v1."
+
 type signedSessionPayload struct {
 	Token  string `json:"t"`
 	UserID string `json:"u"`
 	CSRF   string `json:"c"`
 	Exp    int64  `json:"x"`
 }
+
 func signSession(secret string, payload signedSessionPayload) string {
 	if secret == "" {
 		return ""

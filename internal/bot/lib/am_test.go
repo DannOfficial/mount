@@ -1,8 +1,10 @@
 package lib
+
 import (
 	"strings"
 	"testing"
 )
+
 func TestParseAlightBody(t *testing.T) {
 	const canonical = "https://alightcreative.com/am/share/u/UvCG6JO3HZdcPUFvLQERZCvcx4Z2/p/7ac85cc5-f3c0-4635-9449-78a9dd8964ef"
 	body := `<!DOCTYPE html><html><head>

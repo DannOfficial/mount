@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"context"
 	"fmt"
@@ -7,6 +8,7 @@ import (
 	"strings"
 	"time"
 )
+
 var bypassUserAgents = []string{
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
@@ -26,6 +28,7 @@ var bypassHeaders = map[string]string{
 	"Sec-Fetch-User":            "?1",
 	"Upgrade-Insecure-Requests": "1",
 }
+
 type BypassResult struct {
 	Body     []byte
 	Status   int
@@ -33,6 +36,7 @@ type BypassResult struct {
 	UA       string
 	Attempts int
 }
+
 func BypassFetch(ctx context.Context, targetURL string) (*BypassResult, error) {
 	targetURL = strings.TrimSpace(targetURL)
 	if targetURL == "" {

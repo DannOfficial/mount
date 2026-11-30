@@ -1,9 +1,16 @@
 package payment
+
 import "context"
+
 type Gateway interface {
 	Configured() bool
 	Create(ctx context.Context, req CreateRequest) (Result, error)
 	Status(ctx context.Context, id string) (Result, error)
+	Probe(ctx context.Context) ProbeResult
+}
+type ProbeResult struct {
+	OK     bool
+	Detail string
 }
 type CreateRequest struct {
 	Amount             int64
@@ -31,4 +38,11 @@ type Result struct {
 	Instructions string
 	ExpiresAt    string
 	PaidAt       string
+	MethodCode   string
+	ChannelType  string
+	QRString     string
+	ChannelCode  string
+	ChannelName  string
+	Fee          int64
+	Net          int64
 }

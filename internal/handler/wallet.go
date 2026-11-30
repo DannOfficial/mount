@@ -1,4 +1,5 @@
 package handler
+
 import (
 	"fmt"
 	"github.com/gin-gonic/gin"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 )
+
 func (h *Handler) walletPage(c *gin.Context) {
 	user := middleware.CurrentUser(c)
 	if user == nil || user.Role != domain.RoleAdmin {

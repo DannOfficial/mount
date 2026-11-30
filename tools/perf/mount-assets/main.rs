@@ -1,18 +1,4 @@
-//! mount-assets — build-time asset pipeline for MOUNT STORE (Rust).
-//!
-//! What it does, in order:
-//!   1. Minifies every `.css` under the given static roots (comments, blank
-//!      runs, leading indentation) — a safe, semantics-preserving transform.
-//!   2. Writes `<file>.gz` next to every text asset (css/js/svg) using
-//!      max-level gzip so the Go server can serve pre-compressed bytes.
-//!   3. Emits `asset-manifest.json` mapping each file to its SHA-256 hash,
-//!      original/minified/gzipped sizes, for cache-busting and CI checks.
-//!
-//! Usage:
-//!   mount-assets <static-root> [more roots...] [--out manifest.json] [--check]
-//!
-//! `--check` never writes; it exits non-zero when minification or
-//! compression would change any file, so CI can catch unprocessed assets.
+
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -32,7 +18,7 @@ fn main() {
     let check = args.iter().any(|a| a == "--check");
     let out_flag = args.iter().position(|a| a == "--out");
     let manifest_path = out_flag.map(|i| args[i + 1].clone());
-    // Root parsing: skip flags and their values.
+    
     let mut roots: Vec<PathBuf> = Vec::new();
     let mut skip_next = false;
     for a in &args {
@@ -205,9 +191,6 @@ fn display_rel(path: &Path, roots: &[PathBuf]) -> String {
     path.display().to_string()
 }
 
-/// Conservative CSS minifier: strips comments, collapses runs of whitespace,
-/// trims lines, and removes the final newline. Never rewrites string
-/// contents or numbers, so it cannot change semantics.
 fn minify_css(input: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(input.len());
     let mut i = 0;

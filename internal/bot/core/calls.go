@@ -1,9 +1,11 @@
 package core
+
 import (
 	"context"
 	"errors"
 	"github.com/purpshell/meowcaller"
 )
+
 func (a *App) StartCall(ctx context.Context, target string, video bool) (*meowcaller.Call, error) {
 	if a == nil || a.WA == nil {
 		return nil, errors.New("WhatsApp client belum diinisialisasi")

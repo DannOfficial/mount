@@ -43,7 +43,7 @@ go build -o mount-store ./cmd/server
 ## Konfigurasi pertama
 
 ```bash
-cp .env.example .env
+isi file .env langsung (contoh variabel ada di README)
 ```
 
 Atur minimal:

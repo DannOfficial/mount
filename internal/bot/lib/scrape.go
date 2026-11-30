@@ -1,4 +1,5 @@
 package lib
+
 import (
 	"bytes"
 	"context"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 )
+
 type ScrapeResult struct {
 	Title     string `json:"title,omitempty"`
 	URL       string `json:"url,omitempty"`
@@ -20,6 +22,7 @@ type ScrapeResult struct {
 	Quality   string `json:"quality,omitempty"`
 	Size      string `json:"size,omitempty"`
 }
+
 func ScrapeTikTok(ctx context.Context, rawURL string) (*TikTokMetadataResult, error) {
 	return TikTokMetadata(ctx, rawURL)
 }

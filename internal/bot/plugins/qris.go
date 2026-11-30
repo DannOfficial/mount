@@ -1,4 +1,5 @@
 package plugins
+
 import (
 	"context"
 	"crypto/rand"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 )
+
 type QrisConfig struct {
 	ID        int64
 	OwnerJID  string
@@ -34,6 +36,7 @@ type QrisPayment struct {
 	CreatedAt   time.Time
 	ConfirmedAt *time.Time
 }
+
 func registerQris(a *core.App, r *commands.Registry) {
 	if a == nil || r == nil || a.DB == nil {
 		return

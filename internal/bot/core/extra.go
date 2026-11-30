@@ -1,4 +1,5 @@
 package core
+
 import (
 	"context"
 	"fmt"
@@ -7,6 +8,7 @@ import (
 	"mountstore/internal/bot/lib"
 	"strings"
 )
+
 func (a *App) GeneratePairingCode(ctx context.Context, phone string) (string, error) {
 	if a == nil || a.WA == nil || !a.WA.IsConnected() {
 		return "", fmt.Errorf("WhatsApp belum terhubung")
