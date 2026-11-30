@@ -67,3 +67,4 @@ func ParseTime(value string) *time.Time {
 }
 
 var _ payment.Gateway = (*Kasera)(nil)
+var _ payment.MethodCatalog = (*Kasera)(nil)
