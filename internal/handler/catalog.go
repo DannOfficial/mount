@@ -455,10 +455,13 @@ func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context, amount int64) []kase
 		if amount > 0 && ((method.MinAmount > 0 && amount < method.MinAmount) || (method.MaxAmount > 0 && amount > method.MaxAmount)) {
 			continue
 		}
-		logo := "/static/images/payments/qris.png"
-		if strings.HasPrefix(method.Code, "va_") {
-			bank := strings.TrimPrefix(method.Code, "va_")
-			logo = "/static/images/payments/" + bank + ".png"
+		logoCode := strings.ToLower(strings.TrimSpace(method.Code))
+		if strings.HasPrefix(logoCode, "va_") {
+			logoCode = strings.TrimPrefix(logoCode, "va_")
+		}
+		logo := "/static/images/payments/" + logoCode + ".png"
+		if logoCode == "" {
+			logo = "/static/images/payments/qris.png"
 		}
 		views = append(views, kaseraCheckoutMethod{Code: method.Code, Name: method.Name, Type: method.Type, Logo: logo, MinAmount: method.MinAmount, MaxAmount: method.MaxAmount})
 	}
