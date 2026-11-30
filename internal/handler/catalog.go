@@ -497,6 +497,11 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		groups = append(groups, &groupEntry{Name: name, Products: []publicProduct{toPublicProduct(product)}})
 	}
 	user := middleware.CurrentUser(c)
+	kaseraPrice := first.SellingPrice
+	if user != nil && user.IsReseller() && h.settings.Bool("reseller_enabled", true) {
+		kaseraPrice -= h.commerce.ResellerDiscount(first.SellingPrice)
+		if kaseraPrice < 1 { kaseraPrice = 1 }
+	}
 	data := pageData{
 		"Title":              first.Brand + " — Top Up Murah & Cepat",
 		"Product":            view,
@@ -506,7 +511,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		"PaymentConfigured":  h.settings.MapValue("payment_configured"),
 		"WalletTopupEnabled": h.settings.Bool("wallet_topup_enabled", true),
 		"Region":             repository.RegionOfSlug(first.BrandSlug),
-		"PayMethods": h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, first.SellingPrice),
+		"PayMethods": h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, kaseraPrice),
 		"ShowWallet": user != nil && user.Role == domain.RoleAdmin,
 	}
 	if view.CheckerType != "" {
