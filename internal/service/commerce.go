@@ -604,9 +604,17 @@ func (s *CommerceService) EnsurePayment(ctx context.Context, order *domain.Order
 	})
 	if err != nil {
 		if errors.Is(err, kasera.ErrUnverifiedAccount) {
+			// An explicitly selected Kasera channel must never be silently
+			// replaced by a manual/local method.
+			if paymentRecord.MethodCode != "" {
+				paymentRecord.Instructions = "Akun Kasera belum terverifikasi. Metode " + paymentRecord.MethodCode + " belum dapat dibuat. Selesaikan verifikasi merchant Kasera, lalu tekan Coba Buat Invoice Lagi."
+				paymentRecord.UpdatedAt = now
+				_ = s.repo.SaveCreatedPayment(paymentRecord)
+				return err
+			}
 			fallback := *paymentRecord
 			fallback.Provider = "manual"
-			fallback.Instructions = "Pembayaran memakai metode lokal (QRIS/e-wallet/bank). Pilih metode di halaman pembayaran lalu konfirmasi ke admin/CS."
+			fallback.Instructions = "Pembayaran Kasera belum tersedia karena akun merchant belum terverifikasi. Pilih metode pembayaran lokal yang aktif."
 			fallback.UpdatedAt = now
 			if saveErr := s.repo.SaveCreatedPayment(&fallback); saveErr != nil {
 				return saveErr
@@ -631,6 +639,20 @@ func (s *CommerceService) EnsurePayment(ctx context.Context, order *domain.Order
 		checkoutURL, parseErr := url.Parse(result.CheckoutURL)
 		if parseErr != nil || checkoutURL.Host == "" || checkoutURL.User != nil || (checkoutURL.Scheme != "https" && checkoutURL.Scheme != "http") {
 			return fmt.Errorf("URL pembayaran tidak valid")
+		}
+	}
+	// Preserve the selected method when Kasera omits channel metadata.
+	if result.MethodCode == "" {
+		result.MethodCode = paymentRecord.MethodCode
+	}
+	if paymentRecord.MethodCode != "" && (result.ChannelType == "" || result.ChannelName == "") {
+		if methods, listErr := s.GatewayMethods(ctx); listErr == nil {
+			for _, method := range methods {
+				if method.Code != paymentRecord.MethodCode { continue }
+				if result.ChannelName == "" { result.ChannelName = method.Name }
+				if result.ChannelType == "" { result.ChannelType = method.Type }
+				break
+			}
 		}
 	}
 	paymentRecord.InvoiceID = result.ID
