@@ -61,3 +61,35 @@ func TestListMethodsMapsKaseraCatalog(t *testing.T) {
 		t.Fatalf("unexpected method catalog: %#v", methods)
 	}
 }
+
+
+func TestCreateUsesQRCodeWhenQRStringIsAbsent(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"payreq_qr_code","status":"pending","amount":10000,"currency":"IDR","external_id":"order-2","merchant_ref":"INV-2","livemode":true,"payment_method":"qris","payment":{"type":"qr","qr_code":"000201010212"},"checkout_url":"https://pay.kasera.id/p/test"}`))
+	}))
+	defer server.Close()
+	gateway := New("test-key", server.URL, server.Client())
+	result, err := gateway.Create(context.Background(), payment.CreateRequest{
+		Amount: 10000, ExternalID: "order-2", MerchantRef: "INV-2",
+		PaymentMethods: []string{"qris"}, IdempotencyKey: "order-2",
+	})
+	if err != nil { t.Fatal(err) }
+	if result.QRString != "000201010212" || result.ChannelType != "qr" {
+		t.Fatalf("qr_code was not mapped: %#v", result)
+	}
+}
+
+func TestListMethodsSupportsPaymentMethodsEnvelopeAndNameField(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"payment_methods":[{"code":"dana","name":"DANA","type":"ewallet"},{"code":"gopay","name":"GoPay","type":"ewallet"}]}`))
+	}))
+	defer server.Close()
+	gateway := New("test-key", server.URL, server.Client())
+	methods, err := gateway.ListMethods(context.Background())
+	if err != nil { t.Fatal(err) }
+	if len(methods) != 2 || methods[0].Name != "DANA" || methods[1].Code != "gopay" {
+		t.Fatalf("alternate catalog envelope was not mapped: %#v", methods)
+	}
+}
