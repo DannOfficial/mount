@@ -274,6 +274,7 @@ func (k *Kasera) Probe(ctx context.Context) payment.ProbeResult {
 		Data []struct {
 			Code        string `json:"code"`
 			DisplayName string `json:"display_name"`
+	Name string `json:"name"`
 		} `json:"data"`
 	}
 	if _, err := k.do(ctx, http.MethodGet, "/payment_methods", "", nil, &methods); err != nil {
@@ -416,6 +417,7 @@ func (k *Kasera) ListMethods(ctx context.Context) ([]payment.MethodInfo, error) 
 	for _, item := range items {
 		code := strings.TrimSpace(item.Code)
 		name := strings.TrimSpace(item.DisplayName)
+		if name == "" { name = strings.TrimSpace(item.Name) }
 		if code == "" || name == "" || seen[code] {
 			continue
 		}
