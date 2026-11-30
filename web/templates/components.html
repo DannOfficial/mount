@@ -149,6 +149,7 @@
       <div class="wt-step-head"><span class="wt-step-num">4</span><div><h2 class="wt-step-title">Metode Pembayaran</h2><p class="wt-step-sub">Semua metode pembayaran terverifikasi &amp; diproses otomatis.</p></div></div>
 
       {{if $.KaseraAuto}}
+      <div class="wt-method-grid">
       {{range $index, $method := $.KaseraMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="kasera:{{$method.Code}}" data-fee-flat="0" data-fee-percent="0" data-method-name="{{$method.Name}}" {{if eq $index 0}}checked{{end}}>
@@ -162,7 +163,8 @@
       {{else}}
       <div class="alert alert-warning">Tidak ada kanal Kasera yang aktif untuk nominal ini. Pilih nominal lain atau hubungi CS untuk memeriksa aktivasi metode pembayaran merchant.</div>
       {{end}}
-      {{else}}{{range $.PayMethods}}
+      </div>
+      {{else}}<div class="wt-method-grid">{{range $.PayMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="gateway:{{.Code}}" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}" data-method-name="{{.Name}}">
         {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
@@ -172,7 +174,7 @@
         </div>
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}">{{money .Total}}</span>
       </label>
-      {{end}}{{end}}
+      {{end}}</div>{{end}}
 
       {{if $.ShowWallet}}
       <div class="wt-paytype">
