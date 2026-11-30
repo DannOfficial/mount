@@ -158,40 +158,41 @@ fn render_manifest(
     total_after: u64,
     saved: f64,
 ) -> String {
-    let mut out = String::from("{\n  \\\"total_original\\\": ");
+    let mut out = String::from("{\n  \"total_original\": ");
     out.push_str(&total_before.to_string());
-    out.push_str(",\n  \\\"total_gzip\\\": ");
+    out.push_str(",\n  \"total_gzip\": ");
     out.push_str(&total_after.to_string());
-    out.push_str(&format!(",\n  \\\"saved_percent\\\": {:.1},\n  \\\"files\\\": {{\n", saved));
+    out.push_str(&format!(",\n  \"saved_percent\": {:.1},\n  \"files\": {{\n", saved));
     for (i, (key, value)) in entries.iter().enumerate() {
         out.push_str("    ");
         out.push_str(&json_quote(key));
-        out.push_str(": {\\\"sha256\\\": ");
+        out.push_str(": {\"sha256\": ");
         out.push_str(&json_quote(&value.sha256));
-        out.push_str(&format!(", \\\"original\\\": {}, \\\"gzip\\\": {}, \\\"processing\\\": ", value.original, value.served));
+        out.push_str(&format!(", \"original\": {}, \"gzip\": {}, \"processing\": ", value.original, value.served));
         out.push_str(&json_quote(&value.note));
-        out.push_str(if i + 1 == entries.len() { "}\\n" } else { "},\\n" });
+        out.push_str(if i + 1 == entries.len() { "}\n" } else { "},\n" });
     }
     out.push_str("  }\n}\n");
     out
 }
 
 fn json_quote(value: &str) -> String {
-    let mut out = String::from("\\\"");
+    let mut out = String::from("\"");
     for ch in value.chars() {
         match ch {
-            '\\\"' => out.push_str("\\\\\\\""),
-            '\\\\' => out.push_str("\\\\\\\\"),
-            '\\n' => out.push_str("\\\\n"),
-            '\\r' => out.push_str("\\\\r"),
-            '\\t' => out.push_str("\\\\t"),
-            c if c < ' ' => out.push_str(&format!("\\\\u{:04x}", c as u32)),
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c < ' ' => out.push_str(&format!("\\u{:04x}", c as u32)),
             c => out.push(c),
         }
     }
-    out.push('\\\"');
+    out.push('"');
     out
 }
+
 fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
