@@ -46,3 +46,13 @@ type Result struct {
 	Fee          int64
 	Net          int64
 }
+
+type MethodInfo struct {
+	Code string
+	Name string
+	Type string
+}
+
+type MethodCatalog interface {
+	ListMethods(ctx context.Context) ([]MethodInfo, error)
+}
