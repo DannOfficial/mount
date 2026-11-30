@@ -149,13 +149,13 @@
       <div class="wt-step-head"><span class="wt-step-num">4</span><div><h2 class="wt-step-title">Metode Pembayaran</h2><p class="wt-step-sub">Semua metode pembayaran terverifikasi &amp; diproses otomatis.</p></div></div>
 
       {{if $.KaseraAuto}}
-      {{range $.KaseraMethods}}
+      {{range $index, $method := $.KaseraMethods}}
       <label class="wt-method-row">
-        <input type="radio" name="pay_method_choice" value="kasera:{{.Code}}" data-fee-flat="0" data-fee-percent="0" data-method-name="{{.Name}}">
-        <img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">
+        <input type="radio" name="pay_method_choice" value="kasera:{{$method.Code}}" data-fee-flat="0" data-fee-percent="0" data-method-name="{{$method.Name}}" {{if eq $index 0}}checked{{end}}>
+        <img src="{{safeURL $method.Logo}}" alt="{{$method.Name}}" loading="lazy">
         <div class="wt-method-body">
-          <span class="wt-method-name">{{.Name}}</span>
-          <span class="wt-method-desc">{{if eq .Type "qr"}}Scan dengan QRIS melalui bank/e-wallet (termasuk DANA dan GoPay){{else if eq .Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
+          <span class="wt-method-name">{{$method.Name}}</span>
+          <span class="wt-method-desc">{{if eq $method.Type "qr"}}Scan dengan QRIS melalui bank/e-wallet (termasuk DANA dan GoPay){{else if eq $method.Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
         </div>
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money $.SellingPrice}}</span>
       </label>
