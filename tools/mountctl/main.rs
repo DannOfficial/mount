@@ -374,7 +374,7 @@ fn cmd_restart(ctx: &Ctx) -> bool {
 
 fn http_get(url: &str, token: Option<&str>) -> Option<(u16, String)> {
     let mut command = Command::new("curl");
-    command.args(["-sS", "-m", "12", "-w", "\n%{http_code}", url]);
+    command.args(["-sSL", "-m", "12", "-w", "\n%{http_code}", url]);
     if let Some(token) = token {
         command.args(["-H", &format!("Authorization: Bearer {token}")]);
     }
@@ -387,7 +387,7 @@ fn http_get(url: &str, token: Option<&str>) -> Option<(u16, String)> {
 
 fn http_post(url: &str, body: &str, token: Option<&str>) -> Option<(u16, String)> {
     let mut command = Command::new("curl");
-    command.args(["-sS", "-m", "20", "-w", "\n%{http_code}", "-X", "POST", url, "-H", "Content-Type: application/json", "-d", body]);
+    command.args(["-sSL", "-m", "20", "-w", "\n%{http_code}", "-X", "POST", url, "-H", "Content-Type: application/json", "-d", body]);
     if let Some(token) = token {
         command.args(["-H", &format!("Authorization: Bearer {token}")]);
     }
