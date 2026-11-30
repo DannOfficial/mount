@@ -1,6 +1,7 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">CONTROL CENTER</span><h1>Ringkasan operasional</h1><p>Statistik dihitung langsung dari database layanan.</p></div><a href="/admin/products/new" class="button button-primary">+ Produk Baru</a></section>
-<div class="admin-dashboard">\n<div class="stat-grid admin-stats">
+<div class="admin-dashboard">\n<div class="admin-dashboard">
+<div class="stat-grid admin-stats">
   <article class="stat-card glass-card"><span>Pendapatan terverifikasi</span><strong class="money">{{money .Overview.Revenue}}</strong><small>Payment status paid</small></article>
   <article class="stat-card glass-card"><span>Estimasi laba</span><strong class="money">{{money .Overview.Profit}}</strong><small>Harga jual - harga modal</small></article>
   <article class="stat-card glass-card"><span>Rata-rata nilai pesanan</span><strong class="money">{{money .AOV}}</strong><small>AOV seluruh pesanan</small></article>
@@ -40,6 +41,7 @@
     <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .RecentOrders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td>{{.UserID}}</td><td>{{money .Total}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div>
   </section>
   <aside class="glass-card content-card"><h2>Kesehatan sistem</h2><p>Database: <strong>{{.DatabaseSize}} bytes</strong></p>{{range .Health}}<div class="health-row"><span>{{.Component}}</span>{{template "badge" .Status}}<small>{{.LatencyMS}} ms</small></div>{{else}}<p>Belum ada health log.</p>{{end}}<h2>Background jobs</h2>{{range .Jobs}}<div class="health-row"><span>{{.Type}}</span>{{template "badge" .Status}}<small>{{.Attempts}}/{{.MaxAttempts}}</small></div>{{else}}<p>Belum ada job.</p>{{end}}</aside>
+</div>
 </div>
 {{end}}
 {{template "base" .}}
