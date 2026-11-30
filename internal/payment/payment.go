@@ -22,6 +22,7 @@ type CreateRequest struct {
 	CustomerPhone      string
 	ReturnURL          string
 	ExpiresInMinutes   int
+	PaymentMethods     []string
 	DeliveryDate       string
 	DeliveryTermsShown bool
 	IdempotencyKey     string
