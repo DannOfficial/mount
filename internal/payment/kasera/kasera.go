@@ -213,14 +213,17 @@ type PaymentResult struct {
 	PaidAt        string          `json:"paid_at"`
 }
 type PaymentChannel struct {
-	Type     string `json:"type"`
-	QRString string `json:"qr_string"`
-	QRCode   string `json:"qr_code"`
-	Code     string `json:"code"`
-	Number   string `json:"number"`
-	Bank     string `json:"bank"`
-	Name     string `json:"name"`
-	URL      string `json:"url"`
+	Type        string `json:"type"`
+	QRString    string `json:"qr_string"`
+	QRCode      string `json:"qr_code"`
+	PaymentCode string `json:"payment_code"`
+	DisplayName string `json:"display_name"`
+	RedirectURL string `json:"redirect_url"`
+	Code        string `json:"code"`
+	Number      string `json:"number"`
+	Bank        string `json:"bank"`
+	Name        string `json:"name"`
+	URL         string `json:"url"`
 }
 
 func ParseChannel(raw json.RawMessage) PaymentChannel {
@@ -398,6 +401,8 @@ type PaymentMethodInfo struct {
 	DisplayName string `json:"display_name"`
 	Name        string `json:"name"`
 	Type        string `json:"type"`
+	MinAmount int64 `json:"min_amount"`
+	MaxAmount int64 `json:"max_amount"`
 }
 
 func (k *Kasera) ListMethods(ctx context.Context) ([]payment.MethodInfo, error) {
@@ -423,7 +428,7 @@ func (k *Kasera) ListMethods(ctx context.Context) ([]payment.MethodInfo, error) 
 			continue
 		}
 		seen[code] = true
-		methods = append(methods, payment.MethodInfo{Code: code, Name: name, Type: strings.TrimSpace(item.Type)})
+		methods = append(methods, payment.MethodInfo{Code: code, Name: name, Type: strings.TrimSpace(item.Type), MinAmount: item.MinAmount, MaxAmount: item.MaxAmount})
 	}
 	return methods, nil
 }
