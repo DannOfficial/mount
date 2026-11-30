@@ -48,7 +48,7 @@ func TestListMethodsMapsKaseraCatalog(t *testing.T) {
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":[{"code":"qris","display_name":"QRIS","type":"qr"},{"code":"va_bri","display_name":"BRI Virtual Account","type":"payment_code"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"code":"qris","display_name":"QRIS","type":"qr","min_amount":1000,"max_amount":10000000},{"code":"va_bri","display_name":"BRI Virtual Account","type":"payment_code","min_amount":10000,"max_amount":50000000}]}`))
 	}))
 	defer server.Close()
 
@@ -57,7 +57,7 @@ func TestListMethodsMapsKaseraCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(methods) != 2 || methods[0].Code != "qris" || methods[1].Code != "va_bri" {
+	if len(methods) != 2 || methods[0].Code != "qris" || methods[1].Code != "va_bri" || methods[0].MinAmount != 1000 || methods[1].MaxAmount != 50000000 {
 		t.Fatalf("unexpected method catalog: %#v", methods)
 	}
 }
