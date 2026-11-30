@@ -396,6 +396,7 @@ func (k *Kasera) Refund(ctx context.Context, request RefundRequest) (json.RawMes
 type PaymentMethodInfo struct {
 	Code        string `json:"code"`
 	DisplayName string `json:"display_name"`
+	Name        string `json:"name"`
 	Type        string `json:"type"`
 }
 
