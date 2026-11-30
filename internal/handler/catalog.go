@@ -429,9 +429,20 @@ type kaseraCheckoutMethod struct {
 	Name string
 	Type string
 	Logo string
+	MinAmount int64
+	MaxAmount int64
 }
 
-func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context) []kaseraCheckoutMethod {
+func (h *Handler) kaseraCheckoutPrice(user *domain.User, basePrice int64) int64 {
+	if basePrice <= 0 { return basePrice }
+	if user != nil && user.IsReseller() && h.settings.Bool("reseller_enabled", true) {
+		basePrice -= h.commerce.ResellerDiscount(basePrice)
+	}
+	if basePrice < 1 { return 1 }
+	return basePrice
+}
+
+func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context, amount int64) []kaseraCheckoutMethod {
 	if !h.kaseraAutoMode() {
 		return nil
 	}
@@ -441,12 +452,15 @@ func (h *Handler) kaseraCheckoutMethodViews(c *gin.Context) []kaseraCheckoutMeth
 	}
 	views := make([]kaseraCheckoutMethod, 0, len(methods))
 	for _, method := range methods {
+		if amount > 0 && ((method.MinAmount > 0 && amount < method.MinAmount) || (method.MaxAmount > 0 && amount > method.MaxAmount)) {
+			continue
+		}
 		logo := "/static/images/payments/qris.png"
 		if strings.HasPrefix(method.Code, "va_") {
 			bank := strings.TrimPrefix(method.Code, "va_")
 			logo = "/static/images/payments/" + bank + ".png"
 		}
-		views = append(views, kaseraCheckoutMethod{Code: method.Code, Name: method.Name, Type: method.Type, Logo: logo})
+		views = append(views, kaseraCheckoutMethod{Code: method.Code, Name: method.Name, Type: method.Type, Logo: logo, MinAmount: method.MinAmount, MaxAmount: method.MaxAmount})
 	}
 	return views
 }
@@ -492,6 +506,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		groups = append(groups, &groupEntry{Name: name, Products: []publicProduct{toPublicProduct(product)}})
 	}
 	user := middleware.CurrentUser(c)
+kaseraPrice := h.kaseraCheckoutPrice(user, first.SellingPrice)
 	data := pageData{
 		"Title":              first.Brand + " — Top Up Murah & Cepat",
 		"Product":            view,
@@ -501,7 +516,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
 		"PaymentConfigured":  h.settings.MapValue("payment_configured"),
 		"WalletTopupEnabled": h.settings.Bool("wallet_topup_enabled", true),
 		"Region":             repository.RegionOfSlug(first.BrandSlug),
-		"PayMethods": h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c),
+		"PayMethods": h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(), "KaseraMethods": h.kaseraCheckoutMethodViews(c, kaseraPrice),
 		"ShowWallet": user != nil && user.Role == domain.RoleAdmin,
 	}
 	if view.CheckerType != "" {

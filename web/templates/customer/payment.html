@@ -50,7 +50,7 @@
         <span class="kasera-method-icon" aria-hidden="true">{{if eq .Payment.ChannelType "qr"}}QR{{else if eq .Payment.ChannelType "payment_code"}}VA{{else}}PAY{{end}}</span>
         <div class="wt-method-body">
           <span class="wt-method-name">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if eq .Payment.MethodCode "qris"}}QRIS{{else if .Payment.MethodCode}}{{.Payment.MethodCode}}{{else}}Pembayaran Kasera{{end}}</span>
-          <span class="wt-method-desc">{{if eq .Payment.ChannelType "qr"}}QRIS — scan menggunakan aplikasi bank atau e-wallet yang mendukung QRIS, termasuk DANA dan GoPay{{else if eq .Payment.ChannelType "payment_code"}}Virtual Account / kode pembayaran{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
+          <span class="wt-method-desc">{{if eq .Payment.ChannelType "qr"}}QRIS — scan menggunakan aplikasi bank atau e-wallet yang mendukung QRIS, termasuk DANA dan GoPay{{else if eq .Payment.ChannelType "payment_code"}}Virtual Account / kode pembayaran{{else if eq .Payment.ChannelType "redirect"}}Lanjutkan ke aplikasi {{.Payment.ChannelName}}{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
         </div>
         <span class="wt-method-fee">{{money .AmountDue}}</span>
       </div>
@@ -85,7 +85,7 @@
         </div>
         {{end}}
         {{if .Payment.Instructions}}<div class="pay-instructions" style="font-size:12px;color:var(--wt-muted);margin:0 0 14px">{{range (splitLines .Payment.Instructions)}}<p style="margin:2px 0">{{.}}</p>{{end}}</div>{{end}}
-        <a class="wt-btn wt-btn-outline" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer" style="width:100%;text-align:center">Metode lain (VA · e-wallet · gerai) ↗</a>
+        <a class="wt-btn wt-btn-outline" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer" style="width:100%;text-align:center">{{if eq .Payment.ChannelType "redirect"}}Lanjutkan pembayaran melalui {{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else}}penyedia pembayaran{{end}} ↗{{else}}Buka halaman pembayaran Kasera ↗{{end}}</a>
         <div class="alert alert-info" style="display:flex;gap:8px;align-items:center;margin-top:14px"><span class="wt-status-dot" style="color:var(--wt-primary)"></span>Halaman ini diperbarui otomatis begitu pembayaran terkonfirmasi.</div>
       {{else}}
         <form method="post" action="/orders/{{.Order.ID}}/pay">

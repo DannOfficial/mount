@@ -39,18 +39,22 @@ func toGatewayResult(result PaymentResult) payment.Result {
 		instructions = strings.Join(parts, "\n")
 	}
 	channel := ParseChannel(result.Payment)
-	channelCode := channel.Code
-	if channelCode == "" {
-		channelCode = channel.Number
-	}
-	channelName := channel.Name
-	if channelName == "" {
-		channelName = channel.Bank
+	channelCode := channel.PaymentCode
+	if channelCode == "" { channelCode = channel.Code }
+	if channelCode == "" { channelCode = channel.Number }
+	channelName := channel.DisplayName
+	if channelName == "" { channelName = channel.Name }
+	if channelName == "" { channelName = channel.Bank }
+	checkoutURL := result.CheckoutURL
+	if channel.Type == "redirect" && channel.RedirectURL != "" {
+		checkoutURL = channel.RedirectURL
+	} else if channel.Type == "redirect" && channel.URL != "" {
+		checkoutURL = channel.URL
 	}
 	return payment.Result{
 		ID: result.ID, Status: result.Status, Amount: result.Amount, Currency: result.Currency,
 		ExternalID: result.ExternalID, MerchantRef: result.MerchantRef, LiveMode: result.LiveMode,
-		CheckoutURL: result.CheckoutURL, Instructions: instructions, ExpiresAt: result.ExpiresAt, PaidAt: result.PaidAt,
+		CheckoutURL: checkoutURL, Instructions: instructions, ExpiresAt: result.ExpiresAt, PaidAt: result.PaidAt,
 		MethodCode: result.PaymentMethod, ChannelType: channel.Type, QRString: func() string { if channel.QRString != "" { return channel.QRString }; return channel.QRCode }(),
 		ChannelCode: channelCode, ChannelName: channelName, Fee: result.Fee, Net: result.Net,
 	}
