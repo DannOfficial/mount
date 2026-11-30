@@ -178,9 +178,11 @@ func (h *Handler) adminPayments(c *gin.Context) {
 		}
 	}
 	qrisString := h.settings.String("qris_v2_string", "")
+	kaseraMethods, kaseraErr := h.commerce.GatewayMethods(c.Request.Context())
 	h.render(c, "admin/payments.html", pageData{
 		"Title": "Metode Pembayaran", "PageClass": "admin-page",
 		"Methods": methods, "Edit": edit, "QRISString": qrisString,
+		"KaseraMethods": kaseraMethods, "KaseraMethodsError": kaseraErr,
 		"Error": c.Query("error"), "Success": successMessage(c.Query("success")),
 	})
 }
