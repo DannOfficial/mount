@@ -51,7 +51,7 @@ func toGatewayResult(result PaymentResult) payment.Result {
 		ID: result.ID, Status: result.Status, Amount: result.Amount, Currency: result.Currency,
 		ExternalID: result.ExternalID, MerchantRef: result.MerchantRef, LiveMode: result.LiveMode,
 		CheckoutURL: result.CheckoutURL, Instructions: instructions, ExpiresAt: result.ExpiresAt, PaidAt: result.PaidAt,
-		MethodCode: result.PaymentMethod, ChannelType: channel.Type, QRString: channel.QRString,
+		MethodCode: result.PaymentMethod, ChannelType: channel.Type, QRString: func() string { if channel.QRString != "" { return channel.QRString }; return channel.QRCode }(),
 		ChannelCode: channelCode, ChannelName: channelName, Fee: result.Fee, Net: result.Net,
 	}
 }
