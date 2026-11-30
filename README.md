@@ -94,6 +94,8 @@ File `_test.go` telah dihapus atas permintaan pemilik proyek, sehingga suite uni
 - [Integrasi supplier dan Kasera](docs/providers.md)
 - [Deployment Docker/Nginx](docs/deployment.md)
 - [Pengujian dan status verifikasi](docs/testing.md)
+- [Database persisten untuk Vercel (libSQL/Turso)](docs/persistent-database.md)
+- [Realtime, asset pipeline Rust, dan UI console](docs/realtime-and-performance.md)
 
 ## Aturan transaksi yang dipertahankan
 

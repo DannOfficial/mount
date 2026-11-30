@@ -5,4 +5,4 @@ package mountapi
 const mountPrefix = "/api/app/__mount"
 
 // apiVersion helps confirm the deployed function binary is fresh.
-const apiVersion = "2026-11-30.3"
+const apiVersion = "2026-12-01.1"
