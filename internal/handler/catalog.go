@@ -400,6 +400,12 @@ type checkoutMethod struct {
         Total int64
 }
 func (h *Handler) checkoutMethodViews(basePrice int64) []checkoutMethod {
+        // Mode Kasera: metode manual tidak ditawarkan di checkout karena
+        // invoice Kasera sudah mencakup QRIS/e-wallet/VA dengan biayanya
+        // sendiri; menampilkan biaya manual di sini justru menyesatkan.
+        if h.kaseraAutoMode() {
+                return nil
+        }
         methods, _ := h.repo.ListPaymentMethods(true)
         methods = h.filterUnusableMethods(methods)
         views := make([]checkoutMethod, 0, len(methods))
@@ -408,6 +414,12 @@ func (h *Handler) checkoutMethodViews(basePrice int64) []checkoutMethod {
                 views = append(views, checkoutMethod{PaymentMethod: method, Fee: fee, Total: basePrice + fee})
         }
         return views
+}
+
+// kaseraAutoMode reports whether checkout should create Kasera invoices
+// automatically instead of offering manual payment methods.
+func (h *Handler) kaseraAutoMode() bool {
+        return h.settings.String("payment_provider", "kasera") == "kasera"
 }
 func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData {
         items, err := h.repo.FindProductsByBrandSlug(slug)
@@ -459,7 +471,7 @@ func (h *Handler) loadBrandDetail(c *gin.Context, slug string) *brandDetailData 
                 "PaymentConfigured":  h.settings.MapValue("payment_configured"),
                 "WalletTopupEnabled": h.settings.Bool("wallet_topup_enabled", true),
                 "Region":             repository.RegionOfSlug(first.BrandSlug),
-                "PayMethods":         h.checkoutMethodViews(first.SellingPrice),
+                "PayMethods":         h.checkoutMethodViews(first.SellingPrice), "KaseraAuto": h.kaseraAutoMode(),
                 "ShowWallet":         user != nil && user.Role == domain.RoleAdmin,
         }
         if view.CheckerType != "" {

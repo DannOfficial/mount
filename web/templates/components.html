@@ -148,7 +148,17 @@
     <section class="wt-step">
       <div class="wt-step-head"><span class="wt-step-num">4</span><div><h2 class="wt-step-title">Metode Pembayaran</h2><p class="wt-step-sub">Semua metode pembayaran terverifikasi &amp; diproses otomatis.</p></div></div>
 
-      {{range $.PayMethods}}
+      {{if $.KaseraAuto}}
+      <label class="wt-method-row is-selected">
+        <input type="radio" name="pay_method_choice" value="gateway" data-fee-flat="0" data-fee-percent="0" data-method-name="Pembayaran Otomatis" checked>
+        <img src="/static/images/payments/qris.png" alt="QRIS" loading="lazy">
+        <div class="wt-method-body">
+          <span class="wt-method-name">Pembayaran Otomatis</span>
+          <span class="wt-method-desc">QRIS semua bank/e-wallet · DANA · GoPay · OVO · ShopeePay · VA bank · Alfamart — pilih nanti di halaman pembayaran</span>
+        </div>
+        <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money .SellingPrice}}</span>
+      </label>
+      {{else}}{{range $.PayMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="gateway:{{.Code}}" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}" data-method-name="{{.Name}}">
         {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
@@ -158,7 +168,7 @@
         </div>
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}">{{money .Total}}</span>
       </label>
-      {{end}}
+      {{end}}{{end}}
 
       {{if $.ShowWallet}}
       <div class="wt-paytype">

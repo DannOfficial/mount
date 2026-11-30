@@ -14,6 +14,17 @@
     <div><dt>KASERA_WEBHOOK_SECRET</dt><dd>wajib diisi agar status "sudah dibayar" masuk otomatis tanpa dicek manual</dd></div>
   </dl>
   <p class="microcopy">Webhook Kasera: daftarkan endpoint <code>/webhooks/kasera</code> (contoh: <code>https://mountstore.my.id/webhooks/kasera</code>) di dashboard Kasera. Jika akun Kasera belum terverifikasi (429 <code>unverified_count_cap</code>), pesanan otomatis dialihkan ke metode lokal (QRIS / e-wallet / bank) yang dikelola di bawah — karena itu bagian metode manual tetap berguna sebagai cadangan.</p>
+  <form method="post" action="/admin/settings" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <label><span>Mode pembayaran utama</span>
+      <select name="payment_provider">
+        <option value="kasera" {{if eq (settingValue (index .Settings "payment_provider")) "kasera"}}selected{{end}}>Kasera otomatis — invoice &amp; QRIS dibuat otomatis, status bayar via webhook</option>
+        <option value="local" {{if ne (settingValue (index .Settings "payment_provider")) "kasera"}}selected{{end}}>Manual — pembeli pilih metode (QRIS/e-wallet/bank) dan konfirmasi transfer</option>
+      </select>
+    </label>
+    <p class="microcopy">Gunakan <strong>Kasera otomatis</strong> setelah akun Kasera terverifikasi penuh (WhatsApp, identitas, rekening — batas awal 10 pembayaran / Rp1.000.000). Selama belum terverifikasi, mode <strong>Manual</strong> lebih andal karena pembeli tetap bisa membayar lewat metode di bawah.</p>
+    <button class="button button-primary">Simpan Mode Pembayaran</button>
+  </form>
 </div>
 
 <div class="glass-card form-card qris-config">
