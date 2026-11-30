@@ -434,10 +434,11 @@ type kaseraCheckoutMethod struct {
 }
 
 func (h *Handler) kaseraCheckoutPrice(user *domain.User, basePrice int64) int64 {
+	if basePrice <= 0 { return basePrice }
 	if user != nil && user.IsReseller() && h.settings.Bool("reseller_enabled", true) {
 		basePrice -= h.commerce.ResellerDiscount(basePrice)
 	}
-	if basePrice > 0 && basePrice < 1 { return 1 }
+	if basePrice < 1 { return 1 }
 	return basePrice
 }
 
