@@ -10,20 +10,20 @@
     if (num >= 1e9) return 'Rp' + (num / 1e9).toFixed(1).replace('.0', '') + ' M';
     if (num >= 1e6) return 'Rp' + (num / 1e6).toFixed(1).replace('.0', '') + ' jt';
     if (num >= 1e3) return 'Rp' + Math.round(num / 1e3) + ' rb';
-    return 'Rp' + num;
+    return 'Rp' + Math.round(num);
   }
   function drawTrend(container, points) {
     const w = 640, h = 220, pad = { t: 16, r: 14, b: 30, l: 52 };
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, class: 'chart-svg', role: 'img', 'aria-label': 'Grafik pendapatan 14 hari' });
     const innerW = w - pad.l - pad.r, innerH = h - pad.t - pad.b;
-    const max = Math.max(...points.map((p) => Math.max(p.revenue, 0)), 1);
+    const maxValue = Math.max(...points.map((p) => Math.max(Number(p.revenue) || 0, 0)), 0);\n    const max = maxValue > 0 ? maxValue : 1;
     const stepX = innerW / Math.max(points.length - 1, 1);
     const y = (v) => pad.t + innerH - (v / max) * innerH;
     const x = (i) => pad.l + i * stepX;
     for (let g = 0; g <= 4; g++) {
       const gy = pad.t + (innerH / 4) * g;
       svg.appendChild(el('line', { x1: pad.l, x2: w - pad.r, y1: gy, y2: gy, class: 'chart-grid' }));
-      svg.appendChild(Object.assign(el('text', { x: pad.l - 8, y: gy + 4, class: 'chart-axis-text', 'text-anchor': 'end' }), { textContent: fmtMoney(max - (max / 4) * g) }));
+      svg.appendChild(Object.assign(el('text', { x: pad.l - 8, y: gy + 4, class: 'chart-axis-text', 'text-anchor': 'end' }), { textContent: fmtMoney(maxValue > 0 ? max - (max / 4) * g : 0) }));
     }
     const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.revenue).toFixed(1)}`).join(' ');
     const area = `${pad.l},${pad.t + innerH} ${line} ${x(points.length - 1)},${pad.t + innerH}`;

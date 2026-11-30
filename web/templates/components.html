@@ -149,10 +149,11 @@
       <div class="wt-step-head"><span class="wt-step-num">4</span><div><h2 class="wt-step-title">Metode Pembayaran</h2><p class="wt-step-sub">Semua metode pembayaran terverifikasi &amp; diproses otomatis.</p></div></div>
 
       {{if $.KaseraAuto}}
+      <div class="wt-method-grid">
       {{range $index, $method := $.KaseraMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="kasera:{{$method.Code}}" data-fee-flat="0" data-fee-percent="0" data-method-name="{{$method.Name}}" {{if eq $index 0}}checked{{end}}>
-        <span class="kasera-method-icon" aria-hidden="true">{{if eq $method.Type "qr"}}QR{{else if eq $method.Type "payment_code"}}VA{{else}}PAY{{end}}</span>
+        <img class="kasera-method-logo" src="{{safeURL $method.Logo}}" alt="" loading="lazy"><span class="sr-only">{{if eq $method.Type "qr"}}QRIS{{else if eq $method.Type "payment_code"}}Virtual Account{{else}}Pembayaran{{end}}</span>
         <div class="wt-method-body">
           <span class="wt-method-name">{{$method.Name}}</span>
           <span class="wt-method-desc">{{if eq $method.Type "qr"}}QRIS — bayar dengan aplikasi bank atau e-wallet yang mendukung QRIS{{else if eq $method.Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else if eq $method.Type "redirect"}}Redirect ke aplikasi pembayaran{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
@@ -160,9 +161,10 @@
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="0" data-fee-percent="0">{{money $.SellingPrice}}</span>
       </label>
       {{else}}
-      <div class="alert alert-warning">Tidak ada metode Kasera yang tersedia untuk nominal ini. Coba nominal lain atau hubungi CS.</div>
+      <div class="alert alert-warning">Tidak ada kanal Kasera yang aktif untuk nominal ini. Pilih nominal lain atau hubungi CS untuk memeriksa aktivasi metode pembayaran merchant.</div>
       {{end}}
-      {{else}}{{range $.PayMethods}}
+      </div>
+      {{else}}<div class="wt-method-grid">{{range $.PayMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="gateway:{{.Code}}" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}" data-method-name="{{.Name}}">
         {{if .Logo}}<img src="{{safeURL .Logo}}" alt="{{.Name}}" loading="lazy">{{end}}
@@ -172,7 +174,7 @@
         </div>
         <span class="wt-method-fee wt-method-total-price" data-fee-flat="{{.FeeFlat}}" data-fee-percent="{{printf "%v" .FeePercent}}">{{money .Total}}</span>
       </label>
-      {{end}}{{end}}
+      {{end}}</div>{{end}}
 
       {{if $.ShowWallet}}
       <div class="wt-paytype">
@@ -204,9 +206,7 @@
       <div class="wt-summary-total"><span>Total Pembayaran</span><strong id="sumTotal">{{money .SellingPrice}}</strong></div>
       <span class="discount-line" id="discountLine" hidden></span>
 
-      <div class="payment-icons-row" style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">
-        {{range slice "qris" "dana" "gopay" "ovo" "shopeepay" "linkaja" "bca" "bni" "bri" "mandiri" "alfamart"}}<img src="/static/images/payments/{{.}}.png" alt="{{.}}" title="{{.}}" loading="lazy" style="height:24px;width:38px;object-fit:contain;border-radius:8px;padding:2px">{{end}}
-      </div>
+      {{if $.KaseraAuto}}<p class="wt-step-sub" style="margin:10px 0 0">QRIS dapat dibayar dari aplikasi bank atau e-wallet yang mendukung QRIS. Pilihan lain hanya muncul jika kanal tersebut diaktifkan pada akun Kasera.</p>{{end}}
 
       <label class="wt-check"><input type="checkbox" name="confirm" value="on" required> Saya sudah memeriksa kembali produk, data akun, dan nominal yang dipilih.</label>
       <button class="wt-btn wt-btn-primary" type="button" id="previewSubmit" style="width:100%;padding:13px;font-size:15px">Buat Pesanan & Bayar ↗</button>
