@@ -1,20 +1,20 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">TRANSAKSI</span><h1>Pesanan</h1><p>{{.Total}} transaksi cocok dengan filter.</p></div><a class="button button-primary" href="{{.ExportURL}}">Ekspor CSV</a></section>
+<div class="filter-tabs" role="tablist" aria-label="Jenis pesanan">
+  <a class="button {{if not .JokiFilter}}button-primary{{end}}" href="/admin/orders" role="tab" aria-selected="{{if not .JokiFilter}}true{{else}}false{{end}}">Semua Pesanan</a>
+  <a class="button {{if .JokiFilter}}button-primary{{end}}" href="/admin/orders?joki=1" role="tab" aria-selected="{{if .JokiFilter}}true{{else}}false{{end}}">Joki Akun</a>
+</div>
 <section class="glass-card table-card">
-  <div class="filter-tabs" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-    <a class="button {{if not .JokiFilter}}button-primary{{else}}button-ghost{{end}}" href="/admin/orders">Semua Pesanan</a>
-    <a class="button {{if .JokiFilter}}button-primary{{else}}button-ghost{{end}}" href="/admin/orders?joki=1">Joki Akun</a>
-  </div>
   <form class="filter-bar" method="get">
-    <input type="search" name="q" value="{{.Search}}" placeholder="Nomor, pelanggan, email, atau produk...">
-    <select name="status"><option value="">Semua status pesanan</option>{{range $s := (slice "pending_payment" "paid" "processing" "completed" "failed" "cancelled" "expired")}}<option value="{{$s}}" {{if eq $.Status $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
-    <select name="payment_status"><option value="">Semua pembayaran</option>{{range $s := (slice "pending" "paid" "expired" "failed" "cancelled" "refunded" "disabled")}}<option value="{{$s}}" {{if eq $.PaymentStatus $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
+    <input type="search" name="q" value="{{.Search}}" placeholder="Cari nomor, pelanggan, email, atau produk..." aria-label="Cari pesanan">
+    <select name="status" aria-label="Status pesanan"><option value="">Semua status pesanan</option>{{range $s := (slice "pending_payment" "paid" "processing" "completed" "failed" "cancelled" "expired")}}<option value="{{$s}}" {{if eq $.Status $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
+    <select name="payment_status" aria-label="Status pembayaran"><option value="">Semua pembayaran</option>{{range $s := (slice "pending" "paid" "expired" "failed" "cancelled" "refunded" "disabled")}}<option value="{{$s}}" {{if eq $.PaymentStatus $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
     <input type="date" name="created_from" value="{{.CreatedFrom}}" aria-label="Tanggal awal">
     <input type="date" name="created_to" value="{{.CreatedTo}}" aria-label="Tanggal akhir">
     {{if .JokiFilter}}<input type="hidden" name="joki" value="1">{{end}}
-    <button class="button button-ghost">Filter</button><a class="button button-ghost" href="/admin/orders">Reset</a>
+    <div class="filter-actions"><button class="button button-primary" type="submit">Filter</button><a class="filter-clear" href="/admin/orders{{if .JokiFilter}}?joki=1{{end}}">Reset</a></div>
   </form>
-  <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Produk</th><th>Pelanggan</th><th>Total</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a><small>{{datetime .CreatedAt}}</small></td><td>{{.ProductName}}</td><td>{{if .UserName}}{{.UserName}}{{else}}{{.UserID}}{{end}}</td><td>{{money .Total}}</td><td>{{template "badge" .PaymentStatus}}</td><td>{{template "badge" .Status}}</td></tr>{{else}}<tr><td colspan="6">Tidak ada transaksi yang cocok.</td></tr>{{end}}</tbody></table></div>
+  <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Produk</th><th>Pelanggan</th><th class="num">Total</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a><small>{{datetime .CreatedAt}}</small></td><td>{{.ProductName}}</td><td>{{if .UserName}}{{.UserName}}{{else}}<span class="muted-text">Tamu</span>{{end}}</td><td class="num">{{money .Total}}</td><td>{{template "badge" .PaymentStatus}}</td><td>{{template "badge" .Status}}</td></tr>{{else}}<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg></div>{{if or .Search .Status .PaymentStatus .CreatedFrom .CreatedTo}}<strong>Tidak ada transaksi yang cocok</strong><span>Coba ubah kata kunci atau reset filter untuk melihat semua pesanan.</span><a class="button button-ghost sm" href="/admin/orders{{if .JokiFilter}}?joki=1{{end}}">Reset Filter</a>{{else}}<strong>Belum ada transaksi</strong><span>Pesanan yang masuk akan tampil di sini secara otomatis (realtime).</span>{{end}}</div></td></tr>{{end}}</tbody></table></div>
   {{template "pagination" .}}
 </section>
 {{end}}

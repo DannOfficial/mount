@@ -1,18 +1,16 @@
 {{define "content"}}
 <div class="wt-container wt-page" style="padding-top:24px">
   {{if .TurnstileRequired}}
-  <section class="turnstile-home-card" aria-label="Cloudflare security verification">
-    <div class="turnstile-challenge-panel">
-      <div class="turnstile-challenge-brand">{{settingValue (index .Settings "store_name")}}</div>
-      <h1>Performing security verification</h1>
-      <p>This website uses a security service to protect against malicious bots. Complete the check below so we can verify this visit is legitimate.</p>
-      <form id="homeTurnstileForm" class="turnstile-home-form">
+  <section class="turnstile-gate" aria-label="Verifikasi keamanan Cloudflare">
+    <div class="turnstile-gate-inner">
+      <span class="turnstile-gate-brand">{{settingValue (index .Settings "store_name")}}</span>
+      <p class="turnstile-gate-title">Performing security verification</p>
+      <form id="homeTurnstileForm" class="turnstile-gate-form">
         <div id="homeTurnstileWidget" class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="homepage" data-theme="dark"></div>
-        <button class="button button-primary" type="submit" disabled id="homeTurnstileSubmit">Continue</button>
-        <p id="homeTurnstileStatus" class="form-hint" role="status">Waiting for Cloudflare verification…</p>
+        <p id="homeTurnstileStatus" class="turnstile-gate-status" role="status">Verifikasi keamanan dimulai&hellip;</p>
       </form>
-      <div class="turnstile-challenge-footer"><span>Ray ID is provided by Cloudflare on edge challenges</span><span>Performance &amp; Security by <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a> · <a href="/privacy">Privacy</a></span></div>
     </div>
+    <div class="turnstile-gate-footer"><span>Performance &amp; Security by <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a></span><span class="turnstile-gate-dots" aria-hidden="true"></span><span><a href="/privacy">Privasi</a></span></div>
   </section>
   {{end}}
 
@@ -94,14 +92,6 @@
     {{end}}
     <div style="text-align:center;margin-top:14px"><a class="wt-btn wt-btn-outline" href="/products" style="display:inline-block;padding:10px 22px">Buka Katalog Lengkap →</a></div>
   </section>
-
-  {{if .TurnstileRequired}}
-  <section class="turnstile-card" aria-label="Verifikasi keamanan">
-    <h2>Verifikasi Keamanan</h2>
-    <p>Halaman ini dilindungi Cloudflare Turnstile agar transaksi kamu aman dari bot dan penyalahgunaan.</p>
-    <div class="cf-turnstile" data-sitekey="{{.TurnstileSiteKey}}" data-action="home" data-theme="dark"></div>
-  </section>
-  {{end}}
 
 </div>
 <script src="/static/js/hero.js" defer></script>
