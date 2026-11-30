@@ -342,11 +342,6 @@ func (h *Handler) ready(c *gin.Context) {
         c.JSON(http.StatusOK, gin.H{"status": "ready", "database": integrity, "workers": true})
 }
 func (h *Handler) notFound(c *gin.Context) {
-        // temporary diagnostic: reveal the path the edge delivered (remove after debugging)
-        dbg := fmt.Sprintf("<!--dbg path=%q rawpath=%q query=%q host=%q xfwdhost=%q-->",
-                c.Request.URL.Path, c.Request.URL.RawPath, c.Request.URL.RawQuery,
-                c.Request.Host, c.Request.Header.Get("x-forwarded-host"))
-        _, _ = c.Writer.WriteString(dbg)
         h.errorPage(c, http.StatusNotFound, "Halaman yang Anda cari tidak ditemukan.")
 }
 func cleanRedirect(value, fallback string) string {
