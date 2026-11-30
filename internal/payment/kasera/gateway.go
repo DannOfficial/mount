@@ -13,6 +13,7 @@ func (k *Kasera) Create(ctx context.Context, req payment.CreateRequest) (payment
 		Amount: req.Amount, Description: req.Description, ExternalID: req.ExternalID,
 		MerchantRef: req.MerchantRef, ReturnURL: req.ReturnURL,
 		ExpiresInMinutes:   req.ExpiresInMinutes,
+		PaymentMethods: req.PaymentMethods,
 		DeliveryDate:       req.DeliveryDate,
 		DeliveryTermsShown: req.DeliveryTermsShown,
 		Customer:           Customer{Name: req.CustomerName, Email: req.CustomerEmail, Phone: req.CustomerPhone},
