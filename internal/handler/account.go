@@ -9,6 +9,7 @@ import (
         "mountstore/internal/payment/qrisv2"
         "mountstore/internal/security"
         "mountstore/internal/service"
+        "gorm.io/gorm"
         "net/http"
         "net/mail"
         "strings"
@@ -126,7 +127,16 @@ func (h *Handler) findAccessibleOrder(c *gin.Context) (*domain.Order, bool) {
                 if err == nil {
                         break
                 }
-                time.Sleep(600 * time.Millisecond)
+                // "Tidak ditemukan" adalah jawaban final — tidak perlu diulang.
+                // Retry hanya untuk galat koneksi transien (mis. libSQL remote),
+                // dengan backoff pendek dan tanpa sleep pada percobaan terakhir
+                // supaya halaman 404 tetap cepat (<300ms, bukan 2 detik).
+                if errors.Is(err, gorm.ErrRecordNotFound) {
+                        break
+                }
+                if attempt < 2 {
+                        time.Sleep(250 * time.Millisecond)
+                }
         }
         if err != nil {
                 h.errorPage(c, http.StatusNotFound, "Pesanan tidak ditemukan. Bila kamu baru saja checkout, tunggu beberapa detik lalu muat ulang halaman.")

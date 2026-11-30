@@ -117,5 +117,5 @@ func IntegrityCheck(db *gorm.DB) (string, error) {
 
 // RemoteEnabled reports whether the app runs on a shared remote database.
 func RemoteEnabled() bool {
-        return strings.TrimSpace(os.Getenv("DATABASE_URL")) != ""
+        return remoteURL() != ""
 }
