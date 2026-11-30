@@ -131,3 +131,66 @@ html,body{max-width:100%;overflow-x:clip}
 .wt-method-body{min-width:0;flex:1 1 auto}
 .wt-method-name,.wt-method-desc{overflow-wrap:anywhere}
 @media(max-width:560px){.kasera-method-icon{width:40px;height:36px;flex-basis:40px}.wt-method-row{gap:10px}}
+
+
+/* FINAL ADMIN LAYOUT NORMALIZATION — keep after legacy rules to prevent cascade conflicts. */
+.admin-page{overflow-x:hidden}
+.admin-page .app-shell{display:grid!important;grid-template-columns:260px minmax(0,1fr)!important;gap:0!important;width:100%!important;max-width:none!important;margin:0!important;min-height:calc(100vh - 80px)}
+.admin-page .admin-sidebar{box-sizing:border-box;display:flex;flex-direction:column;gap:4px;flex:0 0 260px!important;width:260px!important;max-width:260px!important;min-width:0!important;position:sticky;top:0;height:calc(100vh - 80px);max-height:calc(100vh - 80px);margin:0;padding:22px 16px 26px!important;border:0;border-right:1px solid var(--line);border-radius:0;overflow-x:hidden;overflow-y:auto}
+.admin-page .admin-sidebar .sidebar-label{padding:8px 12px 14px}
+.admin-page .admin-sidebar>a{box-sizing:border-box;width:100%;min-height:42px;margin:0;padding:10px 12px;gap:11px;font-size:12px;line-height:1.35;border-radius:11px;white-space:normal}
+.admin-page .admin-sidebar>a span{flex:0 0 18px;width:18px;text-align:center}
+.admin-page .admin-sidebar .admin-sidebar-store{margin-top:auto!important;padding-top:12px!important}
+.admin-page .main-content{box-sizing:border-box;width:100%;min-width:0;max-width:none;padding:26px clamp(20px,2.2vw,38px) 44px!important;overflow-x:hidden}
+.admin-page .dashboard-heading{box-sizing:border-box;width:100%;max-width:1600px;margin:0 auto;padding:4px 0 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.admin-page .dashboard-heading h1{font-size:clamp(25px,2vw,34px);margin:5px 0 6px;line-height:1.18}
+.admin-page .dashboard-heading p{font-size:13px;line-height:1.55;margin:0}
+.admin-page .dashboard-heading>.button{flex:0 0 auto;min-height:42px;padding:10px 18px}
+.admin-page .stat-grid{width:100%;max-width:1600px;box-sizing:border-box;margin:0 auto 20px!important;padding:0!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+.admin-page .stat-card{box-sizing:border-box;min-width:0;min-height:112px;padding:18px 20px;border-radius:16px;gap:3px}
+.admin-page .stat-card>span{font-size:10px;letter-spacing:.055em;line-height:1.45;white-space:normal}
+.admin-page .stat-card>strong{font-size:clamp(20px,1.8vw,26px);line-height:1.2;margin:8px 0 2px;overflow-wrap:anywhere}
+.admin-page .stat-card small{font-size:11px;line-height:1.45;white-space:normal}
+.admin-page .chart-card,.admin-page .dashboard-grid,.admin-page .admin-two-col,.admin-page .table-card,.admin-page .content-card,.admin-page .form-card{box-sizing:border-box;width:100%;max-width:1600px;margin:0 auto 16px!important;min-width:0}
+.admin-page .chart-card{padding:0 0 12px;border-radius:17px;overflow:hidden}
+.admin-page .chart-card .card-heading{padding:15px 18px;min-height:52px}
+.admin-page .chart-card .card-heading h2{font-size:15px;line-height:1.35}
+.admin-page .chart-box{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:8px 16px 10px;overflow:hidden}
+.admin-page .chart-svg{display:block;width:100%!important;max-width:100%;height:auto!important;min-width:0!important;max-height:none!important}
+.admin-page .dashboard-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px;padding:0!important;align-items:stretch}
+.admin-page .dashboard-grid .chart-card,.admin-page .dashboard-grid .table-card,.admin-page .dashboard-grid .content-card{width:100%;max-width:none;margin:0!important;min-width:0}
+.admin-page .chart-grid-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.admin-page .admin-footer{width:100%;max-width:1600px;margin:22px auto 0;padding-top:16px}
+.admin-page .page-alerts{width:100%;max-width:1600px;margin:0 auto 16px}
+.admin-page .glass-card{min-width:0}
+.admin-page .responsive-table{max-width:100%;overflow-x:auto}
+.admin-page .responsive-table table{min-width:640px}
+.admin-page .chart-empty{min-height:160px;display:flex;align-items:center;justify-content:center}
+@media(max-width:1100px){
+ .admin-page .app-shell{grid-template-columns:220px minmax(0,1fr)!important}
+ .admin-page .admin-sidebar{flex-basis:220px!important;width:220px!important;max-width:220px!important;padding:18px 12px!important}
+ .admin-page .main-content{padding:22px 18px 38px!important}
+ .admin-page .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .admin-page .dashboard-grid,.admin-page .chart-grid-two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .admin-page .app-shell{display:block!important;width:100%!important;min-height:0}
+ .admin-page .admin-sidebar{display:none!important}
+ .admin-page .main-content{padding:18px 14px calc(92px + env(safe-area-inset-bottom))!important}
+ .admin-page .dashboard-heading{padding:4px 0 16px;align-items:stretch;flex-direction:column;gap:12px}
+ .admin-page .dashboard-heading h1{font-size:24px}
+ .admin-page .dashboard-heading>.button{width:100%;justify-content:center}
+ .admin-page .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin-bottom:14px!important}
+ .admin-page .stat-card{min-height:100px;padding:14px;border-radius:14px}
+ .admin-page .stat-card>strong{font-size:20px}
+ .admin-page .chart-card,.admin-page .dashboard-grid,.admin-page .admin-two-col,.admin-page .table-card,.admin-page .content-card,.admin-page .form-card{margin-bottom:12px!important}
+ .admin-page .dashboard-grid{gap:12px}
+ .admin-page .chart-card .card-heading{padding:13px 14px}
+ .admin-page .chart-box{padding:6px 8px 8px}
+ .admin-page .chart-svg{width:100%!important;min-width:0!important}
+ .admin-page .admin-footer{margin-top:16px}
+}
+@media(max-width:420px){
+ .admin-page .stat-grid{grid-template-columns:1fr!important}
+ .admin-page .main-content{padding-left:12px!important;padding-right:12px!important}
+}
