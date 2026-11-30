@@ -63,13 +63,19 @@
       });
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Verifikasi gagal.');
-      say('Cloudflare memverifikasi kunjungan ini. Selamat berbelanja!', 'success');
+      say('Verification complete. Redirecting to the store…', 'success');
+      const challenge = form.closest('.turnstile-home-card');
+      if (challenge) {
+        challenge.setAttribute('aria-live', 'polite');
+        challenge.classList.add('is-verified');
+        window.setTimeout(() => challenge.remove(), 350);
+      }
     } catch (error) {
       say(error.message || 'Verifikasi gagal. Silakan coba lagi.', 'danger');
       token = '';
       if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
     } finally {
-      submit.disabled = !token;
+      if (document.body.contains(form)) submit.disabled = !token;
     }
   });
 })();
