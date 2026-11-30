@@ -117,7 +117,7 @@
     const daily = readJSON('chartDailyData');
     const trendHost = document.getElementById('chartTrend');
     if (trendHost) {
-      const hasRevenue = Array.isArray(daily) && daily.some((p) => Number(p.revenue) > 0);
+      const hasRevenue = Array.isArray(daily) && daily.some((p) => Number(p.revenue) >= 1);
       if (hasRevenue) {
         drawTrend(trendHost, daily);
         const last7 = daily.slice(-7).reduce((sum, p) => sum + p.revenue, 0);
