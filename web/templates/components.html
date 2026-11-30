@@ -153,7 +153,7 @@
       {{range $index, $method := $.KaseraMethods}}
       <label class="wt-method-row">
         <input type="radio" name="pay_method_choice" value="kasera:{{$method.Code}}" data-fee-flat="0" data-fee-percent="0" data-method-name="{{$method.Name}}" {{if eq $index 0}}checked{{end}}>
-        <span class="kasera-method-icon" aria-hidden="true">{{if eq $method.Type "qr"}}QR{{else if eq $method.Type "payment_code"}}VA{{else}}PAY{{end}}</span>
+        <img class="kasera-method-logo" src="{{safeURL $method.Logo}}" alt="" loading="lazy"><span class="sr-only">{{if eq $method.Type "qr"}}QRIS{{else if eq $method.Type "payment_code"}}Virtual Account{{else}}Pembayaran{{end}}</span>
         <div class="wt-method-body">
           <span class="wt-method-name">{{$method.Name}}</span>
           <span class="wt-method-desc">{{if eq $method.Type "qr"}}QRIS — bayar dengan aplikasi bank atau e-wallet yang mendukung QRIS{{else if eq $method.Type "payment_code"}}Virtual Account — nomor pembayaran dibuat otomatis{{else if eq $method.Type "redirect"}}Redirect ke aplikasi pembayaran{{else}}Pembayaran otomatis melalui Kasera{{end}}</span>
