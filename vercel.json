@@ -1,10 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "go",
-  "rewrites": [
-    {
-      "source": "/:path*",
-      "destination": "/api/app/__mount/:path*"
-    }
-  ]
+  "framework": "go"
 }
