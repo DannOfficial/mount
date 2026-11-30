@@ -34,3 +34,7 @@ sessions/
 
 # Vercel CLI project link (per-project, jangan dibagikan)
 .vercel
+
+# Rust asset pipeline build output (binary di-build saat butuh, bukan artefak repo)
+tools/perf/mount-assets/target/
+tools/perf/mount-assets/Cargo.lock

@@ -57,3 +57,8 @@ func WriteTo(path string) (bool, error) {
 	}
 	return true, nil
 }
+// Bytes returns the raw bytes of the embedded seed database. Used to seed a
+// remote (libSQL/Turso) database on first boot.
+func Bytes() ([]byte, error) {
+	return files.ReadFile("mount_store_seed.db")
+}

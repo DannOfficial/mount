@@ -1,4 +1,5 @@
 package database
+
 import (
 	"crypto/sha256"
 	"fmt"
@@ -9,11 +10,14 @@ import (
 	"strings"
 	"time"
 )
+
 var migrationFiles fs.FS = migrations.FS
+
 type migration struct {
 	name    string
 	content string
 }
+
 func Migrate(db *gorm.DB) error {
 	if err := db.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
 		version TEXT PRIMARY KEY,
