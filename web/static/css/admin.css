@@ -123,3 +123,11 @@ html,body{max-width:100%;overflow-x:clip}
  .admin-page .chart-card .card-heading h2{font-size:14px}
  .admin-page .responsive-table table{min-width:720px}
 }
+
+
+/* Payment channel tiles */
+.kasera-method-icon{width:46px;height:38px;flex:0 0 46px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(101,164,255,.28);border-radius:11px;background:linear-gradient(145deg,rgba(53,124,255,.2),rgba(75,229,255,.08));color:#b9d8ff;font-size:12px;font-weight:800;letter-spacing:.04em}
+.wt-method-row{min-width:0}
+.wt-method-body{min-width:0;flex:1 1 auto}
+.wt-method-name,.wt-method-desc{overflow-wrap:anywhere}
+@media(max-width:560px){.kasera-method-icon{width:40px;height:36px;flex-basis:40px}.wt-method-row{gap:10px}}
