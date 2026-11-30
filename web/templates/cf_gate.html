@@ -4,111 +4,201 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="color-scheme" content="dark">
 <title>Verifikasi Keamanan — {{.StoreName}}</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%}
-body{background:#0e1013;color:#f4f4f4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
-.gate{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:28px 20px;background:#0e1013}
-.gate-box{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;width:min(100%,420px)}
+html,body{min-height:100%;width:100%}
+body{min-height:100vh;background:#0e1013;color:#f4f4f4;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.gate{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px 76px;background:#0e1013}
+.gate-box{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;width:min(100%,440px)}
 .gate-brand{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;color:#e8e8e8;letter-spacing:.2px}
 .gate-brand .dot{width:9px;height:9px;border-radius:50%;background:#f6821f;box-shadow:0 0 0 4px rgba(246,130,31,.18)}
-.gate-title{font-size:19px;font-weight:500;line-height:1.4;color:#ededed}
+.gate-title{font-size:19px;font-weight:600;line-height:1.4;color:#ededed}
 .gate-sub{font-size:13px;line-height:1.6;color:#9d9d9d;max-width:400px}
-.gate-widget{min-height:65px;width:300px;max-width:100%;display:flex;justify-content:center}
-.gate-status{min-height:20px;font-size:12.5px;color:#9d9d9d}
+.gate-widget-wrap{width:100%;display:flex;justify-content:center;align-items:center;min-height:78px;padding:8px 0}
+.gate-widget{width:300px;max-width:100%;min-height:65px;display:flex;justify-content:center;align-items:center}
+.gate-widget iframe{max-width:100%}
+.gate-status{min-height:20px;font-size:12.5px;line-height:1.5;color:#9d9d9d}
 .gate-status[data-tone="success"]{color:#7dd9a2}
 .gate-status[data-tone="warning"]{color:#f5c66b}
 .gate-status[data-tone="danger"]{color:#ff9b9b}
-.gate-spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.12);border-top-color:#f6821f;border-radius:50%;animation:spin 1s linear infinite;margin:6px 0}
-@keyframes spin{to{transform:rotate(360deg)}}
-.gate-footer{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 16px;font-size:11.5px;color:#8f8f8f;border-top:1px solid rgba(255,255,255,.06)}
+.gate-retry{display:none;border:1px solid rgba(246,130,31,.45);border-radius:10px;background:rgba(246,130,31,.1);color:#ffd0a6;padding:9px 14px;font:600 12px inherit;cursor:pointer}
+.gate-retry.is-visible{display:inline-flex}
+.gate-footer{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 16px;font-size:11.5px;color:#8f8f8f;border-top:1px solid rgba(255,255,255,.06);background:#0e1013}
 .gate-footer a{color:#b9c8e6;text-decoration:none}
 .gate-footer a:hover{text-decoration:underline}
 .gate-sep{width:3px;height:3px;border-radius:50%;background:#5f5f5f}
-@media(max-width:600px){.gate{padding:20px 14px}.gate-title{font-size:16px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.gate{padding:20px 14px 76px}.gate-title{font-size:17px}.gate-box{gap:14px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div class="gate" aria-label="Verifikasi keamanan">
-  <div class="gate-box">
-    <span class="gate-brand"><span class="dot"></span>{{.StoreName}}</span>
-    <p class="gate-title">Memeriksa koneksi sebelum membuka toko</p>
-    <div class="gate-spinner" id="gateSpinner"></div>
-    <div class="gate-widget"><div id="gateWidget" class="cf-turnstile" data-sitekey="{{.SiteKey}}" data-action="homepage" data-theme="dark"></div></div>
-    <p class="gate-status" id="gateStatus" role="status" data-tone="muted">Verifikasi keamanan dimulai&hellip;</p>
-    <noscript><p class="gate-sub">Halaman ini membutuhkan JavaScript untuk verifikasi keamanan. Aktifkan JavaScript lalu muat ulang.</p></noscript>
-  </div>
-  <div class="gate-footer">
+<main class="gate" aria-label="Verifikasi keamanan">
+  <section class="gate-box">
+    <span class="gate-brand"><span class="dot" aria-hidden="true"></span>{{.StoreName}}</span>
+    <h1 class="gate-title">Verifikasi keamanan</h1>
+    <p class="gate-sub">Selesaikan verifikasi Cloudflare di bawah ini untuk melanjutkan ke toko.</p>
+    <div class="gate-widget-wrap">
+      <div id="gateWidget" class="gate-widget" data-sitekey="{{.SiteKey}}" data-action="homepage" aria-label="Cloudflare Turnstile"></div>
+    </div>
+    <p class="gate-status" id="gateStatus" role="status" aria-live="polite" data-tone="muted">Memuat verifikasi Cloudflare…</p>
+    <button class="gate-retry" id="gateRetry" type="button">Muat ulang verifikasi</button>
+    <noscript><p class="gate-sub">Halaman ini membutuhkan JavaScript. Aktifkan JavaScript lalu muat ulang halaman.</p></noscript>
+  </section>
+  <footer class="gate-footer">
     <span>Performance &amp; Security by <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a></span>
-    <span class="gate-sep"></span>
+    <span class="gate-sep" aria-hidden="true"></span>
     <span>&copy; {{.StoreName}}</span>
-  </div>
-</div>
+  </footer>
+</main>
 <script>
 (function () {
+  'use strict';
   var status = document.getElementById('gateStatus');
-  var spinner = document.getElementById('gateSpinner');
   var widgetHost = document.getElementById('gateWidget');
+  var retryButton = document.getElementById('gateRetry');
   var next = {{.Next}};
   var token = '';
   var verifying = false;
   var widgetId = null;
+  var rendered = false;
+
   function say(message, tone) {
     status.textContent = message;
     status.dataset.tone = tone || 'muted';
   }
-  function hideSpinner() {
-    if (spinner && spinner.parentNode) spinner.parentNode.removeChild(spinner);
+
+  function showFailure(message) {
+    say(message, 'danger');
+    retryButton.classList.add('is-visible');
   }
+
   function verify() {
     if (!token || verifying) return;
     verifying = true;
-    say('Memeriksa verifikasi\u2026');
+    retryButton.classList.remove('is-visible');
+    say('Token diterima. Memeriksa verifikasi ke server…', 'muted');
+
     var body = new URLSearchParams();
     body.set('cf-turnstile-response', token);
     body.set('next', next);
+
     fetch('/cf/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       credentials: 'same-origin',
+      cache: 'no-store',
       body: body.toString()
     }).then(function (response) {
-      return response.json().catch(function () { return {}; });
+      return response.json().catch(function () { return {}; }).then(function (result) {
+        if (!response.ok || !result.ok) {
+          throw new Error(result.error || 'Verifikasi ditolak oleh server (HTTP ' + response.status + ').');
+        }
+        return result;
+      });
     }).then(function (result) {
-      if (!result.ok) throw new Error(result.error || 'Verifikasi gagal.');
-      say('Verifikasi selesai. Membuka toko\u2026', 'success');
-      window.setTimeout(function () { window.location.replace(result.redirect || next || '/'); }, 350);
+      say('Verifikasi berhasil. Membuka toko…', 'success');
+      window.setTimeout(function () {
+        window.location.replace(result.redirect || next || '/');
+      }, 300);
     }).catch(function (error) {
-      say(error.message || 'Verifikasi gagal. Coba lagi.', 'danger');
       token = '';
       verifying = false;
-      if (window.turnstile && widgetId !== null) window.turnstile.reset(widgetId);
+      say(error.message || 'Verifikasi gagal. Silakan coba lagi.', 'danger');
+      if (window.turnstile && widgetId !== null) {
+        try { window.turnstile.reset(widgetId); } catch (_) {}
+      }
     });
   }
-  function render() {
-    if (!window.turnstile || widgetHost.dataset.rendered === 'true') return;
-    widgetHost.dataset.rendered = 'true';
-    widgetId = window.turnstile.render(widgetHost, {
-      sitekey: widgetHost.dataset.sitekey,
-      action: 'homepage',
-      theme: 'dark',
-      callback: function (value) { token = value; hideSpinner(); verify(); },
-      'expired-callback': function () { token = ''; say('Verifikasi kedaluwarsa. Ulangi sekali lagi.', 'warning'); },
-      'error-callback': function () { token = ''; say('Widget gagal dimuat. Muat ulang halaman.', 'danger'); }
-    });
+
+  function renderWidget() {
+    if (rendered) return;
+    if (!window.turnstile || typeof window.turnstile.render !== 'function') {
+      showFailure('API Cloudflare berhasil dimuat, tetapi widget Turnstile tidak tersedia.');
+      return;
+    }
+    var sitekey = (widgetHost.dataset.sitekey || '').trim();
+    if (!sitekey) {
+      showFailure('Site Key Cloudflare belum dikonfigurasi pada server.');
+      return;
+    }
+
+    try {
+      widgetId = window.turnstile.render(widgetHost, {
+        sitekey: sitekey,
+        action: 'homepage',
+        theme: 'dark',
+        'refresh-expired': 'auto',
+        callback: function (value) {
+          token = value || '';
+          retryButton.classList.remove('is-visible');
+          if (token) verify();
+          else say('Token verifikasi kosong. Silakan ulangi.', 'warning');
+        },
+        'expired-callback': function () {
+          token = '';
+          verifying = false;
+          say('Verifikasi kedaluwarsa. Selesaikan kembali kotak verifikasi.', 'warning');
+        },
+        'error-callback': function (code) {
+          token = '';
+          verifying = false;
+          showFailure('Widget Cloudflare gagal dijalankan' + (code ? ' (kode ' + code + ')' : '') + '. Periksa hostname, Site Key, atau pemblokir script.');
+        },
+        'unsupported-callback': function () {
+          showFailure('Browser ini tidak mendukung verifikasi Cloudflare. Coba browser terbaru.');
+        }
+      });
+      rendered = true;
+      widgetHost.dataset.rendered = 'true';
+      say('Selesaikan verifikasi Cloudflare untuk melanjutkan.', 'muted');
+    } catch (error) {
+      showFailure('Widget Turnstile gagal ditampilkan: ' + (error && error.message ? error.message : 'kesalahan tidak diketahui') + '.');
+    }
   }
-  var script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.async = true;
-  script.defer = true;
-  script.onload = render;
-  script.onerror = function () { hideSpinner(); say('Cloudflare Turnstile tidak dapat dimuat. Periksa koneksi lalu muat ulang.', 'danger'); };
-  document.head.appendChild(script);
+
+  function loadTurnstile() {
+    if (window.turnstile && typeof window.turnstile.render === 'function') {
+      renderWidget();
+      return;
+    }
+    if (document.querySelector('script[data-mount-turnstile="true"]')) return;
+
+    var script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.dataset.mountTurnstile = 'true';
+    script.onload = function () {
+      if (window.turnstile && typeof window.turnstile.render === 'function') renderWidget();
+      else showFailure('Script Cloudflare selesai dimuat, tetapi API Turnstile tidak ditemukan.');
+    };
+    script.onerror = function () {
+      showFailure('Script Cloudflare Turnstile diblokir atau gagal dimuat. Periksa koneksi, ekstensi browser, dan Content Security Policy.');
+    };
+    document.head.appendChild(script);
+  }
+
+  retryButton.addEventListener('click', function () {
+    retryButton.classList.remove('is-visible');
+    if (window.turnstile && widgetId !== null) {
+      try { window.turnstile.remove(widgetId); } catch (_) {}
+    }
+    widgetId = null;
+    rendered = false;
+    widgetHost.innerHTML = '';
+    widgetHost.removeAttribute('data-rendered');
+    say('Memuat ulang widget Cloudflare…', 'muted');
+    loadTurnstile();
+  });
+
+  loadTurnstile();
   window.setTimeout(function () {
-    if (!token && !verifying) say('Menunggu verifikasi keamanan\u2026 selesaikan kotak verifikasi di atas.', 'muted');
-  }, 8000);
+    if (!rendered && !retryButton.classList.contains('is-visible')) {
+      showFailure('Turnstile belum berhasil muncul. Muat ulang verifikasi atau periksa koneksi ke challenges.cloudflare.com.');
+    }
+  }, 12000);
 })();
 </script>
 </body>
