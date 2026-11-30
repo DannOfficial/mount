@@ -1,9 +1,9 @@
 {
-  "total_original": 265462,
-  "total_gzip": 67805,
-  "saved_percent": 74.5,
+  "total_original": 270090,
+  "total_gzip": 68523,
+  "saved_percent": 74.6,
   "files": {
-    "web/static/css/admin.css": {"sha256": "0c9adddf0442849ef2b60a9c97d4092d6685f15bda4936018ac5caf727a15427", "original": 18931, "gzip": 3838, "processing": "minified+gz"},
+    "web/static/css/admin.css": {"sha256": "54681a3a85fead9cecb4e9d8adba74f4123debcf7c9944329cfaecc3122c0c87", "original": 23370, "gzip": 4435, "processing": "minified+gz"},
     "web/static/css/app.css": {"sha256": "4111d1f0f2ab94fcf1c8c5b287e5b343af8a9ea13e1a4c9df8e685d66c3ddf2d", "original": 76043, "gzip": 15608, "processing": "minified+gz"},
     "web/static/css/center.css": {"sha256": "61ccbd4402ff15d2c4ba4946047597f479878649f402b095a2526c3a6d150c71", "original": 3771, "gzip": 1296, "processing": "minified+gz"},
     "web/static/css/wt.css": {"sha256": "21f0bda52109ea6ba781747727179b9216b8efc8b34749be0810a4389822666b", "original": 16453, "gzip": 3890, "processing": "minified+gz"},
@@ -35,7 +35,7 @@
     "web/static/js/checkout.js": {"sha256": "148cf3d1ef63138cfdc42017d85ae6ee7fa1c88e089dc07a65c9a5c773a51fa1", "original": 21034, "gzip": 4858, "processing": "gz"},
     "web/static/js/hero.js": {"sha256": "502641a6131c7c2db5c2f6d5db49d19e41b242d5d18ec542d77fccee7eade735", "original": 614, "gzip": 354, "processing": "gz"},
     "web/static/js/login-pin.js": {"sha256": "dab94a328bf2db71f8722f9f001e32d26b4f4976857f21ab94e2194b253f207a", "original": 794, "gzip": 382, "processing": "gz"},
-    "web/static/js/payment.js": {"sha256": "4594d086c4d93b2ff7b53b390968e3b18b785429934041a5d87dfb25833bf3ce", "original": 1601, "gzip": 760, "processing": "gz"},
+    "web/static/js/payment.js": {"sha256": "3fa96cdaaa77a0db55eb3c17d0d9ca922486c2f94bf92e6b0d1c46c908de7f58", "original": 1790, "gzip": 881, "processing": "gz"},
     "web/static/js/qris.js": {"sha256": "04c7296657ac29b47f215ee126e975f2bf8c42d005d9a696c26502a3cb2eaece", "original": 19304, "gzip": 5730, "processing": "gz"},
     "web/static/js/realtime.js": {"sha256": "f04b637e581691da75456227c66e000592ac1db631dbcab1180c3c890880ed46", "original": 3495, "gzip": 1422, "processing": "gz"},
     "web/static/js/site-turnstile.js": {"sha256": "98fefeeb5f199fe139cf9baa3232c922fcffd6e7418b279c28d27fa3849a2234", "original": 2860, "gzip": 1219, "processing": "gz"},

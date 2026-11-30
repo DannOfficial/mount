@@ -230,6 +230,20 @@
     btn.addEventListener('click',function(){input.value=btn.getAttribute('data-color');});
   });
 })();
+// Scroll-spy: tandai bagian yang sedang dilihat di navigasi atas
+(function(){
+  var links=document.querySelectorAll('.settings-section-nav a');
+  if(!links.length)return;
+  var map=[];
+  links.forEach(function(a){var s=document.querySelector(a.getAttribute('href'));if(s)map.push({a:a,s:s});});
+  function spy(){
+    var best=null,top=window.scrollY+160;
+    map.forEach(function(it){if(it.s.offsetTop<=top)best=it;});
+    links.forEach(function(a){a.classList.remove('is-active');});
+    if(best)best.a.classList.add('is-active');
+  }
+  spy();window.addEventListener('scroll',spy,{passive:true});
+})();
 </script>
 {{end}}
 {{template "base" .}}

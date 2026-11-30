@@ -401,6 +401,7 @@ type checkoutMethod struct {
 }
 func (h *Handler) checkoutMethodViews(basePrice int64) []checkoutMethod {
         methods, _ := h.repo.ListPaymentMethods(true)
+        methods = h.filterUnusableMethods(methods)
         views := make([]checkoutMethod, 0, len(methods))
         for _, method := range methods {
                 fee := method.FeeFor(basePrice)

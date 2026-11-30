@@ -820,6 +820,8 @@ func statusClass(status string) string {
                 return "danger"
         case "pending", "pending_payment", "processing", "scheduled", "sending", "unknown":
                 return "warning"
+        case "expired":
+                return "expired"
         default:
                 return "muted"
         }
@@ -855,24 +857,24 @@ func paginate(c *gin.Context, data pageData, page int, total int64, perPage int)
         return data
 }
 func staticContentType(name string) string {
-	switch {
-	case strings.HasSuffix(name, ".css"):
-		return "text/css; charset=utf-8"
-	case strings.HasSuffix(name, ".js"):
-		return "text/javascript; charset=utf-8"
-	case strings.HasSuffix(name, ".svg"):
-		return "image/svg+xml"
-	case strings.HasSuffix(name, ".png"):
-		return "image/png"
-	case strings.HasSuffix(name, ".webp"):
-		return "image/webp"
-	case strings.HasSuffix(name, ".jpg"), strings.HasSuffix(name, ".jpeg"):
-		return "image/jpeg"
-	case strings.HasSuffix(name, ".woff2"):
-		return "font/woff2"
-	case strings.HasSuffix(name, ".json"):
-		return "application/json; charset=utf-8"
-	default:
-		return "application/octet-stream"
-	}
+        switch {
+        case strings.HasSuffix(name, ".css"):
+                return "text/css; charset=utf-8"
+        case strings.HasSuffix(name, ".js"):
+                return "text/javascript; charset=utf-8"
+        case strings.HasSuffix(name, ".svg"):
+                return "image/svg+xml"
+        case strings.HasSuffix(name, ".png"):
+                return "image/png"
+        case strings.HasSuffix(name, ".webp"):
+                return "image/webp"
+        case strings.HasSuffix(name, ".jpg"), strings.HasSuffix(name, ".jpeg"):
+                return "image/jpeg"
+        case strings.HasSuffix(name, ".woff2"):
+                return "font/woff2"
+        case strings.HasSuffix(name, ".json"):
+                return "application/json; charset=utf-8"
+        default:
+                return "application/octet-stream"
+        }
 }

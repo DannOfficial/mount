@@ -21,7 +21,7 @@
       {{if .Order.DiscountAmount}}<div class="wt-order-row"><dt>Diskon</dt><dd>-{{money .Order.DiscountAmount}}</dd></div>{{end}}
       <div class="wt-order-row"><dt>Kedaluwarsa</dt><dd>{{if .Order.ExpiresAt}}{{datetime .Order.ExpiresAt}}{{else}}-{{end}}</dd></div>
       {{if and .Order.ExpiresAt (eq .Order.PaymentStatus "pending")}}
-      <div class="wt-order-row" style="border-bottom:none"><dt>Sisa waktu</dt><dd><span class="wt-countdown" data-expires="{{datetime .Order.ExpiresAt}}" id="payCountdown">--:--</span></dd></div>
+      <div class="wt-order-row" style="border-bottom:none"><dt>Sisa waktu</dt><dd><span class="wt-countdown" data-expires="{{localDateTime .Order.ExpiresAt}}" id="payCountdown">--:--</span></dd></div>
       {{end}}
       <div class="wt-order-row" style="border-bottom:none"><dt>Total Pembayaran</dt><dd style="color:var(--wt-primary);font-size:16px;font-weight:800">{{money .AmountDue}}</dd></div>
     </dl>
