@@ -15,7 +15,12 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - run: go test ./...
+      # Test the application modules only. toolchain/go is a vendored Go
+      # source distribution (its testdata is intentionally not a Go module),
+      # and mount-store/ contains an incomplete legacy package outside the
+      # active application tree. Neither belongs in the root module test run.
+      - name: Test application Go packages
+        run: go test . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web
 
   rust:
     name: Rust tools compile and smoke test
