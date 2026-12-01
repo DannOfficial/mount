@@ -71,7 +71,7 @@
       widgetId = window.turnstile.render(widgetHost, {
         sitekey,
         action: 'homepage',
-        theme: 'dark',
+        theme: 'light',
         'refresh-expired': 'auto',
         callback(value) {
           token = value || '';
@@ -94,7 +94,7 @@
       });
       rendered = true;
       widgetHost.dataset.rendered = 'true';
-      say('Selesaikan verifikasi Cloudflare untuk melanjutkan.');
+      say('Koneksi aman sedang diproses…');
     } catch (error) {
       showFailure('Widget Turnstile gagal ditampilkan: ' + (error.message || 'kesalahan tidak diketahui'));
     }

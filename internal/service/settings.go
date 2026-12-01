@@ -168,6 +168,7 @@ var knownSettingKeys = map[string]string{
 	"turnstile_site_key":      "security",
 	"turnstile_secret_key":    "security",
 	"turnstile_expected_host": "security",
+	"bot_runtime_enabled":     "general",
 }
 
 var panelSecretKeys = map[string]bool{

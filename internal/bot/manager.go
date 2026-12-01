@@ -199,6 +199,30 @@ func (t teeWaLogger) Debugf(msg string, args ...interface{}) { t.outputf("debug"
 func (t teeWaLogger) Sub(module string) waLog.Logger {
 	return teeWaLogger{inner: t.inner.Sub(module), m: t.m}
 }
+
+// SetPhoneNumber mengisi nomor bot untuk mode pairing dari Control Center
+// (fallback saat BOT_PHONE_NUMBER kosong di .env).
+func (m *Manager) SetPhoneNumber(phone string) {
+	m.mu.Lock()
+	m.opts.PhoneNumber = phone
+	m.mu.Unlock()
+}
+
+// SetEnabled mengubah flag runtime bot tanpa perlu mengubah environment (.env).
+// Dipakai Control Center admin agar bot tetap bisa dijalankan walau BOT_ENABLED=false di env.
+func (m *Manager) SetEnabled(enabled bool) {
+	m.mu.Lock()
+	m.opts.Enabled = enabled
+	m.mu.Unlock()
+	if enabled {
+		m.setLockedStatus(func(s *bridge.Status) {
+			s.Enabled = true
+			s.LastError = "bot diaktifkan manual dari Control Center"
+		})
+		m.record("bot", "info", "bot diaktifkan manual dari Control Center (runtime override)")
+	}
+}
+
 func (m *Manager) Start() error {
 	m.mu.Lock()
 	if m.instance != nil {

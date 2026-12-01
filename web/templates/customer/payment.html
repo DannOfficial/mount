@@ -60,9 +60,10 @@
         </form>
       {{else}}
         <div class="wt-qr-panel">
-          <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="280" height="280" loading="eager">
-          <p class="wt-qr-amount">{{money .AmountDue}}</p>
-          <p class="wt-qr-merchant">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}} · QRIS</p>
+          <canvas id="qrisCardCanvas" class="qris-canvas" data-qr="/orders/{{.Order.ID}}/qr.png" data-amount="{{.AmountDue}}" data-amount-label="{{money .AmountDue}}"{{if .UniqueCode}} data-unique="{{.UniqueCode}}"{{end}} data-merchant="{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}}" data-invoice="{{.Order.OrderNumber}}" width="340" height="520" aria-label="Kode QRIS pembayaran"></canvas>
+          <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" style="display:none" width="280" height="280" loading="eager">
+          <p class="wt-qr-amount" style="display:none">{{money .AmountDue}}</p>
+          <p class="wt-qr-merchant" style="display:none">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}} · QRIS</p>
           <p style="font-size:11.5px;color:var(--wt-muted);margin:8px auto 0;max-width:340px">Scan QR di atas dengan aplikasi bank atau e-wallet yang mendukung QRIS (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay, dll). Nominal {{money .AmountDue}} sudah tertanam di QR{{if .UniqueCode}} — termasuk kode unik {{.UniqueCode}}{{end}}.</p>
           <p style="font-size:11px;color:var(--wt-muted);margin:6px 0 0">Halaman ini diperbarui otomatis begitu pembayaran terdeteksi webhook.</p>
         </div>
@@ -86,9 +87,10 @@
       {{if eq .Chosen.Type "qris"}}
         {{if .QRISConfigured}}
         <div class="wt-qr-panel">
-          <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="260" height="260" loading="lazy">
-          <p class="wt-qr-amount">{{money .AmountDue}}</p>
-          {{if .QRISMerchant}}<p class="wt-qr-merchant">a.n. {{.QRISMerchant}}</p>{{end}}
+          <canvas id="qrisCardCanvas" class="qris-canvas" data-qr="/orders/{{.Order.ID}}/qr.png" data-amount="{{.AmountDue}}" data-amount-label="{{money .AmountDue}}" data-merchant="{{if .QRISMerchant}}a.n. {{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}}" data-invoice="{{.Order.OrderNumber}}" width="340" height="520" aria-label="Kode QRIS pembayaran"></canvas>
+          <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" style="display:none" width="260" height="260" loading="lazy">
+          <p class="wt-qr-amount" style="display:none">{{money .AmountDue}}</p>
+          {{if .QRISMerchant}}<p class="wt-qr-merchant" style="display:none">a.n. {{.QRISMerchant}}</p>{{end}}
           <p style="font-size:11.5px;color:var(--wt-muted);margin:8px auto 0;max-width:340px">Scan dengan aplikasi bank/e-wallet apa pun (BCA, Mandiri, BRI, BNI, DANA, GoPay, OVO, ShopeePay, dll). Nominal sudah tertanam otomatis di QR.</p>
         </div>
         {{else}}<div class="alert alert-warning">QRIS belum dikonfigurasi admin — pilih metode lain atau hubungi CS.</div>{{end}}
@@ -156,6 +158,7 @@
 
 </div>
 </div>
+<script src="/static/js/qris-canvas.js?v=20261202" defer></script>
 <script src="/static/js/payment.js" defer></script>
 
 {{end}}

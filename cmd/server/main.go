@@ -98,6 +98,21 @@ func main() {
 	}
 	app.SyncResellerPricing()
 	app.SetBotManager(botManager)
+	// Bot bisa dinyalakan dari Control Center walau BOT_ENABLED=false di .env:
+	// setting bot_runtime_enabled=true menyala lagi bot saat server boot.
+	if botManager != nil {
+		if savedPhone := settings.String("bot_phone_number", ""); savedPhone != "" {
+			botManager.SetPhoneNumber(savedPhone)
+		}
+		if v := settings.String("bot_runtime_enabled", ""); v == "true" {
+			botManager.SetEnabled(true)
+			go func() {
+				if err := botManager.Start(); err == nil {
+					log.Printf("[BOT][BOT][info] bot diaktifkan otomatis dari setting bot_runtime_enabled")
+				}
+			}()
+		}
+	}
 	worker.New(repo, &cfg, commerce, emails, notifications).Start(ctx)
 	server := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),

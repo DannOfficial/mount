@@ -43,6 +43,8 @@
     <h2 style="margin-top:1.5rem">Pengaturan bot</h2>
     <form method="post" action="/admin/bot">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <label for="bot_phone_number">Nomor WhatsApp bot (untuk kode pairing saat BOT_PHONE_NUMBER .env kosong)</label>
+      <input type="text" id="bot_phone_number" name="bot_phone_number" placeholder="6281234567890" value="{{.BotPhoneNumber}}">
       <label for="bot_admin_numbers">Nomor WhatsApp admin (penerima notifikasi + aksi admin bot)</label>
       <input type="text" id="bot_admin_numbers" name="bot_admin_numbers" placeholder="6281234567890,6289876543210" value="{{.AdminNumbers}}">
       <small>Format internasional tanpa +, dipisah koma. Nomor ini bisa menjalankan perintah admin lewat bot.</small>

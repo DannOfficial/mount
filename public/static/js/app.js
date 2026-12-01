@@ -140,6 +140,34 @@
     event.preventDefault();
     event.stopPropagation();
   }, true);
+
+  function popFab() {
+    fab.classList.remove('fab-pop', 'fab-ripple');
+    void fab.offsetWidth;
+    fab.classList.add('fab-pop', 'fab-ripple');
+    window.setTimeout(() => fab.classList.remove('fab-pop', 'fab-ripple'), 480);
+  }
+
+  function toastUnconfigured(channel) {
+    let toast = document.getElementById('csToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'csToast';
+      toast.setAttribute('role', 'status');
+      document.body.appendChild(toast);
+    }
+    const label = { whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', email: 'Email' }[channel] || channel;
+    toast.textContent = 'Kontak ' + label + ' belum dikonfigurasi admin.';
+    toast.classList.add('is-show');
+    window.clearTimeout(toast._t);
+    toast._t = window.setTimeout(() => toast.classList.remove('is-show'), 2200);
+  }
+
+  function syncExpanded() {
+    fab.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
+  }
+  syncExpanded();
+
   let dragged = false;
   let startY = 0, startX = 0, startLeft = 0, startTop = 0;
   let activePointer = null;
@@ -159,11 +187,15 @@
     const dy = event.clientY - startY;
     if (!dragged && Math.hypot(dx, dy) < 6) return;
     dragged = true;
+    fab.classList.add('is-dragging');
     applyPos(startLeft + dx, startTop + dy);
   });
   function finishGesture(save) {
-    suppressNextClick = true;
-    window.setTimeout(() => { suppressNextClick = false; }, 350);
+    if (dragged) {
+      suppressNextClick = true;
+      window.setTimeout(() => { suppressNextClick = false; }, 350);
+    }
+    fab.classList.remove('is-dragging');
     if (save && dragged) {
       const rect = widget.getBoundingClientRect();
       try { localStorage.setItem(storageKey, JSON.stringify({ x: rect.left, y: rect.top })); } catch (e) {}
@@ -174,24 +206,41 @@
     activePointer = null;
     if (dragged) {
       finishGesture(true);
+      popFab();
       return;
     }
     finishGesture(false);
     menu.hidden = !menu.hidden;
+    syncExpanded();
+    if (!menu.hidden) popFab();
   });
   fab.addEventListener('pointercancel', (event) => {
     if (activePointer !== event.pointerId) return;
     activePointer = null;
     finishGesture(dragged);
   });
+  menu.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link) return;
+    popFab();
+    if (link.hasAttribute('data-unconfigured')) {
+      event.preventDefault();
+      event.stopPropagation();
+      toastUnconfigured(link.getAttribute('data-unconfigured') || 'kontak');
+      return;
+    }
+    if (link.getAttribute('href') === '#') { event.preventDefault(); return; }
+    window.setTimeout(() => { menu.hidden = true; syncExpanded(); }, 150);
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (!menu.hidden) menu.hidden = true;
+    if (!menu.hidden) { menu.hidden = true; syncExpanded(); }
   });
   document.addEventListener('click', (event) => {
     if (menu.hidden) return;
     if (widget.contains(event.target)) return;
     menu.hidden = true;
+    syncExpanded();
   });
 })();
 (() => {

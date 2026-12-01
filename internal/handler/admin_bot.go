@@ -12,6 +12,7 @@ import (
 func (h *Handler) adminBot(c *gin.Context) {
 	status := bridge.Status{}
 	adminNumbers := ""
+	botPhoneNumber := h.settings.String("bot_phone_number", "")
 	notifications := true
 	if h.botBridge != nil {
 		status = h.botBridge.Snapshot()
@@ -51,6 +52,7 @@ func (h *Handler) adminBot(c *gin.Context) {
 		"PageClass":       "admin-page",
 		"Status":          status,
 		"AdminNumbers":    adminNumbers,
+		"BotPhoneNumber":  botPhoneNumber,
 		"Notifications":   notifications,
 		"Commands":        commandHelp,
 		"StartedAtText":   startedAtText,
@@ -95,6 +97,21 @@ func (h *Handler) adminBotSave(c *gin.Context) {
 		h.botBridge.SetExtraAdmins(numbers)
 		h.botBridge.SetNotifications(notifications)
 	}
+	// Nomor WhatsApp bot untuk pairing (fallback BOT_PHONE_NUMBER dari .env).
+	if phoneField := c.PostForm("bot_phone_number"); phoneField != "" || c.Request.Form.Has("bot_phone_number") {
+		phone := bridge.NormalizeNumbers([]string{phoneField})
+		phoneValue := ""
+		if len(phone) > 0 {
+			phoneValue = phone[0]
+		}
+		if err := h.settings.Set("bot_phone_number", phoneValue); err != nil {
+			h.redirect(c, "/admin/bot?error="+sanitizeURLMessage(err.Error()))
+			return
+		}
+		if h.botManager != nil {
+			h.botManager.SetPhoneNumber(phoneValue)
+		}
+	}
 	h.admin.Audit(admin.ID, "bot.settings", "bot", "bot_admin_numbers", strings.Join(numbers, ","), middleware.ClientIP(c))
 	h.redirect(c, "/admin/bot?success=Pengaturan+bot+tersimpan")
 }
@@ -125,12 +142,19 @@ func (h *Handler) adminBotControl(c *gin.Context, action string) {
 	}
 	var err error
 	switch action {
-	case "start":
-		err = h.botManager.Start()
+	case "start", "restart":
+		// Bot dijalankan walau BOT_ENABLED=false di .env: admin menyalakan dari
+		// Control Center secara eksplisit (runtime override, .env tidak diubah).
+		h.botManager.SetEnabled(true)
+		_ = h.settings.Set("bot_runtime_enabled", "true")
+		if action == "start" {
+			err = h.botManager.Start()
+		} else {
+			err = h.botManager.Restart()
+		}
 	case "stop":
 		err = h.botManager.Stop()
-	case "restart":
-		err = h.botManager.Restart()
+		_ = h.settings.Set("bot_runtime_enabled", "false")
 	default:
 		h.redirect(c, "/admin/bot?error=Aksi+tidak+dikenal")
 		return

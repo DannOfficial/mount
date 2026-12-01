@@ -40,12 +40,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>:root{--brand:{{settingValue (index .Settings "brand_primary")}}}</style>
-  <link rel="stylesheet" href="/static/css/app.css?v=20261130-ui2">
-  <link rel="stylesheet" href="/static/css/center.css?v=20261130-ui2">
-  <link rel="stylesheet" href="/static/css/wt.css?v=20261130-ui2">
-  {{if eq .PageClass "admin-page"}}<link rel="stylesheet" href="/static/css/admin.css?v=20261130-ui2">{{end}}
+  <link rel="stylesheet" href="/static/css/app.css?v=20261202-ui3">
+  <link rel="stylesheet" href="/static/css/center.css?v=20261202-ui3">
+  <link rel="stylesheet" href="/static/css/wt.css?v=20261202-ui3">
+  {{if eq .PageClass "admin-page"}}<link rel="stylesheet" href="/static/css/admin.css?v=20261202-ui3">{{end}}
 </head>
-<body class="{{.PageClass}}"{{if and .Order (ne .PageClass "admin-page")}} data-order-id="{{.Order.ID}}"{{end}}>
+<body class="{{.PageClass}}{{if eq .PageClass "admin-page"}} admin-page-body{{end}}"{{if and .Order (ne .PageClass "admin-page")}} data-order-id="{{.Order.ID}}"{{end}}>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <div class="announcement-bar" role="marquee">
     <div class="marquee-track marquee-ltr" style="--speed:{{if .HeaderMarquees}}{{(index .HeaderMarquees 0).Speed}}{{else}}28{{end}}s">
@@ -232,18 +232,18 @@
   {{template "mascot" .}}
   {{if ne .PageClass "admin-page"}}
   <div class="cs-widget" id="csWidget">
-    <button class="cs-fab" id="csFab" type="button" aria-label="Hubungi layanan pelanggan" title="{{settingValue (index .Settings "cs_widget_text")}}">
+    <button class="cs-fab" id="csFab" type="button" aria-label="Menu kontak" aria-expanded="false" title="Menu kontak">
       <img src="/static/images/ant-greeting.svg" alt="">
       <span class="cs-fab-pulse"></span>
     </button>
     <div class="cs-menu" id="csMenu" hidden>
       <div class="cs-menu-head"><img src="/static/images/ant-happy.svg" alt="" width="40" height="40"><div><strong>Layanan Pelanggan</strong><small>{{settingValue (index .Settings "cs_widget_text")}}</small></div></div>
       {{$wa := contactLink "wa" (settingValue (index .Settings "contact_whatsapp"))}}{{$tg := contactLink "tg" (settingValue (index .Settings "contact_telegram"))}}{{$ig := contactLink "ig" (settingValue (index .Settings "social_instagram"))}}{{$mail := contactLink "email" (settingValue (index .Settings "contact_email"))}}
-      {{if $wa}}<a href="{{$wa}}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5 13.5c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a10 10 0 0 1-5.5-4.8c-.6-1-.8-1.9-.5-2.7.2-.5.7-1.1 1-1.3.3-.2.9-.1 1.2 0 .3.1.4.6.6 1.1.2.5.3.8.2 1-.1.3-.6.8-.8 1-.2.2-.2.4 0 .7a7 7 0 0 0 3 2.6c.4.2.6.2.8 0 .2-.2.7-.8.9-1.1.2-.3.4-.3.7-.2.3.1 1.4.7 1.4.7.3.1.5.2.5.4Z"/></svg>WhatsApp<div class="cs-tag">Cepat</div></a>{{end}}
-      {{if $tg}}<a href="{{$tg}}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.3 2.9 10.6c-1.3.5-1.3 1.3-.2 1.7l4.8 1.5 1.9 5.8c.2.6 1 .8 1.5.3l2.7-2.6 4.9 3.6c.6.4 1.5.1 1.7-.7l3-17.5c.1-.9-.6-1.4-1.3-1.4ZM8.5 13.9l9.5-6-7 7.5-.3 3.2-2.2-4.7Z"/></svg>Telegram</a>{{end}}
-      {{if $ig}}<a href="{{$ig}}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 3.2-1.6 4.8-4.9 4.9-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9C2.4 3.9 3.9 2.4 7.1 2.3 8.4 2.2 8.8 2.2 12 2.2Zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4Zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.4-10.5a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9Z"/></svg>Instagram</a>{{end}}
-      {{if $mail}}<a href="{{$mail}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1.6 2 6.4 5 6.4-5H4.6Zm13.4 2.2L12 12.9l-6-3.7V16h12V7.2Z"/></svg>Email</a>{{end}}
-      <a href="/contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0-9 9c0 1.8.5 3.4 1.4 4.8L3 21l4.4-1.3A9 9 0 1 0 12 3Z"/></svg>Halaman Bantuan</a>
+      <a href="{{if $wa}}{{$wa}}{{else}}#{{end}}" data-channel="whatsapp"{{if not $wa}} data-unconfigured="whatsapp" aria-disabled="true"{{else}} target="_blank" rel="noopener noreferrer"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm5 13.5c-.2.6-1.2 1.2-1.7 1.2-.5.1-1 .1-1.7-.1a10 10 0 0 1-5.5-4.8c-.6-1-.8-1.9-.5-2.7.2-.5.7-1.1 1-1.3.3-.2.9-.1 1.2 0 .3.1.4.6.6 1.1.2.5.3.8.2 1-.1.3-.6.8-.8 1-.2.2-.2.4 0 .7a7 7 0 0 0 3 2.6c.4.2.6.2.8 0 .2-.2.7-.8.9-1.1.2-.3.4-.3.7-.2.3.1 1.4.7 1.4.7.3.1.5.2.5.4Z"/></svg>WhatsApp<div class="cs-tag">Cepat</div></a>
+      <a href="{{if $tg}}{{$tg}}{{else}}#{{end}}" data-channel="telegram"{{if not $tg}} data-unconfigured="telegram" aria-disabled="true"{{else}} target="_blank" rel="noopener noreferrer"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 3.3 2.9 10.6c-1.3.5-1.3 1.3-.2 1.7l4.8 1.5 1.9 5.8c.2.6 1 .8 1.5.3l2.7-2.6 4.9 3.6c.6.4 1.5.1 1.7-.7l3-17.5c.1-.9-.6-1.4-1.3-1.4ZM8.5 13.9l9.5-6-7 7.5-.3 3.2-2.2-4.7Z"/></svg>Telegram</a>
+      <a href="{{if $ig}}{{$ig}}{{else}}#{{end}}" data-channel="instagram"{{if not $ig}} data-unconfigured="instagram" aria-disabled="true"{{else}} target="_blank" rel="noopener noreferrer"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 3.2-1.6 4.8-4.9 4.9-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9C2.4 3.9 3.9 2.4 7.1 2.3 8.4 2.2 8.8 2.2 12 2.2Zm0 3.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4Zm0 10.2a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.4-10.5a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9Z"/></svg>Instagram</a>
+      <a href="{{if $mail}}{{$mail}}{{else}}#{{end}}" data-channel="email"{{if not $mail}} data-unconfigured="email" aria-disabled="true"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1.6 2 6.4 5 6.4-5H4.6Zm13.4 2.2L12 12.9l-6-3.7V16h12V7.2Z"/></svg>Email</a>
+      <a href="/contact" data-channel="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0-9 9c0 1.8.5 3.4 1.4 4.8L3 21l4.4-1.3A9 9 0 1 0 12 3Z"/></svg>Halaman Bantuan</a>
     </div>
   </div>
   <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi bawah">
@@ -253,10 +253,10 @@
     <a href="{{if .User}}/dashboard{{else}}/login{{end}}" data-nav="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.4 0 8 2.4 8 5.4V21H4v-2.6c0-3 3.6-5.4 8-5.4Z"/></svg><span>Akun</span></a>
   </nav>
   {{end}}
-  {{if .TurnstileRequired}}<script src="/static/js/turnstile.js?v=20261201" defer></script>{{end}}
-  {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js" defer></script><script src="/static/js/charts.js" defer></script>{{end}}
-  <script src="/static/js/app.js" defer></script>
-  <script src="/static/js/realtime.js?v=20261201" defer></script>
+  {{if .TurnstileRequired}}<script src="/static/js/turnstile.js?v=20261202" defer></script>{{end}}
+  {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js?v=20261202" defer></script><script src="/static/js/charts.js" defer></script>{{end}}
+  <script src="/static/js/app.js?v=20261202" defer></script>
+  <script src="/static/js/realtime.js?v=20261202" defer></script>
 </body>
 </html>
 {{end}}

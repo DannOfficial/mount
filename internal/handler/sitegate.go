@@ -2,6 +2,7 @@ package handler
 
 import (
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"github.com/gin-gonic/gin"
@@ -66,14 +67,26 @@ func (h *Handler) siteGate() gin.HandlerFunc {
 			c.Next()
 			return
 		}
+		// Permintaan membawa token tantangan dirender sebagai halaman Cloudflare.
+		if strings.Contains(c.Request.URL.RawQuery, "__cf_chl_rt_tk=") && !strings.HasPrefix(path, "/api/") {
+			h.cfGatePage(c)
+			c.Abort()
+			return
+		}
 		if c.Request.Method == http.MethodGet || c.Request.Method == http.MethodHead {
 			accept := c.GetHeader("Accept")
 			if strings.Contains(accept, "text/html") || !strings.HasPrefix(path, "/api/") {
-				next := path
-				if c.Request.URL.RawQuery != "" {
-					next += "?" + c.Request.URL.RawQuery
+				// Tantangan gaya Cloudflare: token challenge di query (?__cf_chl_rt_tk=...)
+				chlBytes := make([]byte, 16)
+				if _, err := rand.Read(chlBytes); err != nil {
+					chlBytes = []byte(strconv.FormatInt(time.Now().UnixNano(), 10))
 				}
-				c.Redirect(http.StatusFound, "/cf?next="+next)
+				chl := hex.EncodeToString(chlBytes)
+				target := path + "?__cf_chl_rt_tk=" + chl
+				if c.Request.URL.RawQuery != "" {
+					target += "&__cf_chl_fmp=" + chl[:8]
+				}
+				c.Redirect(http.StatusFound, target)
 				c.Abort()
 				return
 			}
@@ -92,14 +105,55 @@ func (h *Handler) cfGatePage(c *gin.Context) {
 		c.String(http.StatusInternalServerError, "halaman verifikasi tidak tersedia")
 		return
 	}
+	// Target asli tanpa parameter challenge __cf_*.
+	next := c.Query("next")
+	if next == "" || next == "/" {
+		next = c.Request.URL.Path
+		if c.Request.URL.RawQuery != "" {
+			next += "?" + c.Request.URL.RawQuery
+		}
+	}
+	next = cleanRedirect(stripChallengeParams(next), "/")
+	rayBytes := make([]byte, 10)
+	if _, err := rand.Read(rayBytes); err != nil {
+		rayBytes = []byte("mountstore")
+	}
 	storeName := h.settings.String("store_name", "MOUNT STORE")
-	data := gin.H{"SiteKey": h.settings.TurnstileSiteKey(), "StoreName": storeName, "Next": cleanRedirect(c.Query("next"), "/")}
+	data := gin.H{
+		"SiteKey":   h.settings.TurnstileSiteKey(),
+		"StoreName": storeName,
+		"Next":      next,
+		"RayID":     hex.EncodeToString(rayBytes),
+	}
 	c.Header("Cache-Control", "no-store, private")
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := page.ExecuteTemplate(c.Writer, "cf_gate.html", data); err != nil {
 		_ = c.Error(err)
 	}
 }
+
+// stripChallengeParams menghapus parameter tantangan (__cf_*) dari URL target.
+func stripChallengeParams(next string) string {
+	idx := strings.Index(next, "?")
+	if idx < 0 {
+		return next
+	}
+	base := next[:idx]
+	query := next[idx+1:]
+	parts := strings.FieldsFunc(query, func(r rune) bool { return r == '&' })
+	var keep []string
+	for _, part := range parts {
+		if part == "" || strings.HasPrefix(part, "__cf_") {
+			continue
+		}
+		keep = append(keep, part)
+	}
+	if len(keep) == 0 {
+		return base
+	}
+	return base + "?" + strings.Join(keep, "&")
+}
+
 func (h *Handler) cfGateVerify(c *gin.Context) {
 	if !h.siteGateActive() {
 		c.JSON(http.StatusOK, gin.H{"ok": true, "redirect": "/"})
