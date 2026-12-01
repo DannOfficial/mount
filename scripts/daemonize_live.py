@@ -24,6 +24,14 @@ def kill_old():
 
 
 def main():
+    # Sudah ada server hidup di :3000? Jangan gandakan instance.
+    import urllib.request
+    try:
+        with urllib.request.urlopen("http://localhost:3000/healthz", timeout=4):
+            print("server sudah hidup di :3000 — daemonize_live tidak menjalankan instance baru")
+            return
+    except Exception:
+        pass
     kill_old()
     if os.fork() > 0:
         sys.exit(0)
