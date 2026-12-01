@@ -1,6 +1,7 @@
 package handler
 
 import (
+        "context"
         "fmt"
         "github.com/gin-gonic/gin"
         "github.com/google/uuid"
@@ -9,12 +10,14 @@ import (
         "mime/multipart"
         "mountstore/internal/domain"
         "mountstore/internal/middleware"
+        "mountstore/internal/payment/qrisgateway"
         "mountstore/internal/payment/qrisv2"
         "net/http"
         "os"
         "path/filepath"
         "strconv"
         "strings"
+        "time"
 )
 
 type methodView struct {
@@ -167,6 +170,7 @@ func (h *Handler) adminPayments(c *gin.Context) {
                 "Title": "Metode Pembayaran", "PageClass": "admin-page",
                 "Methods": methods, "Edit": edit, "QRISString": qrisString,
                 "QRISStatus": qrisStatus, "QRISWebhookSecret": h.commerce.QRISWebhookSecret(),
+                "QRISGateway": qrisgateway.ConfigFromSettings(h.settings),
                 "Error": c.Query("error"), "Success": successMessage(c.Query("success")),
         })
 }
@@ -283,19 +287,87 @@ func (h *Handler) adminQRISWebhookSave(c *gin.Context) {
                 h.redirect(c, "/admin/payments?error=Aksi+tidak+dikenal")
         }
 }
+// adminQRISGatewaySave menyimpan/tes gateway QRIS otomatis (orderkuota).
+// Verifikasi pembayaran menjadi OTOMATIS — tanpa tombol "Saya Sudah Bayar".
+func (h *Handler) adminQRISGatewaySave(c *gin.Context) {
+        admin := middleware.CurrentUser(c)
+        action := strings.TrimSpace(c.PostForm("action"))
+        if action == "test" {
+                cfg := qrisgateway.Config{
+                        Provider:   strings.TrimSpace(c.PostForm("qris_gateway_provider")),
+                        BaseURL:    strings.TrimSpace(c.PostForm("qris_gateway_base_url")),
+                        Username:   strings.TrimSpace(c.PostForm("qris_gateway_username")),
+                        Token:      strings.TrimSpace(c.PostForm("qris_gateway_token")),
+                        QRISStatic: strings.TrimSpace(h.settings.String("qris_v2_string", "")),
+                }
+                if !cfg.Active() {
+                        h.redirect(c, "/admin/payments?error=Gateway+belum+lengkap:+isi+provider,+base+URL,+username,+token")
+                        return
+                }
+                ctx, cancel := context.WithTimeout(c.Request.Context(), 15*time.Second)
+                defer cancel()
+                result, err := qrisgateway.Generate(ctx, cfg, 10000)
+                if err != nil {
+                        h.redirect(c, "/admin/payments?error="+sanitizeURLMessage("Tes gateway gagal: "+err.Error()))
+                        return
+                }
+                detail := "Tes gateway OK — QRIS dinamis Rp 10.000 dibuat (ref " + result.Reference + ", final Rp " + strconv.FormatInt(result.FinalAmount, 10) + ")"
+                h.admin.Audit(admin.ID, "payment.qris_gateway_test", "payment", "", detail, middleware.ClientIP(c))
+                h.redirect(c, "/admin/payments?success="+sanitizeURLMessage(detail))
+                return
+        }
+        provider := strings.ToLower(strings.TrimSpace(c.PostForm("qris_gateway_provider")))
+        if provider == "none" || provider == "" {
+                _ = h.settings.Set("qris_gateway_provider", "")
+                h.admin.Audit(admin.ID, "payment.qris_gateway", "payment", "", "dimatikan", middleware.ClientIP(c))
+                h.redirect(c, "/admin/payments?success=Gateway+QRIS+otomatis+dimatikan")
+                return
+        }
+        if provider != "orderkuota" {
+                h.redirect(c, "/admin/payments?error=Provider+tidak+dikenal:+"+provider)
+                return
+        }
+        baseURL := strings.TrimSpace(c.PostForm("qris_gateway_base_url"))
+        username := strings.TrimSpace(c.PostForm("qris_gateway_username"))
+        token := strings.TrimSpace(c.PostForm("qris_gateway_token"))
+        if baseURL == "" || username == "" || token == "" {
+                h.redirect(c, "/admin/payments?error=Base+URL,+username,+dan+token+gateway+wajib+diisi")
+                return
+        }
+        if !strings.HasPrefix(baseURL, "https://") && !strings.HasPrefix(baseURL, "http://") {
+                h.redirect(c, "/admin/payments?error=Base+URL+harus+diawali+http(s)://")
+                return
+        }
+        for key, value := range map[string]string{
+                "qris_gateway_provider": provider,
+                "qris_gateway_base_url": strings.TrimSuffix(baseURL, "/"),
+                "qris_gateway_username": username,
+                "qris_gateway_token":    token,
+        } {
+                if err := h.settings.Set(key, value); err != nil {
+                        h.redirect(c, "/admin/payments?error="+sanitizeURLMessage(err.Error()))
+                        return
+                }
+        }
+        h.admin.Audit(admin.ID, "payment.qris_gateway", "payment", "", "provider=orderkuota", middleware.ClientIP(c))
+        h.redirect(c, "/admin/payments?success=Gateway+QRIS+otomatis+tersimpan+-+pembayaran+QRIS+sekarang+terverifikasi+otomatis")
+}
+
 func (h *Handler) adminPayoutProducts(c *gin.Context) {
-        products, err := h.commerce.PayoutProducts(c.Request.Context())
+        method := strings.TrimSpace(c.Query("method"))
+        products, err := h.commerce.PayoutProducts(c.Request.Context(), method)
         if err != nil {
                 c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
                 return
         }
-        c.JSON(http.StatusOK, gin.H{"products": products})
+        c.JSON(http.StatusOK, gin.H{"method": method, "products": products})
 }
 func (h *Handler) adminPayoutWithdraw(c *gin.Context) {
         admin := middleware.CurrentUser(c)
+        method := strings.TrimSpace(c.PostForm("method"))
         phone := strings.TrimSpace(c.PostForm("phone"))
         productID := strings.TrimSpace(c.PostForm("product_id"))
-        payout, err := h.commerce.WithdrawToGoPay(c.Request.Context(), admin, phone, productID)
+        payout, err := h.commerce.WithdrawToWallet(c.Request.Context(), admin, method, phone, productID)
         if err != nil {
                 h.redirect(c, "/admin/wallet?error="+sanitizeURLMessage(err.Error()))
                 return
@@ -305,7 +377,39 @@ func (h *Handler) adminPayoutWithdraw(c *gin.Context) {
         if payout.ProviderRef != "" {
                 message = "Pencairan " + payout.ProductName + " ke " + phone + " diproses (ref " + payout.ProviderRef + ") — " + payout.Note
         }
-        h.redirect(c, "/admin/wallet?success="+sanitizeURLMessage(message))
+        h.redirect(c, "/admin/wallet?payout="+payout.ID+"&success="+sanitizeURLMessage(message))
+}
+
+// adminPayoutRefresh memeriksa ulang status satu pencairan ke hotelmurah.
+func (h *Handler) adminPayoutRefresh(c *gin.Context) {
+        admin := middleware.CurrentUser(c)
+        payout, err := h.commerce.RefreshPayout(c.Request.Context(), strings.TrimSpace(c.PostForm("payout_id")))
+        if err != nil {
+                h.redirect(c, "/admin/wallet?error="+sanitizeURLMessage(err.Error()))
+                return
+        }
+        h.admin.Audit(admin.ID, "wallet.payout_refresh", "payout", payout.ID, payout.Status, middleware.ClientIP(c))
+        h.redirect(c, "/admin/wallet?payout="+payout.ID+"&success=Payout+status:+"+payout.Status)
+}
+
+// adminPayoutStatus JSON daftar pencairan aktif untuk polling realtime JS.
+func (h *Handler) adminPayoutStatus(c *gin.Context) {
+        payouts, err := h.commerce.PendingPayouts(20)
+        if err != nil {
+                c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+                return
+        }
+        c.JSON(http.StatusOK, gin.H{"payouts": payouts})
+}
+
+// adminPayoutQRIS JSON detail QRIS pembayaran order hotelmurah untuk modal admin.
+func (h *Handler) adminPayoutQRIS(c *gin.Context) {
+        detail, err := h.commerce.PayoutPaymentDetails(c.Request.Context(), c.Param("id"))
+        if err != nil {
+                c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
+                return
+        }
+        c.JSON(http.StatusOK, gin.H{"detail": detail})
 }
 func (h *Handler) adminPaymentDelete(c *gin.Context) {
         admin := middleware.CurrentUser(c)

@@ -13,6 +13,11 @@
   const checkerBtn = document.getElementById('checkoutChecker');
   const inline = document.getElementById('checkerInline');
   const checkerType = document.getElementById('checkerType')?.value || '';
+  // Gerbang "cek ID dulu": akun ML wajib terverifikasi sebelum order dibuat.
+  let accountVerified = false;
+  let checkerFails = 0;
+  const CHECKER_MAX_FAILS = 3;
+  let autoCheckTimer = null;
   const pinModal = document.getElementById('pinModal');
   const pinBoxes = document.querySelectorAll('.pin-otp input');
   const pinError = document.getElementById('pinError');
@@ -291,6 +296,27 @@
   }
   function openPreview() {
     if (!form.reportValidity()) return;
+    // Cek ID dulu (id + zone id) sebelum pesanan joki/topup ML dibuat.
+    if (checkerType === 'ml' && input('user_id') && input('zone_id') && !accountVerified) {
+      if (checkerFails < CHECKER_MAX_FAILS) {
+        if (inline) {
+          inline.hidden = false;
+          inline.textContent = 'Cek akun dulu ya — isi User ID & Zone ID lalu tekan "Cek Data Akun".';
+          inline.className = 'checker-inline-result err';
+          inline.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        if (checkerBtn && !checkerBtn.classList.contains('is-loading')) {
+          checkerBtn.classList.add('is-pulse');
+          setTimeout(() => checkerBtn.classList.remove('is-pulse'), 1600);
+        }
+        return;
+      }
+      if (inline) {
+        inline.hidden = false;
+        inline.textContent = 'Lanjut tanpa verifikasi (server game sedang tidak merespons). Data tetap dicek admin sebelum diproses.';
+        inline.className = 'checker-inline-result ok';
+      }
+    }
     if (selectedMethod() === 'wallet') {
       const balance = Number(document.getElementById('userBalance')?.value || 0);
       const total = currentTotal() || 0;
@@ -390,8 +416,8 @@
     accountModal.hidden = true;
     document.body.classList.remove('modal-open');
   });
-  checkerBtn?.addEventListener('click', async () => {
-    if (!checkerType) return;
+  async function runChecker(showModal) {
+    if (!checkerType) return false;
     const region = document.getElementById('checkerRegion')?.value.trim() || '';
     const payload = { type: checkerType, region };
     if (checkerType === 'ml') {
@@ -404,38 +430,42 @@
         userID = input('id')?.value.trim() || input('server_id')?.value.trim();
         zoneID = input('other_id')?.value.trim() || input('zone_id')?.value.trim() || input('zone')?.value.trim();
       }
-      if (!userID || !zoneID) { alert('Isi User ID dan Zone ID dulu ya.'); return; }
+      if (!userID || !zoneID) {
+        if (!showModal && inline) { inline.hidden = false; inline.textContent = 'Lengkapi User ID dan Zone ID dulu ya.'; inline.className = 'checker-inline-result err'; return false; }
+        alert('Isi User ID dan Zone ID dulu ya.');
+        return false;
+      }
       payload.user_id = userID;
       payload.zone_id = zoneID;
     } else if (checkerType === 'ff') {
       const userID = input('user_id')?.value.trim() || input('id')?.value.trim();
-      if (!userID) { alert('Isi User ID dulu ya.'); return; }
+      if (!userID) { alert('Isi User ID dulu ya.'); return false; }
       payload.user_id = userID;
     } else if (checkerType === 'roblox') {
       const username = input('username')?.value.trim() || input('id')?.value.trim();
-      if (!username) { alert('Isi username dulu ya.'); return; }
+      if (!username) { alert('Isi username dulu ya.'); return false; }
       payload.username = username;
     } else if (checkerType === 'genshin' || checkerType === 'hok') {
       const userID = input('user_id')?.value.trim() || input('uid')?.value.trim() || input('id')?.value.trim();
-      if (!userID) { alert('Isi UID / User ID dulu ya.'); return; }
+      if (!userID) { alert('Isi UID / User ID dulu ya.'); return false; }
       payload.user_id = userID;
     } else if (checkerType === 'valorant') {
       const riotID = input('username')?.value.trim() || input('id')?.value.trim();
-      if (!riotID) { alert('Isi Riot ID (#tagline) dulu ya.'); return; }
+      if (!riotID) { alert('Isi Riot ID (#tagline) dulu ya.'); return false; }
       payload.username = riotID;
     } else if (checkerType === 'pln') {
       const customer = input('customer_no')?.value.trim() || input('id')?.value.trim();
-      if (!customer) { alert('Isi nomor pelanggan / ID meter dulu ya.'); return; }
+      if (!customer) { alert('Isi nomor pelanggan / ID meter dulu ya.'); return false; }
       payload.customer_no = customer;
     } else if (checkerType === 'ewallet') {
       const phone = input('phone')?.value.trim() || input('id')?.value.trim();
-      if (!phone) { alert('Isi nomor HP tujuan dulu ya.'); return; }
+      if (!phone) { alert('Isi nomor HP tujuan dulu ya.'); return false; }
       payload.phone = phone;
     } else {
-      return;
+      return false;
     }
-    checkerBtn.classList.add('is-loading');
-    if (inline) { inline.hidden = false; inline.textContent = 'Mengecek akun di server game...'; inline.className = 'checker-inline-result'; }
+    checkerBtn?.classList.add('is-loading');
+    if (inline && !accountVerified) { inline.hidden = false; inline.textContent = 'Mengecek akun di server game...'; inline.className = 'checker-inline-result'; }
     try {
       const response = await fetch('/api/v1/check-username', {
         method: 'POST',
@@ -444,15 +474,47 @@
       });
       const body = await response.json();
       if (!response.ok || body.error) {
-        if (inline) { inline.hidden = false; inline.textContent = body.error || 'Akun tidak ditemukan.'; inline.className = 'checker-inline-result err'; }
-        return;
+        accountVerified = false;
+        checkerFails++;
+        if (inline) { inline.hidden = false; inline.textContent = body.error || 'Akun tidak ditemukan — periksa kembali ID & Zone ID.'; inline.className = 'checker-inline-result err'; }
+        return false;
       }
-      fillAccount(body.data || {});
+      accountVerified = true;
+      checkerFails = 0;
+      if (showModal) {
+        fillAccount(body.data || {});
+      } else if (inline) {
+        const data = body.data || {};
+        inline.hidden = false;
+        inline.textContent = 'Akun terverifikasi: ' + (data.nickname || data.username || '-') + ' — silakan lanjut.';
+        inline.className = 'checker-inline-result ok';
+      }
+      return true;
     } catch (error) {
+      accountVerified = false;
+      checkerFails++;
       if (inline) { inline.hidden = false; inline.textContent = 'Koneksi bermasalah: ' + error.message; inline.className = 'checker-inline-result err'; }
+      return false;
     } finally {
-      checkerBtn.classList.remove('is-loading');
+      checkerBtn?.classList.remove('is-loading');
     }
+  }
+  checkerBtn?.addEventListener('click', () => runChecker(true));
+  // Auto "cek id dulu": begitu User ID + Zone ID terisi, verifikasi jalan sendiri.
+  ['user_id', 'zone_id', 'server_id', 'zone'].forEach((name) => {
+    const field = input(name);
+    if (!field) return;
+    field.addEventListener('input', () => {
+      if (autoCheckTimer) clearTimeout(autoCheckTimer);
+      autoCheckTimer = setTimeout(() => {
+        const uid = input('user_id') || input('id');
+        const zid = input('zone_id') || input('zone');
+        const hasBoth = checkerType === 'ml'
+          ? (input('user_id')?.value.trim() && input('zone_id')?.value.trim())
+          : (uid?.value.trim() && (!zid || zid?.value.trim()));
+        if (hasBoth) runChecker(false);
+      }, 900);
+    });
   });
   document.querySelectorAll('.wt-collapse-head').forEach((head) => {
     head.addEventListener('click', () => head.parentElement.classList.toggle('is-open'));

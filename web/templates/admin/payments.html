@@ -48,6 +48,32 @@
   </form>
 </div>
 
+<div class="glass-card form-card qris-config" id="qris-gateway-otomatis">
+  <h2>Gateway QRIS Otomatis (orderkuota) — dari statis ke dinamis, verifikasi otomatis</h2>
+  <p class="microcopy">Hubungkan gateway orderkuota (self-host / orkut-compatible) untuk mengubah QRIS <strong>statis</strong> menjadi QRIS <strong>dinamis</strong> ber-kode unik otomatis. Status pembayaran dicek server setiap beberapa detik — pembeli tidak perlu menekan tombol dan admin tidak perlu verifikasi manual.</p>
+  <p>Status: {{if .QRISGateway.Active}}<strong style="color:var(--success)">AKTIF — QRIS dinamis via {{.QRISGateway.Provider}} ({{.QRISGateway.BaseURL}})</strong>{{else}}<strong style="color:var(--warning)">NONAKTIF — fallback QRIS statis lokal + webhook</strong>{{end}}</p>
+  <form method="post" action="/admin/payments/qris-gateway">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="action" id="qrisGatewayAction" value="save">
+    <div class="form-grid">
+      <label><span>Provider</span>
+        <select name="qris_gateway_provider">
+          <option value="none" {{if not .QRISGateway.Active}}selected{{end}}>Tidak aktif (fallback lokal)</option>
+          <option value="orderkuota" {{if and .QRISGateway.Active (eq .QRISGateway.Provider "orderkuota")}}selected{{end}}>orderkuota (orkut-compatible)</option>
+        </select>
+      </label>
+      <label><span>Base URL gateway</span><input type="url" name="qris_gateway_base_url" placeholder="https://orkut.domain-kamu.app" value="{{.QRISGateway.BaseURL}}"></label>
+      <label><span>Username</span><input type="text" name="qris_gateway_username" placeholder="OK123456" value="{{.QRISGateway.Username}}"></label>
+      <label><span>Token</span><input type="password" name="qris_gateway_token" placeholder="token dari /tools.html" value="{{.QRISGateway.Token}}"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="button button-primary" type="submit">Simpan Gateway</button>
+      <button class="button button-ghost" type="submit" onclick="document.getElementById('qrisGatewayAction').value='test'">Tes Gateway (generate Rp 10.000)</button>
+    </div>
+  </form>
+  <p class="form-hint" style="margin-top:8px">Cara pakai: deploy <a href="https://github.com/aliahmadnawawi/orderkuota" target="_blank" rel="noopener">orderkuota gateway</a>, ambil token via halaman tools gateway, isi di atas. QRIS statis yang sudah ditempel di kartu atas otomatis dikonversi ke dinamis untuk setiap pesanan.</p>
+</div>
+
 <div class="glass-card form-card qris-config">
   <h2>QRIS v2 — generator &amp; pratinjau</h2>
   <p class="microcopy">Tempel string QRIS (payload EMV) dari QR statis merchant kamu. Masukkan nominal untuk meng-generate QRIS dinamis — nominal disuntikkan otomatis ke tag 54 dan CRC dihitung ulang. Pratinjau QR digambar di canvas beserta data lengkap merchant.</p>

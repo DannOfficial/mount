@@ -14,6 +14,7 @@ import (
         "log"
         "mountstore/internal/config"
         "mountstore/internal/domain"
+        "mountstore/internal/payment/qrisgateway"
         "mountstore/internal/payment/qrisv2"
         "mountstore/internal/payout/hotelmurah"
         "mountstore/internal/repository"
@@ -31,6 +32,29 @@ var ErrNotConfiguredForSupplier = errors.New("supplier belum dikonfigurasi")
 type OrderEventNotifier interface {
         OrderEvent(event, orderID string)
 }
+
+// FanoutNotifier meneruskan event order ke beberapa target sekaligus:
+// bridge WhatsApp, manager Telegram, dan saluran notifikasi lainnya.
+type FanoutNotifier struct {
+        WhatsApp OrderEventNotifier
+        Telegram OrderEventNotifier
+        Extra    []OrderEventNotifier
+}
+
+func (f FanoutNotifier) OrderEvent(event, orderID string) {
+        if f.WhatsApp != nil {
+                f.WhatsApp.OrderEvent(event, orderID)
+        }
+        if f.Telegram != nil {
+                f.Telegram.OrderEvent(event, orderID)
+        }
+        for _, notifier := range f.Extra {
+                if notifier != nil {
+                        notifier.OrderEvent(event, orderID)
+                }
+        }
+}
+
 type CommerceService struct {
         repo       *repository.Repository
         cfg        *config.Config
@@ -204,18 +228,50 @@ func (s *CommerceService) ensureQRISPayment(order *domain.Order, paymentRecord *
                 return ErrPaymentDisabled
         }
         amount := s.qrisAmountFor(order)
-        payload, err := qrisv2.BuildDynamic(base, amount)
-        if err != nil {
-                return err
-        }
         now := s.now().UTC()
         paymentRecord.Provider = QRISProvider
         paymentRecord.Amount = amount
         paymentRecord.MethodCode = "qris"
         paymentRecord.ChannelType = "qr"
         paymentRecord.ChannelName = s.QRISMerchantName()
+        // Prioritas: gateway QRIS otomatis (orderkuota/orkut-compatible).
+        // QRIS dinamis ber-kode unik dibuat via gateway dan statusnya dicek
+        // otomatis tiap beberapa detik — tanpa verifikasi manual admin.
+        gatewayCfg := qrisgateway.ConfigFromSettings(s.settings)
+        if gatewayCfg.Active() {
+                gatewayAmount := s.qrisAmountFor(order)
+                if !s.qrisUniqueAmount() {
+                        gatewayAmount = order.Total
+                }
+                genCtx, cancelGen := context.WithTimeout(context.Background(), 10*time.Second)
+                result, err := qrisgateway.Generate(genCtx, gatewayCfg, gatewayAmount)
+                cancelGen()
+                if err == nil {
+                        paymentRecord.ProviderRef = result.Reference
+                        paymentRecord.Amount = result.FinalAmount
+                        paymentRecord.QRString = result.QRISString
+                        if !result.ExpiresAt.IsZero() {
+                                paymentRecord.ExpiresAt = &result.ExpiresAt
+                        }
+                        paymentRecord.ChannelName = "QRIS Otomatis (orderkuota)"
+                        paymentRecord.Instructions = "Scan QR QRIS dinamis ini dari aplikasi bank atau e-wallet apa pun. Pembayaran terverifikasi OTOMATIS dalam hitungan detik — tanpa konfirmasi manual."
+                        paymentRecord.Status = domain.PaymentPending
+                        paymentRecord.UpdatedAt = now
+                        return s.repo.SaveCreatedPayment(paymentRecord)
+                }
+                // Gateway gagal: lanjut fallback QRIS statis + kode unik lokal.
+                log.Printf("[qris] gateway generate gagal (fallback statis lokal): %v", err)
+        }
+        payload, err := qrisv2.BuildDynamic(base, amount)
+        if err != nil {
+                return err
+        }
+        autoText := "Pembayaran terdeteksi otomatis lewat webhook QRIS."
+        if !gatewayCfg.Active() {
+                autoText = "Pembayaran diverifikasi otomatis saat webhook QRIS diterima — tanpa tekan tombol bila webhook aktif."
+        }
         paymentRecord.QRString = payload
-        paymentRecord.Instructions = "Scan QR QRIS di atas memakai aplikasi bank atau e-wallet apa pun. Nominal " + formatIDR(amount) + " sudah tertanam di QR (termasuk kode unik " + fmt.Sprintf("%03d", amount%1000) + "). Pembayaran terdeteksi otomatis lewat webhook QRIS."
+        paymentRecord.Instructions = "Scan QR QRIS di atas memakai aplikasi bank atau e-wallet apa pun. Nominal " + formatIDR(amount) + " sudah tertanam di QR (termasuk kode unik " + fmt.Sprintf("%03d", amount%1000) + "). " + autoText
         paymentRecord.Status = domain.PaymentPending
         paymentRecord.UpdatedAt = now
         return s.repo.SaveCreatedPayment(paymentRecord)
@@ -1345,6 +1401,7 @@ func (s *CommerceService) ReconcilePayments(ctx context.Context) error {
                 return err
         }
         now := s.now().UTC()
+        gatewayCfg := qrisgateway.ConfigFromSettings(s.settings)
         for i := range payments {
                 if payments[i].Provider != QRISProvider {
                         continue
@@ -1354,6 +1411,24 @@ func (s *CommerceService) ReconcilePayments(ctx context.Context) error {
                         orderID, changed, applyErr := s.repo.ApplyQRISPayment(nil, expired)
                         if applyErr == nil && changed && orderID != "" {
                                 s.orderEvent("payment_expired", orderID)
+                        }
+                }
+                // Verifikasi otomatis via gateway QRIS (orderkuota): pembayaran
+                // yang sudah dibayar langsung dilunasi tanpa aksi admin.
+                if gatewayCfg.Active() && payments[i].ProviderRef != "" && payments[i].Status == domain.PaymentPending {
+                        paid, _, checkErr := qrisgateway.Check(ctx, gatewayCfg, payments[i].ProviderRef)
+                        if checkErr == nil && paid {
+                                paidAt := s.now().UTC()
+                                verified := repository.VerifiedQRISPayment{
+                                        Amount: payments[i].Amount, Reference: payments[i].ID,
+                                        Status: domain.PaymentPaid, PaidAt: &paidAt,
+                                }
+                                orderID, changed, applyErr := s.repo.ApplyQRISPayment(nil, verified)
+                                if applyErr == nil && changed && orderID != "" {
+                                        s.notifyPayment(orderID)
+                                }
+                        } else if checkErr != nil {
+                                log.Printf("[qris] gateway check %s gagal: %v", payments[i].ID, checkErr)
                         }
                 }
                 select {
@@ -1477,25 +1552,131 @@ func (s *CommerceService) CancelManualOrder(orderID string) (string, error) {
 func (s *CommerceService) GoPayProducts(ctx context.Context) ([]hotelmurah.Product, error) {
         return s.payoutClient().Products(ctx, s.settings.Int("hotelmurah_gopay_type", 12))
 }
-func (s *CommerceService) PayoutProducts(ctx context.Context) ([]hotelmurah.Product, error) {
-        return s.GoPayProducts(ctx)
+func (s *CommerceService) PayoutProducts(ctx context.Context, method string) ([]hotelmurah.Product, error) {
+        method = strings.ToLower(strings.TrimSpace(method))
+        if method == "" {
+                method = "gopay"
+        }
+        tipe := hotelmurah.MethodType(method)
+        if custom := s.settings.Int("hotelmurah_"+method+"_type", 0); custom > 0 {
+                tipe = custom
+        }
+        return s.payoutClient().Products(ctx, tipe)
 }
 func (s *CommerceService) ListPayouts(limit int) ([]domain.Payout, error) {
         return s.repo.ListPayouts(limit)
 }
-func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.User, phone, productID string) (*domain.Payout, error) {
+
+// PendingPayouts mengembalikan pencairan yang masih menunggu pembayaran
+// (dipakai monitor otomatis + polling admin).
+func (s *CommerceService) PendingPayouts(limit int) ([]domain.Payout, error) {
+        var payouts []domain.Payout
+        err := s.repo.DB.Where("status IN ?", []string{domain.PayoutPending, domain.PayoutProcessing}).
+                Order("created_at DESC").Limit(limit).Find(&payouts).Error
+        return payouts, err
+}
+
+// PayoutPaymentDetails mengambil detail QRIS pembayaran order hotelmurah.
+func (s *CommerceService) PayoutPaymentDetails(ctx context.Context, payoutID string) (*hotelmurah.PaymentDetail, error) {
+        payout, err := s.FindPayout(payoutID)
+        if err != nil {
+                return nil, err
+        }
+        return s.payoutClient().PaymentDetails(ctx, payout.ProviderRef)
+}
+
+// FindPayout mencari pencairan berdasarkan ID.
+func (s *CommerceService) FindPayout(payoutID string) (*domain.Payout, error) {
+        var payout domain.Payout
+        if err := s.repo.DB.Where("id = ?", payoutID).First(&payout).Error; err != nil {
+                return nil, err
+        }
+        return &payout, nil
+}
+
+// RefreshPayout memeriksa ulang status pencairan ke hotelmurah dan
+// memperbarui status internal (success/failed) + notifikasi.
+func (s *CommerceService) RefreshPayout(ctx context.Context, payoutID string) (*domain.Payout, error) {
+        payout, err := s.FindPayout(payoutID)
+        if err != nil {
+                return nil, err
+        }
+        if payout.Status == domain.PayoutSuccess || payout.Status == domain.PayoutFailed {
+                return payout, nil
+        }
+        result, err := s.payoutClient().OrderStatus(ctx, payout.ProviderRef)
+        if err != nil {
+                payout.Error = truncate("status belum terbaca: "+err.Error(), 500)
+                payout.UpdatedAt = s.now().UTC()
+                _ = s.repo.SavePayout(payout)
+                return payout, nil
+        }
+        if result.Paid {
+                payout.Status = domain.PayoutSuccess
+                payout.Error = ""
+                payout.Note = result.Note
+                _ = s.notify.Notify(payout.AdminID, "payout_success", "Pencairan berhasil",
+                        "Pencairan "+payout.ProductName+" ke "+payout.TargetNumber+" sudah masuk.")
+                s.orderEvent("payout_success", payout.ID)
+        } else if result.Failed {
+                payout.Status = domain.PayoutFailed
+                payout.Error = truncate(result.Note, 500)
+                if _, refundErr := s.repo.CreditWallet(nil, payout.AdminID, payout.Amount, domain.WalletKindPayoutRefund, "payout:"+payout.ID, "Pengembalian pencairan gagal"); refundErr != nil {
+                        log.Printf("[payout] gagal refund saldo admin %s: %v", payout.AdminID, refundErr)
+                }
+                _ = s.notify.Notify(payout.AdminID, "payout_failed", "Pencairan gagal",
+                        "Pencairan "+payout.ProductName+" gagal — saldo dikembalikan. "+result.Note)
+                s.orderEvent("payout_failed", payout.ID)
+        } else {
+                payout.Error = ""
+                payout.Note = result.Note
+        }
+        payout.UpdatedAt = s.now().UTC()
+        if err := s.repo.SavePayout(payout); err != nil {
+                return payout, err
+        }
+        return payout, nil
+}
+
+// MonitorPayouts memeriksa semua pencairan aktif — dijalankan worker berkala.
+func (s *CommerceService) MonitorPayouts(ctx context.Context) error {
+        payouts, err := s.PendingPayouts(20)
+        if err != nil {
+                return err
+        }
+        for _, payout := range payouts {
+                select {
+                case <-ctx.Done():
+                        return ctx.Err()
+                default:
+                }
+                if _, err := s.RefreshPayout(ctx, payout.ID); err != nil {
+                        log.Printf("[payout] refresh %s gagal: %v", payout.ID, err)
+                }
+        }
+        return nil
+}
+
+// WithdrawToWallet pencairan saldo ke e-wallet apa pun via hotelmurah.com:
+// saldo admin dipotong otomatis, order dibuat di hotelmurah, QRIS pembayaran
+// dipantau otomatis sampai lunas (tanpa buka aplikasi merchant).
+func (s *CommerceService) WithdrawToWallet(ctx context.Context, admin *domain.User, method, phone, productID string) (*domain.Payout, error) {
         if admin == nil || admin.Role != domain.RoleAdmin {
                 return nil, fmt.Errorf("pencairan saldo hanya untuk admin")
         }
+        method = strings.ToLower(strings.TrimSpace(method))
+        if method == "" {
+                method = "gopay"
+        }
         phone = strings.TrimSpace(phone)
         if len(phone) < 8 || len(phone) > 20 {
-                return nil, fmt.Errorf("nomor HP GoPay tidak valid")
+                return nil, fmt.Errorf("nomor HP tujuan tidak valid")
         }
         productID = strings.TrimSpace(productID)
         if productID == "" {
-                return nil, fmt.Errorf("nominal GoPay wajib dipilih")
+                return nil, fmt.Errorf("nominal tujuan wajib dipilih")
         }
-        products, err := s.GoPayProducts(ctx)
+        products, err := s.PayoutProducts(ctx, method)
         if err != nil {
                 return nil, fmt.Errorf("daftar produk hotelmurah tidak dapat dimuat: %w", err)
         }
@@ -1507,7 +1688,7 @@ func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.Use
                 }
         }
         if chosen == nil {
-                return nil, fmt.Errorf("nominal GoPay tidak tersedia")
+                return nil, fmt.Errorf("nominal %s tidak tersedia", method)
         }
         balance, err := s.repo.WalletBalance(admin.ID)
         if err != nil {
@@ -1521,12 +1702,12 @@ func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.Use
                 ID: uuid.NewString(), AdminID: admin.ID, TargetNumber: phone,
                 ProductID: chosen.ID, ProductName: chosen.Name, Provider: "hotelmurah",
                 Amount: chosen.Price, Fee: chosen.AdminFee, Status: domain.PayoutPending,
-                Note: "Pencairan saldo ke GoPay " + phone, CreatedAt: now, UpdatedAt: now,
+                Note: "Pencairan saldo ke " + method + " " + phone, CreatedAt: now, UpdatedAt: now,
         }
-        if _, err := s.repo.DebitWallet(nil, admin.ID, chosen.Price, domain.WalletKindPayout, "payout:"+payout.ID, "Pencairan ke GoPay "+chosen.Name); err != nil {
+        if _, err := s.repo.DebitWallet(nil, admin.ID, chosen.Price, domain.WalletKindPayout, "payout:"+payout.ID, "Pencairan ke "+method+" "+chosen.Name); err != nil {
                 return nil, err
         }
-        created, orderErr := s.payoutClient().CreateGoPayOrder(ctx, phone, chosen.ID, s.settings.Int("hotelmurah_gopay_type", 12))
+        created, orderErr := s.payoutClient().CreateOrder(ctx, method, phone, chosen.ID)
         if orderErr != nil {
                 if _, refundErr := s.repo.CreditWallet(nil, admin.ID, chosen.Price, domain.WalletKindPayoutRefund, "payout:"+payout.ID, "Pengembalian pencairan gagal"); refundErr != nil {
                         log.Printf("[payout] gagal refund saldo admin %s: %v", admin.ID, refundErr)
@@ -1544,7 +1725,13 @@ func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.Use
         if err := s.repo.SavePayout(payout); err != nil {
                 return payout, err
         }
-        _ = s.notify.Notify(admin.ID, "payout_created", "Pencairan diproses", "Pencairan "+chosen.Name+" ke "+phone+" sedang diproses hotelmurah.")
+        _ = s.notify.Notify(admin.ID, "payout_created", "Pencairan diproses",
+                "Pencairan "+chosen.Name+" ke "+method+" "+phone+" dibuat di hotelmurah. QRIS pembayaran dipantau otomatis.")
         s.orderEvent("payout_created", payout.ID)
         return payout, nil
+}
+
+// WithdrawToGoPay kompatibilitas lama (mountctl payout.create).
+func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.User, phone, productID string) (*domain.Payout, error) {
+        return s.WithdrawToWallet(ctx, admin, "gopay", phone, productID)
 }

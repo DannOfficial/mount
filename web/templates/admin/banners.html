@@ -17,7 +17,7 @@
 <form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/banners/{{.Edit.ID}}{{else}}/admin/banners{{end}}" enctype="multipart/form-data">
   <input type="hidden" name="_csrf" value="{{$.CSRF}}">
   <h2>{{if .Edit}}Edit banner{{else}}Tambah banner{{end}}</h2>
-  <label class="upload-label">Import gambar banner (jpg/png/webp/gif, maks 2MB)<input type="file" name="image_upload" accept="image/*"></label>
+  <label class="upload-label">Import gambar banner (jpg/png/webp/gif, maks 8MB)<input type="file" name="image_upload" accept="image/*"></label>
   <label>URL gambar<span class="form-hint">Kosongkan bila upload file di atas — file tersimpan di /media/banners dan otomatis dipakai.</span><input name="image_url" value="{{if .Edit}}{{.Edit.ImageURL}}{{end}}" maxlength="500" placeholder="https://... atau /static/..."></label>
   <label>Judul<input name="title" value="{{if .Edit}}{{.Edit.Title}}{{end}}" maxlength="160" placeholder="Promo top up MLBB"></label>
   <label>Link tujuan (opsional)<span class="form-hint">Kosongkan jika pakai slug produk.</span><input name="link" value="{{if .Edit}}{{.Edit.Link}}{{end}}" maxlength="500" placeholder="https://... atau /products"></label>

@@ -145,24 +145,26 @@
     ctx.clearRect(0, 0, w, h);
     drawBackground();
     const pad = w * 0.06;
-    const center = config.align === 'center';
-    const right = config.align === 'right';
+    const square = w <= h;
+    const story = h > w * 1.4;
+    const center = config.align === 'center' || square || story;
+    const right = !center && config.align === 'right';
     const tx = center ? w / 2 : right ? w - pad : pad;
     ctx.textAlign = center ? 'center' : right ? 'right' : 'left';
     ctx.textBaseline = 'alphabetic';
     const logo = await loadLogo(config.logo);
-    const logoSize = logo ? h * 0.36 : 0;
+    const logoSize = logo ? (square ? h * 0.2 : story ? h * 0.14 : h * 0.36) : 0;
     let textMaxWidth = w - pad * 2.4;
     if (logo && !center && w > h) textMaxWidth = w - pad * 2.4 - logoSize;
-    let y = h * (config.badge ? 0.26 : 0.3);
+    let y = h * (square ? (config.badge ? 0.12 : 0.16) : story ? (config.badge ? 0.1 : 0.14) : (config.badge ? 0.26 : 0.3));
     if (config.badge) {
-      ctx.font = font(700, Math.round(h * 0.052));
+      ctx.font = font(700, Math.round(h * (square ? 0.038 : story ? 0.03 : 0.052)));
       const label = String(config.badge).toUpperCase();
       const tw = ctx.measureText(label).width;
-      const bw = tw + h * 0.09;
-      const bh = h * 0.095;
+      const bh = h * (square ? 0.072 : story ? 0.055 : 0.095);
+      const bw = tw + bh * 0.95;
       const bx = center ? tx - bw / 2 : right ? tx - bw : tx;
-      roundRect(bx, y - bh * 0.72, bw, bh, bh / 2);
+      roundRect(bx, y, bw, bh, bh / 2);
       ctx.fillStyle = 'rgba(8,14,30,.62)';
       ctx.fill();
       ctx.strokeStyle = hexA(config.accent || '#4be5ff', 0.85);
@@ -170,39 +172,39 @@
       ctx.stroke();
       ctx.textAlign = 'center';
       ctx.fillStyle = config.accent || '#4be5ff';
-      ctx.fillText(label, bx + bw / 2, y + bh * 0.06);
+      ctx.fillText(label, bx + bw / 2, y + bh * 0.68);
       ctx.textAlign = center ? 'center' : right ? 'right' : 'left';
-      y += h * 0.165;
+      y += bh + h * (square ? 0.055 : story ? 0.045 : 0.07);
     }
-    ctx.font = font(700, Math.round(h * 0.135));
+    ctx.font = font(700, Math.round(h * (square ? 0.09 : story ? 0.065 : 0.135)));
     ctx.fillStyle = config.textColor || '#fff';
     ctx.shadowColor = 'rgba(0,0,0,.45)';
     ctx.shadowBlur = h / 30;
     ctx.shadowOffsetY = h / 120;
     const titleLines = wrapText(config.title || '', textMaxWidth);
-    for (const line of titleLines.slice(0, 2)) {
+    for (const line of titleLines.slice(0, square || story ? 3 : 2)) {
       ctx.fillText(line, tx, y);
-      y += h * 0.155;
+      y += h * (square ? 0.108 : story ? 0.082 : 0.155);
     }
     ctx.shadowColor = 'transparent';
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
     if (config.subtitle) {
-      ctx.font = font(500, Math.round(h * 0.062));
+      ctx.font = font(500, Math.round(h * (square ? 0.045 : story ? 0.034 : 0.062)));
       ctx.fillStyle = 'rgba(244,247,255,.85)';
       const subLines = wrapText(config.subtitle, textMaxWidth);
-      for (const line of subLines.slice(0, 2)) {
+      for (const line of subLines.slice(0, square || story ? 3 : 2)) {
         ctx.fillText(line, tx, y);
-        y += h * 0.085;
+        y += h * (square ? 0.062 : story ? 0.048 : 0.085);
       }
       y += h * 0.02;
     }
     if (config.price) {
-      ctx.font = font(700, Math.round(h * 0.068));
+      ctx.font = font(700, Math.round(h * (square ? 0.05 : story ? 0.04 : 0.068)));
       const label = String(config.price);
       const tw = ctx.measureText(label).width;
-      const bw = tw + h * 0.16;
-      const bh = h * 0.12;
+      const bh = h * (square ? 0.09 : story ? 0.07 : 0.12);
+      const bw = tw + bh * 1.4;
       const by = y + h * 0.045;
       const bx = center ? tx - bw / 2 : right ? tx - bw : tx;
       roundRect(bx, by, bw, bh, bh / 2);
@@ -220,9 +222,10 @@
     if (logo) {
       let size = logoSize;
       let lx, ly;
-      if (w <= h) {
+      if (square || story) {
         lx = w / 2 - size / 2;
-        ly = Math.max(y + h * 0.05, h - size - h * 0.05);
+        ly = Math.min(Math.max(y + h * 0.05, h - size - h * 0.06), h - size - h * 0.06);
+        if (ly < y + h * 0.04) ly = y + h * 0.04;
       } else if (center) {
         if (y + h * 0.05 + size <= h - h * 0.05) {
           lx = w / 2 - size / 2;

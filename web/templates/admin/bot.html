@@ -78,6 +78,42 @@
   {{else}}<p class="form-hint">Belum ada log. Log runtime bot, koneksi WhatsApp, dan server tampil di sini secara langsung.</p>{{end}}
 </section>
 
+{{$tg := .TGStatus}}
+<section class="glass-card content-card" id="telegram">
+  <div class="card-heading"><h2>Bot Telegram</h2><span class="eyebrow">TELEGRAM BOT</span></div>
+  <div class="stat-grid admin-stats" style="margin:12px 0">
+    <article class="stat-card"><span>Token .env</span><strong>{{if $tg.HasToken}}Terdeteksi{{else}}Belum diisi{{end}}</strong><small>TELEGRAM_BOT_TOKEN di .env (diisi manual, tanpa input di sini)</small></article>
+    <article class="stat-card"><span>Runtime</span><strong>{{if $tg.Running}}Berjalan{{else}}Berhenti{{end}}</strong><small>{{if $tg.BotUsername}}@{{$tg.BotUsername}}{{else}}Belum terhubung{{end}}</small></article>
+    <article class="stat-card"><span>Owner Chat ID</span><strong>{{if $tg.OwnerID}}{{$tg.OwnerID}}{{else}}Belum diatur{{end}}</strong><small>Kirim /id ke bot untuk mendapatkan ID</small></article>
+    <article class="stat-card"><span>Perintah &amp; scope</span><strong>{{$tg.Commands}}</strong><small>commands · poll · group · callback · button · inline</small></article>
+  </div>
+  {{if $tg.LastError}}<p class="notice notice-error">Error terakhir: {{$tg.LastError}}</p>{{end}}
+  {{if not $tg.HasToken}}<p class="microcopy">Token belum ada: tambahkan <code>TELEGRAM_BOT_TOKEN=...</code> (dan opsional <code>TELEGRAM_OWNER_ID</code>) ke .env, lalu restart server atau tekan Start.</p>{{end}}
+  <div class="bot-controls">
+    <div class="bot-control-status"><span class="bot-dot{{if $tg.Running}} on{{end}}"></span>{{if $tg.Running}}Bot Telegram berjalan{{else}}Bot Telegram berhenti{{end}}</div>
+    <form method="post" action="/admin/bot/telegram/start" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-primary" type="submit" {{if $tg.Running}}disabled{{end}}>Start Telegram</button></form>
+    <form method="post" action="/admin/bot/telegram/restart" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost" type="submit">Restart</button></form>
+    <form method="post" action="/admin/bot/telegram/stop" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost" type="submit" {{if not $tg.Running}}disabled{{end}}>Stop</button></form>
+    <form method="post" action="/admin/bot/telegram/test" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-ghost" type="submit">Kirim pesan uji</button></form>
+  </div>
+  <form method="post" action="/admin/bot/telegram" style="margin-top:12px">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="form-grid">
+      <label for="telegram_owner_id">Owner Chat ID<input type="text" id="telegram_owner_id" name="telegram_owner_id" placeholder="123456789" value="{{$tg.OwnerID}}" inputmode="numeric"></label>
+      <label for="telegram_admin_ids">Admin Chat ID (dipisah koma)<input type="text" id="telegram_admin_ids" name="telegram_admin_ids" placeholder="111,222,333" value="{{range $i, $a := $tg.AdminIDs}}{{if $i}}, {{end}}{{$a}}{{end}}"></label>
+    </div>
+    <small>Owner &amp; admin menerima notifikasi order realtime (termasuk pesanan joki dengan data login) dan bisa menjalankan perintah admin.</small>
+    <label class="check-row" style="margin-top:0.8rem"><input type="checkbox" name="telegram_enabled" {{if $tg.Enabled}}checked{{end}}> Aktifkan bot Telegram (auto-start saat server boot)</label>
+    <button type="submit" class="button button-primary">Simpan Bot Telegram</button>
+  </form>
+  {{if .TGLogs}}
+  <ul class="log-list" style="margin-top:12px">
+    {{range .TGLogs}}<li><span class="log-time">{{.Time.Format "15:04:05"}}</span><span class="log-cat telegram">{{.Message}}</span></li>{{end}}
+  </ul>
+  {{end}}
+  <p class="microcopy" style="margin-top:10px">Event yang didukung: command scopes (private/grup/default), commands, poll &amp; poll answer, pesan grup, callback query, tombol inline, inline query, edited message, my_chat_member, channel post. Fitur: katalog realtime, checkout web, status order, konfirmasi/batal/selesaikan order, broadcast, statistik, atur stok/harga, kelola admin.</p>
+</section>
+
 <div class="dashboard-grid">
   <section class="glass-card table-card">
     <div class="card-heading"><h2>User bot terdaftar</h2><small>Private chat yang pernah berinteraksi dengan bot</small></div>

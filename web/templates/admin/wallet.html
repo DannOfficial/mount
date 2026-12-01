@@ -21,26 +21,42 @@
 <div class="admin-two-col">
   <form class="glass-card form-card payout-card" method="post" action="/admin/payouts/withdraw" id="payoutForm">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <h2>Cairkan saldo ke GoPay (hotelmurah.com)</h2>
-    <p class="microcopy">Saldo kamu dipotong otomatis, lalu sistem membuat order top-up GoPay di hotelmurah.com (produk & harga diambil live). Status pencairan tercatat di riwayat di bawah.</p>
-    <label><span>Nomor HP GoPay tujuan</span><input type="tel" name="phone" id="payoutPhone" required maxlength="20" placeholder="08xxxxxxxxxx" inputmode="tel"></label>
-    <label><span>Nominal GoPay</span>
+    <h2>Cairkan saldo via hotelmurah.com</h2>
+    <p class="microcopy">Saldo dipotong otomatis, order top-up e-wallet dibuat di hotelmurah.com. QRIS pembayaran hotelmurah muncul otomatis dan statusnya dipantau realtime — tanpa buka aplikasi merchant.</p>
+    <label><span>Metode tujuan</span>
+      <select name="method" id="payoutMethod" required>
+        <option value="gopay">GoPay</option>
+        <option value="dana">DANA</option>
+        <option value="ovo">OVO</option>
+        <option value="shopeepay">ShopeePay</option>
+        <option value="linkaja">LinkAja</option>
+      </select>
+    </label>
+    <label><span>Nomor HP tujuan</span><input type="tel" name="phone" id="payoutPhone" required maxlength="20" placeholder="08xxxxxxxxxx" inputmode="tel"></label>
+    <label><span>Nominal e-wallet</span>
       <select name="product_id" id="payoutProduct" required>
         <option value="">Memuat daftar nominal…</option>
       </select>
     </label>
-    <div class="form-hint" id="payoutPrice">Pilih nominal untuk melihat harga.</div>
-    <button class="button button-primary" type="submit">Cairkan Saldo Sekarang</button>
+    <div class="form-hint" id="payoutPrice">Pilih nominal untuk melihat harga (produk &amp; harga live hotelmurah).</div>
+    <button class="button button-primary" type="submit">Buat Pembayaran &amp; Cairkan</button>
+    <p class="form-hint" style="margin-top:8px">Alur: cairkan saldo → pembayaran dibuat di hotelmurah → pilih QRIS → scan QRIS hotelmurah → terdeteksi &amp; dibayar otomatis lewat mutasi saldo.</p>
   </form>
 
-  <section class="glass-card content-card payout-history">
-    <div class="card-heading"><h2>Riwayat pencairan</h2><small>{{len .Payouts}} terakhir</small></div>
+  <section class="glass-card content-card payout-history" id="payoutPanel">
+    <div class="card-heading"><h2>Riwayat pencairan</h2><small><span id="payoutLiveBadge">pemantauan aktif</span> · {{len .Payouts}} terakhir</small></div>
     {{if .Payouts}}
     <div class="mutation-list">
       {{range .Payouts}}
-      <div class="mutation-row">
-        <span class="mutation-kind {{.Status}}">{{if eq .Status "processing"}}PROSES{{else if eq .Status "success"}}BERHASIL{{else if eq .Status "failed"}}GAGAL{{else}}PENDING{{end}}</span>
-        <span><span class="mutation-note">{{.ProductName}} → {{.TargetNumber}}{{if .ProviderRef}} · ref {{.ProviderRef}}{{end}}</span><span class="mutation-date">{{datetime .CreatedAt}}{{if .Error}} · {{.Error}}{{end}}</span></span>
+      <div class="mutation-row" data-payout-id="{{.ID}}" data-status="{{.Status}}">
+        <span class="mutation-kind {{.Status}} payout-status">{{if eq .Status "processing"}}PROSES{{else if eq .Status "success"}}BERHASIL{{else if eq .Status "failed"}}GAGAL{{else}}PENDING{{end}}</span>
+        <span><span class="mutation-note">{{.ProductName}} → {{.TargetNumber}}{{if .ProviderRef}} · ref {{.ProviderRef}}{{end}}</span><span class="mutation-date">{{datetime .CreatedAt}}{{if .Error}} · {{.Error}}{{end}}</span>
+          <span class="payout-actions" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+            {{if or (eq .Status "processing") (eq .Status "pending")}}
+            <button type="button" class="button button-ghost payout-view-qris" data-id="{{.ID}}" style="padding:4px 10px;font-size:12px">QRIS</button>
+            <button type="button" class="button button-ghost payout-refresh" data-id="{{.ID}}" style="padding:4px 10px;font-size:12px">Periksa status</button>
+            {{end}}
+          </span></span>
         <span><span class="mutation-amount minus">-{{money .Amount}}</span></span>
       </div>
       {{end}}
@@ -49,7 +65,19 @@
   </section>
 </div>
 
-<script src="/static/js/payout.js?v=20261201" defer></script>
+<div class="modal-backdrop" id="payoutQRISModal" hidden>
+  <div class="modal-card glass-card" role="dialog" aria-modal="true" aria-label="QRIS pembayaran hotelmurah">
+    <div class="modal-head"><div><span class="eyebrow">PEMBAYARAN HOTELMURAH</span><h3 id="payoutQRISTitle">QRIS Pencairan</h3></div></div>
+    <p class="microcopy" id="payoutQRISNote">Memuat QRIS dari hotelmurah…</p>
+    <div style="text-align:center"><img id="payoutQRISImage" src="" alt="QRIS hotelmurah" style="max-width:280px;width:100%;background:#fff;padding:8px;border-radius:12px" hidden></div>
+    <p style="text-align:center;font-size:13px" id="payoutQRISAmount"></p>
+    <div class="modal-actions">
+      <button class="button button-ghost full-width" id="payoutQRISClose" type="button">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/payout.js?v=20261202" defer></script>
 
 <section class="glass-card table-card">
   <div class="card-heading"><h2>Mutasi terbaru</h2><small>{{len .Transactions}} baris terakhir</small></div>

@@ -1,7 +1,7 @@
 {
-  "total_original": 51561271,
-  "total_gzip": 51329732,
-  "saved_percent": 0.4,
+  "total_original": 51591546,
+  "total_gzip": 51335050,
+  "saved_percent": 0.5,
   "files": {
     "public/static/site.webmanifest": {
       "sha256": "3d570b55d5b4ac0f2f5b0e821d6e85a947af86b8764f951fa2c6ab3a2f0f24e1",
@@ -10,15 +10,15 @@
       "processing": "gz"
     },
     "public/static/css/admin.css": {
-      "sha256": "fd59a5eba52e0aee8fe46887776b577df09a2f1d361621e248e2443273c98ce7",
-      "original": 45210,
-      "gzip": 7495,
+      "sha256": "de870bcf0190138a390e74887b491a5dcd07a0f2be58b63be547f3f56b32fe02",
+      "original": 54721,
+      "gzip": 9295,
       "processing": "minified+gz"
     },
     "public/static/css/app.css": {
-      "sha256": "4111d1f0f2ab94fcf1c8c5b287e5b343af8a9ea13e1a4c9df8e685d66c3ddf2d",
-      "original": 76043,
-      "gzip": 15608,
+      "sha256": "8f92e320f8ab2e033ec6ae7a5006a70fc6437afef3cf54f401a7db1133664b76",
+      "original": 77826,
+      "gzip": 16100,
       "processing": "minified+gz"
     },
     "public/static/css/center.css": {
@@ -28,99 +28,9 @@
       "processing": "minified+gz"
     },
     "public/static/css/wt.css": {
-      "sha256": "baf721e5e07b24a6b94fd8d0791c6c42c4b4df0974a32a45bfc2b14d088b0d9a",
-      "original": 17004,
-      "gzip": 4033,
-      "processing": "minified+gz"
-    },
-    "public/static/js/admin-mobile.js": {
-      "sha256": "b67688c52e300d8df436bda5455852de5c98754ab95e12334a4d3079b6027e15",
-      "original": 1740,
-      "gzip": 678,
-      "processing": "minified+gz"
-    },
-    "public/static/js/app.js": {
-      "sha256": "f42541036b6729809843c60ea12785f4c2527f334fc97c52e4497b98c296e9ee",
-      "original": 8991,
-      "gzip": 2697,
-      "processing": "minified+gz"
-    },
-    "public/static/js/banner-studio.js": {
-      "sha256": "658bfad7c1514bb453b078875cf2c76ee760f71912054199bcc382835cfcaaae",
-      "original": 36756,
-      "gzip": 7954,
-      "processing": "minified+gz"
-    },
-    "public/static/js/categories.js": {
-      "sha256": "15fda1dbb42557ae4117324b395341248ad550cd4d06a71ec6e6a6c609b9fda9",
-      "original": 1430,
-      "gzip": 581,
-      "processing": "minified+gz"
-    },
-    "public/static/js/cf-gate.js": {
-      "sha256": "4efd18b868d6666faf004859b0d36f9ef96a574babf1c087d4639aeba3717836",
-      "original": 4997,
-      "gzip": 1767,
-      "processing": "minified+gz"
-    },
-    "public/static/js/charts.js": {
-      "sha256": "6e4175d13f758ae02674f46903316cdd134f761350a185b7e6c450bdcfd859b1",
-      "original": 8683,
-      "gzip": 2662,
-      "processing": "minified+gz"
-    },
-    "public/static/js/checker.js": {
-      "sha256": "8b7b2d4edc642027f26d9be552048c413df21d39c33e20048ec7f611de4b58e6",
-      "original": 4179,
-      "gzip": 1438,
-      "processing": "minified+gz"
-    },
-    "public/static/js/checkout.js": {
-      "sha256": "148cf3d1ef63138cfdc42017d85ae6ee7fa1c88e089dc07a65c9a5c773a51fa1",
-      "original": 21034,
-      "gzip": 4858,
-      "processing": "minified+gz"
-    },
-    "public/static/js/hero.js": {
-      "sha256": "502641a6131c7c2db5c2f6d5db49d19e41b242d5d18ec542d77fccee7eade735",
-      "original": 614,
-      "gzip": 354,
-      "processing": "minified+gz"
-    },
-    "public/static/js/login-pin.js": {
-      "sha256": "dab94a328bf2db71f8722f9f001e32d26b4f4976857f21ab94e2194b253f207a",
-      "original": 794,
-      "gzip": 382,
-      "processing": "minified+gz"
-    },
-    "public/static/js/payment.js": {
-      "sha256": "ee1c2d7847e4e4ccebaa9c10b8cdfb69b491acde40cf8b134eb45dd60ee3565d",
-      "original": 1654,
-      "gzip": 798,
-      "processing": "minified+gz"
-    },
-    "public/static/js/payout.js": {
-      "sha256": "3cd0f562d4d2e160257df04db1c728126538918f56124957bbb15c4f25b98c1c",
-      "original": 1651,
-      "gzip": 676,
-      "processing": "minified+gz"
-    },
-    "public/static/js/qris.js": {
-      "sha256": "04c7296657ac29b47f215ee126e975f2bf8c42d005d9a696c26502a3cb2eaece",
-      "original": 19304,
-      "gzip": 5730,
-      "processing": "minified+gz"
-    },
-    "public/static/js/realtime.js": {
-      "sha256": "b9767edeabbc07106c0db7196e59e2184f2b9ed53fb2326ba78e6536f3440c83",
-      "original": 2900,
-      "gzip": 1150,
-      "processing": "minified+gz"
-    },
-    "public/static/js/turnstile.js": {
-      "sha256": "49f93bfb3b12b19c6df845c11995be5b349d6acbfb1cafd0ab3be950933f1748",
-      "original": 2455,
-      "gzip": 926,
+      "sha256": "6bae62cf26a1ef08033a86fdf39b85f5293c0d02e25444b8cd1f80e63158aaa6",
+      "original": 17837,
+      "gzip": 4126,
       "processing": "minified+gz"
     },
     "public/static/images/ant-error.svg": {
@@ -194,106 +104,6 @@
       "original": 48806,
       "gzip": 45398,
       "processing": "gz"
-    },
-    "public/static/images/flags/bd.png": {
-      "sha256": "08c97e802b1e7f90676f9332130490a8633c96e66852e99cb7eec32e36cd8751",
-      "original": 6356,
-      "processing": "raw"
-    },
-    "public/static/images/flags/br.png": {
-      "sha256": "4aba86f1348d287e5200810088d602cb333abc0336b2028f3a236f88f473d80b",
-      "original": 8264,
-      "processing": "raw"
-    },
-    "public/static/images/flags/eu.png": {
-      "sha256": "a288a521baeb7b7926b05ff810b6ea220fbd3d9b7705c5d0a55fefa1c200a034",
-      "original": 8462,
-      "processing": "raw"
-    },
-    "public/static/images/flags/global.png": {
-      "sha256": "2ed8825f8b040cecdff05048765f4ce8e4b9e8afb8e7c98618292ac9d340c6aa",
-      "original": 12614,
-      "processing": "raw"
-    },
-    "public/static/images/flags/id.png": {
-      "sha256": "7829e73a02d08e0f0e1558804a87f1115808144204553eb6de83106717327f0e",
-      "original": 4177,
-      "processing": "raw"
-    },
-    "public/static/images/flags/kh.png": {
-      "sha256": "a4ea74fa16760afdc5211087444f542de1d0f77ce2860415e5b66806d00b16e0",
-      "original": 5108,
-      "processing": "raw"
-    },
-    "public/static/images/flags/kr.png": {
-      "sha256": "5b9ee9ea4ac0358685b7027efc82372cdc216b29007ab8b856b3cf26533aea1e",
-      "original": 5790,
-      "processing": "raw"
-    },
-    "public/static/images/flags/latam.png": {
-      "sha256": "35fb1ed04d9dc87380e3c4a9e30fb002d021224dbffbe01909ede17d6291d13f",
-      "original": 12456,
-      "processing": "raw"
-    },
-    "public/static/images/flags/me.png": {
-      "sha256": "ba15a8e646885d93be342516b7cf4a13d4e7cf21a673f950dfff9e481c0190ef",
-      "original": 12477,
-      "processing": "raw"
-    },
-    "public/static/images/flags/mm.png": {
-      "sha256": "b9517159772780e200a577592f9cde159f3de7fb2d1bfda3919140d8308026b9",
-      "original": 4984,
-      "processing": "raw"
-    },
-    "public/static/images/flags/my.png": {
-      "sha256": "bf2e3c01e5d1e97e78f68a62e939d8b8b801176fb872c54e79ca6e89dac5f4b7",
-      "original": 8200,
-      "processing": "raw"
-    },
-    "public/static/images/flags/ph.png": {
-      "sha256": "5aba7db29ba5501be7e88a90c9b6384d6d11bedc8d52425c847ddd792fdd3ab1",
-      "original": 6963,
-      "processing": "raw"
-    },
-    "public/static/images/flags/ru.png": {
-      "sha256": "791ac01753d221418c1786672d043e82f06055b478970c986bf357201b44b980",
-      "original": 4385,
-      "processing": "raw"
-    },
-    "public/static/images/flags/sea.png": {
-      "sha256": "d0d46025bc8e055dad8ed825b78f7de981ecaa66cf8aa9bdea4f402f5ce7345a",
-      "original": 12467,
-      "processing": "raw"
-    },
-    "public/static/images/flags/sg.png": {
-      "sha256": "390be715a12b264f1772ca380602293c6bbdae3f37e59139a14d5b88812fe5f1",
-      "original": 5368,
-      "processing": "raw"
-    },
-    "public/static/images/flags/th.png": {
-      "sha256": "f9c0630b793ea6f964003eabcd8b519d37d83f2798350f77f61ead27b638af6f",
-      "original": 4103,
-      "processing": "raw"
-    },
-    "public/static/images/flags/tr.png": {
-      "sha256": "6134bb0dd913790b7287f1ebe134691bf902cd74937f2e16bdddceadf3c39c74",
-      "original": 6782,
-      "processing": "raw"
-    },
-    "public/static/images/flags/tw.png": {
-      "sha256": "d09ac6d4aa981bbceae802d7063d6f46fe5648167e116cb8d64bec911bd8fb2d",
-      "original": 6173,
-      "processing": "raw"
-    },
-    "public/static/images/flags/us.png": {
-      "sha256": "ed6cb2a61d4c2a48e81d9082a5921322ff658b08c284f7f73fbbfd564b4de079",
-      "original": 6552,
-      "processing": "raw"
-    },
-    "public/static/images/flags/vn.png": {
-      "sha256": "6c54079463386fc25a4242c33ec88c4ec4b67963fc53c6fb7637e6f60e01fc95",
-      "original": 6234,
-      "processing": "raw"
     },
     "public/static/images/payments/alfamart.png": {
       "sha256": "0af56aa9e6c9f100a947e7866965d462e7e229d2bba88feec6b9470aa477bb4b",
@@ -554,76 +364,6 @@
     "public/static/images/payments/xl.png": {
       "sha256": "451acca7f34bf8787a91b9b33d6b3da5abf777f20ba38b17111cb000811d3b79",
       "original": 18908,
-      "processing": "raw"
-    },
-    "public/static/images/games/bca.jpg": {
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "original": 0,
-      "processing": "raw"
-    },
-    "public/static/images/games/byu.jpg": {
-      "sha256": "aeae54870b54aeb2fa350c359743a04009e8ddaf2eead6e9351d61b03bb74afa",
-      "original": 57496,
-      "processing": "raw"
-    },
-    "public/static/images/games/free-fire.png": {
-      "sha256": "aae09c972539f7e83dcedfb062c665fac499fff8e72ebb731bc8afdcdb834de6",
-      "original": 448705,
-      "processing": "raw"
-    },
-    "public/static/images/games/genshin-impact.png": {
-      "sha256": "463be1a2d48522caeb5c9fd504fe2bec79b8d3e70c98aa3beebfe7a2e5722987",
-      "original": 255878,
-      "processing": "raw"
-    },
-    "public/static/images/games/gopay.png": {
-      "sha256": "0979b8c104c25b5de0bcbd3a49d7b98b6ef98ef663319256c408f8a27979be5c",
-      "original": 19370,
-      "processing": "raw"
-    },
-    "public/static/images/games/honor-of-kings.jpg": {
-      "sha256": "9476dca0e2095460955da727e9419e65896ad066ebaa6900af29f089b802888b",
-      "original": 73377,
-      "processing": "raw"
-    },
-    "public/static/images/games/mobile-legends.jpg": {
-      "sha256": "ca23841a3753777ccdb5b1dcbd7aef22ccd966c6cf846a80137dbbfbd242d6f6",
-      "original": 82674,
-      "processing": "raw"
-    },
-    "public/static/images/games/pubg-mobile.jpg": {
-      "sha256": "53aac9cc39af3d5b8082703a94b819ae4935e51ac2dbec327c8483ab937abc20",
-      "original": 77493,
-      "processing": "raw"
-    },
-    "public/static/images/games/roblox.jpg": {
-      "sha256": "48cae230133270fb40bc48bc266fc381fb0e45f4ee3a617de4c42e96b3c3828d",
-      "original": 16931,
-      "processing": "raw"
-    },
-    "public/static/images/games/shopeepay.jpg": {
-      "sha256": "68ad47e5b28133f41c8ca94e965aee7ac7dde626e89c9e4b2dbacb1e780e7042",
-      "original": 26846,
-      "processing": "raw"
-    },
-    "public/static/images/games/valorant.jpg": {
-      "sha256": "dc3bdc29b1fa680d2cbcb6088cf3cd199b4cce745e8ffb9a11473ec601de7ab8",
-      "original": 2228,
-      "processing": "raw"
-    },
-    "public/static/images/banners/banner-ff.jpg": {
-      "sha256": "c236891b2fbeaa307fc6417ec9c79aa04e02b1bac13991f89a5508e2d337c9eb",
-      "original": 64689,
-      "processing": "raw"
-    },
-    "public/static/images/banners/banner-mlbb.jpg": {
-      "sha256": "0f445b45f2e2d0f31f82b012784722d83e50bfabada427f8f635b386ec4844fe",
-      "original": 75979,
-      "processing": "raw"
-    },
-    "public/static/images/banners/banner-payments.jpg": {
-      "sha256": "4d3143b9a01b2dbc799dd0275cc954446b4d9c8219473b705bfa22654cc9bd1c",
-      "original": 70923,
       "processing": "raw"
     },
     "public/static/images/brands/ace-racer.png": {
@@ -4650,6 +4390,272 @@
       "sha256": "a18232442a3a0abf52583a81a40d5bf4e947da0bcec8e00e2a0f8b6c5cd4fc0c",
       "original": 21846,
       "processing": "raw"
+    },
+    "public/static/images/games/bca.jpg": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "original": 0,
+      "processing": "raw"
+    },
+    "public/static/images/games/byu.jpg": {
+      "sha256": "aeae54870b54aeb2fa350c359743a04009e8ddaf2eead6e9351d61b03bb74afa",
+      "original": 57496,
+      "processing": "raw"
+    },
+    "public/static/images/games/free-fire.png": {
+      "sha256": "aae09c972539f7e83dcedfb062c665fac499fff8e72ebb731bc8afdcdb834de6",
+      "original": 448705,
+      "processing": "raw"
+    },
+    "public/static/images/games/genshin-impact.png": {
+      "sha256": "463be1a2d48522caeb5c9fd504fe2bec79b8d3e70c98aa3beebfe7a2e5722987",
+      "original": 255878,
+      "processing": "raw"
+    },
+    "public/static/images/games/gopay.png": {
+      "sha256": "0979b8c104c25b5de0bcbd3a49d7b98b6ef98ef663319256c408f8a27979be5c",
+      "original": 19370,
+      "processing": "raw"
+    },
+    "public/static/images/games/honor-of-kings.jpg": {
+      "sha256": "9476dca0e2095460955da727e9419e65896ad066ebaa6900af29f089b802888b",
+      "original": 73377,
+      "processing": "raw"
+    },
+    "public/static/images/games/mobile-legends.jpg": {
+      "sha256": "ca23841a3753777ccdb5b1dcbd7aef22ccd966c6cf846a80137dbbfbd242d6f6",
+      "original": 82674,
+      "processing": "raw"
+    },
+    "public/static/images/games/pubg-mobile.jpg": {
+      "sha256": "53aac9cc39af3d5b8082703a94b819ae4935e51ac2dbec327c8483ab937abc20",
+      "original": 77493,
+      "processing": "raw"
+    },
+    "public/static/images/games/roblox.jpg": {
+      "sha256": "48cae230133270fb40bc48bc266fc381fb0e45f4ee3a617de4c42e96b3c3828d",
+      "original": 16931,
+      "processing": "raw"
+    },
+    "public/static/images/games/shopeepay.jpg": {
+      "sha256": "68ad47e5b28133f41c8ca94e965aee7ac7dde626e89c9e4b2dbacb1e780e7042",
+      "original": 26846,
+      "processing": "raw"
+    },
+    "public/static/images/games/valorant.jpg": {
+      "sha256": "dc3bdc29b1fa680d2cbcb6088cf3cd199b4cce745e8ffb9a11473ec601de7ab8",
+      "original": 2228,
+      "processing": "raw"
+    },
+    "public/static/images/flags/bd.png": {
+      "sha256": "08c97e802b1e7f90676f9332130490a8633c96e66852e99cb7eec32e36cd8751",
+      "original": 6356,
+      "processing": "raw"
+    },
+    "public/static/images/flags/br.png": {
+      "sha256": "4aba86f1348d287e5200810088d602cb333abc0336b2028f3a236f88f473d80b",
+      "original": 8264,
+      "processing": "raw"
+    },
+    "public/static/images/flags/eu.png": {
+      "sha256": "a288a521baeb7b7926b05ff810b6ea220fbd3d9b7705c5d0a55fefa1c200a034",
+      "original": 8462,
+      "processing": "raw"
+    },
+    "public/static/images/flags/global.png": {
+      "sha256": "2ed8825f8b040cecdff05048765f4ce8e4b9e8afb8e7c98618292ac9d340c6aa",
+      "original": 12614,
+      "processing": "raw"
+    },
+    "public/static/images/flags/id.png": {
+      "sha256": "7829e73a02d08e0f0e1558804a87f1115808144204553eb6de83106717327f0e",
+      "original": 4177,
+      "processing": "raw"
+    },
+    "public/static/images/flags/kh.png": {
+      "sha256": "a4ea74fa16760afdc5211087444f542de1d0f77ce2860415e5b66806d00b16e0",
+      "original": 5108,
+      "processing": "raw"
+    },
+    "public/static/images/flags/kr.png": {
+      "sha256": "5b9ee9ea4ac0358685b7027efc82372cdc216b29007ab8b856b3cf26533aea1e",
+      "original": 5790,
+      "processing": "raw"
+    },
+    "public/static/images/flags/latam.png": {
+      "sha256": "35fb1ed04d9dc87380e3c4a9e30fb002d021224dbffbe01909ede17d6291d13f",
+      "original": 12456,
+      "processing": "raw"
+    },
+    "public/static/images/flags/me.png": {
+      "sha256": "ba15a8e646885d93be342516b7cf4a13d4e7cf21a673f950dfff9e481c0190ef",
+      "original": 12477,
+      "processing": "raw"
+    },
+    "public/static/images/flags/mm.png": {
+      "sha256": "b9517159772780e200a577592f9cde159f3de7fb2d1bfda3919140d8308026b9",
+      "original": 4984,
+      "processing": "raw"
+    },
+    "public/static/images/flags/my.png": {
+      "sha256": "bf2e3c01e5d1e97e78f68a62e939d8b8b801176fb872c54e79ca6e89dac5f4b7",
+      "original": 8200,
+      "processing": "raw"
+    },
+    "public/static/images/flags/ph.png": {
+      "sha256": "5aba7db29ba5501be7e88a90c9b6384d6d11bedc8d52425c847ddd792fdd3ab1",
+      "original": 6963,
+      "processing": "raw"
+    },
+    "public/static/images/flags/ru.png": {
+      "sha256": "791ac01753d221418c1786672d043e82f06055b478970c986bf357201b44b980",
+      "original": 4385,
+      "processing": "raw"
+    },
+    "public/static/images/flags/sea.png": {
+      "sha256": "d0d46025bc8e055dad8ed825b78f7de981ecaa66cf8aa9bdea4f402f5ce7345a",
+      "original": 12467,
+      "processing": "raw"
+    },
+    "public/static/images/flags/sg.png": {
+      "sha256": "390be715a12b264f1772ca380602293c6bbdae3f37e59139a14d5b88812fe5f1",
+      "original": 5368,
+      "processing": "raw"
+    },
+    "public/static/images/flags/th.png": {
+      "sha256": "f9c0630b793ea6f964003eabcd8b519d37d83f2798350f77f61ead27b638af6f",
+      "original": 4103,
+      "processing": "raw"
+    },
+    "public/static/images/flags/tr.png": {
+      "sha256": "6134bb0dd913790b7287f1ebe134691bf902cd74937f2e16bdddceadf3c39c74",
+      "original": 6782,
+      "processing": "raw"
+    },
+    "public/static/images/flags/tw.png": {
+      "sha256": "d09ac6d4aa981bbceae802d7063d6f46fe5648167e116cb8d64bec911bd8fb2d",
+      "original": 6173,
+      "processing": "raw"
+    },
+    "public/static/images/flags/us.png": {
+      "sha256": "ed6cb2a61d4c2a48e81d9082a5921322ff658b08c284f7f73fbbfd564b4de079",
+      "original": 6552,
+      "processing": "raw"
+    },
+    "public/static/images/flags/vn.png": {
+      "sha256": "6c54079463386fc25a4242c33ec88c4ec4b67963fc53c6fb7637e6f60e01fc95",
+      "original": 6234,
+      "processing": "raw"
+    },
+    "public/static/images/banners/banner-ff.jpg": {
+      "sha256": "c236891b2fbeaa307fc6417ec9c79aa04e02b1bac13991f89a5508e2d337c9eb",
+      "original": 64689,
+      "processing": "raw"
+    },
+    "public/static/images/banners/banner-mlbb.jpg": {
+      "sha256": "0f445b45f2e2d0f31f82b012784722d83e50bfabada427f8f635b386ec4844fe",
+      "original": 75979,
+      "processing": "raw"
+    },
+    "public/static/images/banners/banner-payments.jpg": {
+      "sha256": "4d3143b9a01b2dbc799dd0275cc954446b4d9c8219473b705bfa22654cc9bd1c",
+      "original": 70923,
+      "processing": "raw"
+    },
+    "public/static/js/admin-mobile.js": {
+      "sha256": "b67688c52e300d8df436bda5455852de5c98754ab95e12334a4d3079b6027e15",
+      "original": 1740,
+      "gzip": 678,
+      "processing": "minified+gz"
+    },
+    "public/static/js/app.js": {
+      "sha256": "136febd46b9e40ff30d3c7285c04fea9d520bf5c73869b29c6bd3366f6162dfe",
+      "original": 10689,
+      "gzip": 3143,
+      "processing": "minified+gz"
+    },
+    "public/static/js/banner-studio.js": {
+      "sha256": "3909e5c7b98e0dc8e9ae2a21d7a32aab7ad61d4be9ba961c50a19328f727fe8f",
+      "original": 37400,
+      "gzip": 7954,
+      "processing": "minified+gz"
+    },
+    "public/static/js/categories.js": {
+      "sha256": "15fda1dbb42557ae4117324b395341248ad550cd4d06a71ec6e6a6c609b9fda9",
+      "original": 1430,
+      "gzip": 581,
+      "processing": "minified+gz"
+    },
+    "public/static/js/cf-gate.js": {
+      "sha256": "ae636f20f29ed60feee45df25d8282282c5e67c3a17af06b9543564e8aee66fe",
+      "original": 4978,
+      "gzip": 1785,
+      "processing": "minified+gz"
+    },
+    "public/static/js/charts.js": {
+      "sha256": "6e4175d13f758ae02674f46903316cdd134f761350a185b7e6c450bdcfd859b1",
+      "original": 8683,
+      "gzip": 2662,
+      "processing": "minified+gz"
+    },
+    "public/static/js/checker.js": {
+      "sha256": "8b7b2d4edc642027f26d9be552048c413df21d39c33e20048ec7f611de4b58e6",
+      "original": 4179,
+      "gzip": 1438,
+      "processing": "minified+gz"
+    },
+    "public/static/js/checkout.js": {
+      "sha256": "3d143c64468e1111bd2e281ce05603d50ec69de1310486fc92d2153d79aba339",
+      "original": 23816,
+      "gzip": 4858,
+      "processing": "minified+gz"
+    },
+    "public/static/js/hero.js": {
+      "sha256": "502641a6131c7c2db5c2f6d5db49d19e41b242d5d18ec542d77fccee7eade735",
+      "original": 614,
+      "gzip": 354,
+      "processing": "minified+gz"
+    },
+    "public/static/js/login-pin.js": {
+      "sha256": "dab94a328bf2db71f8722f9f001e32d26b4f4976857f21ab94e2194b253f207a",
+      "original": 794,
+      "gzip": 382,
+      "processing": "minified+gz"
+    },
+    "public/static/js/payment.js": {
+      "sha256": "ee1c2d7847e4e4ccebaa9c10b8cdfb69b491acde40cf8b134eb45dd60ee3565d",
+      "original": 1654,
+      "gzip": 798,
+      "processing": "minified+gz"
+    },
+    "public/static/js/payout.js": {
+      "sha256": "4e4d2ae494e653cd9d3a83275330d813112c52e30d1b8f949d785dbf502d51ea",
+      "original": 7476,
+      "gzip": 676,
+      "processing": "minified+gz"
+    },
+    "public/static/js/qris-canvas.js": {
+      "sha256": "4357e4a8a92f9a0b8684d0ca294705a1e4230cd07aed6d4d0292ca59ae51dbf3",
+      "original": 7218,
+      "gzip": 2469,
+      "processing": "minified+gz"
+    },
+    "public/static/js/qris.js": {
+      "sha256": "04c7296657ac29b47f215ee126e975f2bf8c42d005d9a696c26502a3cb2eaece",
+      "original": 19304,
+      "gzip": 5730,
+      "processing": "minified+gz"
+    },
+    "public/static/js/realtime.js": {
+      "sha256": "b9767edeabbc07106c0db7196e59e2184f2b9ed53fb2326ba78e6536f3440c83",
+      "original": 2900,
+      "gzip": 1150,
+      "processing": "minified+gz"
+    },
+    "public/static/js/turnstile.js": {
+      "sha256": "49f93bfb3b12b19c6df845c11995be5b349d6acbfb1cafd0ab3be950933f1748",
+      "original": 2455,
+      "gzip": 926,
+      "processing": "minified+gz"
     }
   }
 }
