@@ -9,9 +9,12 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+	"log"
 	"mountstore/internal/domain"
 	"mountstore/internal/middleware"
 	"mountstore/internal/security"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -210,28 +213,64 @@ func (h *Handler) verifyTurnstile(c *gin.Context, token, action string) error {
 	if !h.settings.Bool("turnstile_required", false) {
 		return nil
 	}
-	if h.cfg.TurnstileSiteKey == "" || h.cfg.TurnstileSecretKey == "" {
-		return fmt.Errorf("verifikasi Cloudflare belum dikonfigurasi")
+	siteKey, secretKey := h.settings.TurnstileSiteKey(), h.settings.TurnstileSecretKey()
+	if siteKey == "" || secretKey == "" {
+		log.Printf("turnstile_required aktif namun key belum dikonfigurasi (site=%t secret=%t); verifikasi dilewati agar login tidak terkunci", siteKey != "", secretKey != "")
+		return nil
 	}
 	if strings.TrimSpace(token) == "" {
 		return fmt.Errorf("selesaikan verifikasi Cloudflare terlebih dahulu")
 	}
-	expectedHost := h.turnstileExpectedHost()
-	return security.VerifyTurnstile(c.Request.Context(), h.cfg.TurnstileSecretKey, token, middleware.ClientIP(c), expectedHost, action)
+	expectedHost := h.turnstileExpectedHost(c)
+	return security.VerifyTurnstile(c.Request.Context(), secretKey, token, middleware.ClientIP(c), expectedHost, action)
 }
-func (h *Handler) turnstileExpectedHost() string {
+func (h *Handler) turnstileExpectedHost(c *gin.Context) string {
 	hosts := []string{}
-	for _, entry := range strings.Split(h.cfg.TurnstileExpectedHost, ",") {
+	for _, entry := range strings.Split(h.settings.TurnstileExpectedHost(), ",") {
 		if entry = strings.TrimSpace(entry); entry != "" {
 			hosts = append(hosts, entry)
 		}
 	}
 	if parsed, err := url.Parse(strings.TrimSpace(h.cfg.AppURL)); err == nil && parsed.Hostname() != "" {
-		if parsed.Hostname() != "localhost" && parsed.Hostname() != "127.0.0.1" {
-			hosts = append(hosts, parsed.Hostname())
+		hosts = append(hosts, parsed.Hostname())
+	}
+	if c != nil && c.Request != nil {
+		if host := requestHostnamePort(c.Request.Host); host != "" {
+			hosts = append(hosts, host)
 		}
 	}
 	return strings.Join(hosts, ",")
+}
+func requestHostnamePort(rawHost string) string {
+	rawHost = strings.TrimSpace(strings.ToLower(rawHost))
+	if rawHost == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(rawHost); err == nil {
+		rawHost = host
+	}
+	return rawHost
+}
+func (h *Handler) googleOAuthConfig(c *gin.Context) oauth2.Config {
+	return oauth2.Config{
+		ClientID: h.settings.GoogleClientID(), ClientSecret: h.settings.GoogleClientSecret(),
+		RedirectURL: h.googleRedirectURL(c),
+		Scopes:      []string{"openid", "email", "profile"},
+		Endpoint:    google.Endpoint,
+	}
+}
+func (h *Handler) googleRedirectURL(c *gin.Context) string {
+	if configured := strings.TrimSpace(h.settings.GoogleRedirectURL()); configured != "" {
+		return configured
+	}
+	host := requestHostnamePort(c.Request.Host)
+	if host == "" {
+		return ""
+	}
+	if h.cfg.AppEnv == "production" && host != "localhost" && host != "127.0.0.1" {
+		return "https://" + strings.TrimPrefix(host, "www.") + "/auth/google/callback"
+	}
+	return "http://" + c.Request.Host + "/auth/google/callback"
 }
 func (h *Handler) googleLogin(c *gin.Context) {
 	if !h.settings.GoogleLoginEnabled() {
@@ -258,7 +297,8 @@ func (h *Handler) googleLogin(c *gin.Context) {
 	h.setOAuthCookie(c, "mount_oauth_state", state)
 	h.setOAuthCookie(c, "mount_oauth_nonce", nonce)
 	h.setOAuthCookie(c, "mount_oauth_pkce", verifier)
-	c.Redirect(http.StatusTemporaryRedirect, h.google.AuthCodeURL(state,
+	googleConfig := h.googleOAuthConfig(c)
+	c.Redirect(http.StatusTemporaryRedirect, googleConfig.AuthCodeURL(state,
 		oauth2.SetAuthURLParam("nonce", nonce),
 		oauth2.SetAuthURLParam("code_challenge", challenge),
 		oauth2.SetAuthURLParam("code_challenge_method", "S256"),
@@ -283,14 +323,20 @@ func (h *Handler) googleCallback(c *gin.Context) {
 	}
 	code := c.Query("code")
 	if code == "" {
+		if refused := c.Query("error"); refused != "" {
+			h.errorPage(c, http.StatusBadRequest, "Google menolak permintaan login: "+refused)
+			return
+		}
 		h.errorPage(c, http.StatusBadRequest, "OAuth dibatalkan.")
 		return
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	token, err := h.google.Exchange(ctx, code, oauth2.VerifierOption(verifier))
+	googleConfig := h.googleOAuthConfig(c)
+	token, err := googleConfig.Exchange(ctx, code, oauth2.VerifierOption(verifier))
 	if err != nil {
-		h.errorPage(c, http.StatusBadGateway, "Gagal menukar kode OAuth.")
+		log.Printf("google oauth exchange gagal: %v", err)
+		h.errorPage(c, http.StatusBadGateway, "Gagal menukar kode OAuth. Pastikan redirect URI terdaftar di Google Cloud Console.")
 		return
 	}
 	rawIDToken, ok := token.Extra("id_token").(string)
@@ -298,7 +344,7 @@ func (h *Handler) googleCallback(c *gin.Context) {
 		h.errorPage(c, http.StatusBadGateway, "ID token Google tidak tersedia.")
 		return
 	}
-	tokenVerifier, err := h.googleVerifier(ctx)
+	tokenVerifier, err := h.googleVerifier(ctx, googleConfig.ClientID)
 	if err != nil {
 		h.errorPage(c, http.StatusBadGateway, "Verifier Google tidak dapat dimuat.")
 		return

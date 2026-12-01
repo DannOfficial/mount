@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gin-gonic/gin"
-	"golang.org/x/oauth2"
-	"golang.org/x/oauth2/google"
 	"html/template"
 	"io/fs"
 	"log"
@@ -45,8 +43,8 @@ type Handler struct {
 	botBridge    *bridge.Bridge
 	botManager   BotManagerControl
 	suppliers    map[string]supplier.Adapter
-	google       oauth2.Config
 	oidcVerifier oidcTokenVerifier
+	oidcClientID string
 	oidcMu       sync.Mutex
 	templates    map[string]*template.Template
 }
@@ -198,13 +196,7 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
 			templates[strings.TrimPrefix(page, "templates/")] = pageTemplate
 		}
 	}
-	googleConfig := oauth2.Config{
-		ClientID: cfg.GoogleClientID, ClientSecret: cfg.GoogleClientSecret,
-		RedirectURL: cfg.GoogleRedirectURL,
-		Scopes:      []string{"openid", "email", "profile"},
-		Endpoint:    google.Endpoint,
-	}
-	return &Handler{cfg: cfg, repo: repo, auth: auth, settings: settings, commerce: commerce, admin: admin, notify: notify, emails: emails, hub: hub, botBridge: botBridge, suppliers: suppliers, google: googleConfig, templates: templates}, nil
+	return &Handler{cfg: cfg, repo: repo, auth: auth, settings: settings, commerce: commerce, admin: admin, notify: notify, emails: emails, hub: hub, botBridge: botBridge, suppliers: suppliers, templates: templates}, nil
 }
 
 type BotManagerControl interface {
@@ -220,17 +212,18 @@ type BotManagerControl interface {
 func (h *Handler) SetBotManager(m BotManagerControl) {
 	h.botManager = m
 }
-func (h *Handler) googleVerifier(ctx context.Context) (oidcTokenVerifier, error) {
+func (h *Handler) googleVerifier(ctx context.Context, clientID string) (oidcTokenVerifier, error) {
 	h.oidcMu.Lock()
 	defer h.oidcMu.Unlock()
-	if h.oidcVerifier != nil {
+	if h.oidcVerifier != nil && h.oidcClientID == clientID {
 		return h.oidcVerifier, nil
 	}
 	provider, err := oidc.NewProvider(ctx, "https://accounts.google.com")
 	if err != nil {
 		return nil, err
 	}
-	h.oidcVerifier = &googleTokenVerifier{verifier: provider.Verifier(&oidc.Config{ClientID: h.cfg.GoogleClientID})}
+	h.oidcVerifier = &googleTokenVerifier{verifier: provider.Verifier(&oidc.Config{ClientID: clientID})}
+	h.oidcClientID = clientID
 	return h.oidcVerifier, nil
 }
 func (h *Handler) Router() *gin.Engine {
@@ -748,8 +741,10 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
 	pages := h.settings.String("mascot_pages", "home,auth,error,empty")
 	pageKey := strings.Split(name, ".")[0]
 	data["ShowMascot"] = strings.Contains(","+pages+",", ","+pageKey+",") || strings.Contains(","+pages+",", ",auth,") && strings.Contains(name, "auth/")
-	data["TurnstileSiteKey"] = h.cfg.TurnstileSiteKey
-	data["TurnstileRequired"] = h.settings.Bool("turnstile_required", false) && h.cfg.TurnstileSiteKey != "" && h.cfg.TurnstileSecretKey != ""
+	siteKey := h.settings.TurnstileSiteKey()
+	secretKey := h.settings.TurnstileSecretKey()
+	data["TurnstileSiteKey"] = siteKey
+	data["TurnstileRequired"] = h.settings.Bool("turnstile_required", false) && siteKey != "" && secretKey != ""
 	c.Header("Cache-Control", "no-store")
 	tmpl, ok := h.templates[name]
 	if !ok {

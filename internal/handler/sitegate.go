@@ -17,7 +17,7 @@ const siteGateCookieName = "ms_cf_gate"
 const siteGateDuration = 30 * 24 * time.Hour
 
 func (h *Handler) siteGateActive() bool {
-	return h.settings.Bool("turnstile_required", false) && h.cfg.TurnstileSiteKey != "" && h.cfg.TurnstileSecretKey != ""
+	return h.settings.Bool("turnstile_required", false) && h.settings.TurnstileSiteKey() != "" && h.settings.TurnstileSecretKey() != ""
 }
 func (h *Handler) siteGateSign(expiry int64) string {
 	mac := hmac.New(sha256.New, []byte(h.cfg.AppSecret))
@@ -93,7 +93,7 @@ func (h *Handler) cfGatePage(c *gin.Context) {
 		return
 	}
 	storeName := h.settings.String("store_name", "MOUNT STORE")
-	data := gin.H{"SiteKey": h.cfg.TurnstileSiteKey, "StoreName": storeName, "Next": cleanRedirect(c.Query("next"), "/")}
+	data := gin.H{"SiteKey": h.settings.TurnstileSiteKey(), "StoreName": storeName, "Next": cleanRedirect(c.Query("next"), "/")}
 	c.Header("Cache-Control", "no-store, private")
 	c.Header("Content-Type", "text/html; charset=utf-8")
 	if err := page.ExecuteTemplate(c.Writer, "cf_gate.html", data); err != nil {
@@ -111,7 +111,7 @@ func (h *Handler) cfGateVerify(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": "Selesaikan verifikasi keamanan terlebih dahulu."})
 		return
 	}
-	if err := security.VerifyTurnstile(c.Request.Context(), h.cfg.TurnstileSecretKey, token, middleware.ClientIP(c), h.turnstileExpectedHost(), "homepage"); err != nil {
+	if err := security.VerifyTurnstile(c.Request.Context(), h.settings.TurnstileSecretKey(), token, middleware.ClientIP(c), h.turnstileExpectedHost(c), "homepage"); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"ok": false, "error": err.Error()})
 		return
 	}

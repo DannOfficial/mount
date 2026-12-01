@@ -16,16 +16,18 @@ Keduanya dapat digunakan bersamaan, tetapi pengaturan salah satunya tidak otomat
 3. Pilih widget mode **Managed**.
 4. Daftarkan hostname publik yang benar-benar dipakai, misalnya `mountstore.my.id` dan/atau `www.mountstore.my.id`. Tambahkan domain lain hanya jika memang mengarah ke aplikasi yang sama.
 5. Salin **Site Key** dan **Secret Key**.
-6. Di Vercel → Project → Settings → Environment Variables, isi:
-   - `CLOUDFLARE_TURNSTILE_SITE_KEY` = Site Key (boleh tampil di HTML).
-   - `CLOUDFLARE_TURNSTILE_SECRET_KEY` = Secret Key (server-side only, jangan pernah masukkan ke frontend atau repository).
-   - `CLOUDFLARE_TURNSTILE_EXPECTED_HOSTNAME` = hostname aplikasi, dipisah koma bila lebih dari satu.
-7. Terapkan pada environment Production (dan Preview hanya jika hostname preview terdaftar di widget).
-8. Redeploy Vercel.
-9. Login sebagai admin → Pengaturan → Keamanan, captcha & maintenance → pilih **Wajib** → Simpan Konfigurasi.
-10. Tes halaman utama, login, dan daftar. Pastikan callback berhasil dan request tanpa token ditolak.
+6. Isi kedua key langsung dari panel admin: **Admin → Pengaturan → Keamanan, captcha & maintenance** → kolom *Turnstile Site Key* dan *Turnstile Secret Key* → Simpan. Nilai tersimpan di database (persisten di libSQL/Turso) dan langsung aktif tanpa redeploy. Alternatif: environment Vercel `CLOUDFLARE_TURNSTILE_SITE_KEY` / `CLOUDFLARE_TURNSTILE_SECRET_KEY` / `CLOUDFLARE_TURNSTILE_EXPECTED_HOSTNAME` (perlu redeploy). Panel admin menang bila keduanya diisi.
+7. Login sebagai admin → Pengaturan → Keamanan, captcha & maintenance → pilih **Wajib** → Simpan.
+8. Tes halaman utama, login, dan daftar. Pastikan callback berhasil dan request tanpa token ditolak.
 
-Aplikasi sengaja tidak menampilkan widget bila salah satu key kosong atau setting admin belum diaktifkan. Ini mencegah tampilan captcha yang tidak mungkin diverifikasi.
+Aplikasi sengaja tidak menampilkan widget bila salah satu key kosong atau setting admin belum diaktifkan. Ini mencegah tampilan captcha yang tidak mungkin diverifikasi. **Namun bila captcha diset "Wajib" sementara key belum lengkap, verifikasi login sengaja dilewati (fail-open) supaya pengunjung dan admin tidak terkunci keluar** — begitu kedua key terisi, verifikasi langsung dipaksakan.
+
+## Mengaktifkan login Google (OAuth)
+
+Kredensial Google OAuth juga dapat diatur dari panel: **Admin → Pengaturan → Keamanan, captcha & maintenance** → *Google Client ID*, *Google Client Secret*, dan *Google Redirect URI (opsional)*. Alternatif: environment `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URL`.
+
+- Redirect URI yang terdaftar di Google Cloud Console untuk domain ini: `https://mountstore.my.id/auth/google/callback` (apex). Bila *Google Redirect URI* dibiarkan kosong, aplikasi otomatis memakai `https://<domain-tanpa-www>/auth/google/callback`, sehingga cocok dengan registrasi di atas walau situs dibuka lewat `www.`.
+- Tombol "Lanjutkan dengan Google" tampil hanya bila Client ID **dan** Client Secret terisi serta *Login dengan Google* aktif.
 
 ## Mengaktifkan halaman interstitial penuh
 

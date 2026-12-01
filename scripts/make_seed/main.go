@@ -36,6 +36,12 @@ var VOLATILE = []string{
 	"jobs",
 }
 
+var SECRET_SETTINGS = []string{
+	"google_client_secret",
+	"turnstile_secret_key",
+	"qris_webhook_secret",
+}
+
 func main() {
 	source := os.Getenv("DB_SRC")
 	if source == "" {
@@ -96,6 +102,11 @@ func main() {
 		fmt.Printf("%-38s %10d  %s\n", table, count, action)
 	}
 	sanitizeRequiredFields(work)
+	for _, key := range SECRET_SETTINGS {
+		if _, err := work.Exec("DELETE FROM settings WHERE key = ?", key); err != nil {
+			log.Fatalf("gagal menghapus setting rahasia %s: %v", key, err)
+		}
+	}
 	if _, err := work.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
 		log.Fatalf("checkpoint gagal: %v", err)
 	}

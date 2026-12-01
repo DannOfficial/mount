@@ -572,13 +572,22 @@ var textSettings = map[string]bool{
 	"qris_v2_merchant_name": true, "qris_v2_string": true, "qris_v2_amount_mode": true,
 	"mascot_expression": true, "mascot_pages": true, "brand_primary": true,
 	"timezone": true, "currency": true, "payment_provider": true, "site_logo_url": true,
+	"google_client_id": true, "google_client_secret": true, "google_redirect_url": true,
+	"turnstile_site_key": true, "turnstile_secret_key": true, "turnstile_expected_host": true,
+}
+
+var panelSecretSettingKeys = map[string]bool{
+	"google_client_secret": true,
+	"turnstile_secret_key": true,
 }
 
 func (h *Handler) adminSettingsSave(c *gin.Context) {
 	admin := middleware.CurrentUser(c)
 	_ = c.Request.ParseForm()
 	for key, values := range c.Request.PostForm {
-		if len(values) == 0 || key == "_csrf" || strings.Contains(strings.ToLower(key), "secret") || strings.Contains(strings.ToLower(key), "password") || strings.Contains(strings.ToLower(key), "api_key") {
+		lowerKey := strings.ToLower(key)
+		panelSecret := panelSecretSettingKeys[key]
+		if len(values) == 0 || key == "_csrf" || (!panelSecret && (strings.Contains(lowerKey, "secret") || strings.Contains(lowerKey, "password") || strings.Contains(lowerKey, "api_key"))) {
 			continue
 		}
 		var value interface{} = values[0]
