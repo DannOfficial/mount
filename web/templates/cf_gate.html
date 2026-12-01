@@ -2,65 +2,81 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=Edge">
 <meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="360">
 <title>Just a moment...</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{min-height:100%;width:100%}
-body{min-height:100vh;background:#ffffff;color:#313131;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
-.cf-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 18px 110px}
-.cf-box{width:min(100%,420px);display:flex;flex-direction:column;align-items:center;gap:18px}
-.cf-logo{display:flex;align-items:center;gap:10px}
-.cf-logo svg{width:44px;height:44px}
-.cf-logo span{font-size:20px;font-weight:700;color:#313131;letter-spacing:.2px}
-.cf-title{font-size:17px;font-weight:500;color:#313131;text-align:center;line-height:1.45}
-.cf-card{width:300px;max-width:100%;background:#fafafa;border:1px solid #e0e0e0;border-radius:8px;padding:18px 14px;display:flex;flex-direction:column;align-items:center;gap:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.cf-spinner{width:38px;height:38px;position:relative}
-.cf-spinner::before,.cf-spinner::after{content:"";position:absolute;border-radius:50%}
-.cf-spinner::before{inset:0;border:3px solid #d9d9d9}
-.cf-spinner::after{inset:0;border:3px solid transparent;border-top-color:#f6821f;animation:cfsSpin 1s linear infinite}
+*{box-sizing:border-box;margin:0;padding:0}
+html{line-height:1.15;-webkit-text-size-adjust:100%;color:#313131;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji"}
+body{display:flex;flex-direction:column;min-height:100vh;background:#fff}
+.main-wrapper{flex:1;display:flex;flex-direction:column}
+.main-content{margin:8rem auto;padding-left:1.5rem;padding-right:1.5rem;max-width:60rem;width:100%}
+@media (width <= 720px){.main-content{margin-top:4rem;padding-left:1.2rem;padding-right:1.2rem}}
+#challenge-error-text{background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZHRoPSIzMiIgZmlsbD0ibm9uZSI+PHBhdGggZmlsbD0iI0IyMEYwMyIgZD0iTTE2IDNhMTMgMTMgMCAxIDAgMTMgMTNBMTMuMDE1IDEzLjAxNSAwIDAgMCAxNiAzbTAgMjRhMTEgMTEgMCAxIDEgMTEtMTEgMTEuMDEgMTEuMDEgMCAwIDEtMTEgMTEiLz48cGF0aCBmaWxsPSIjQjIwRjAzIiBkPSJNMTcuMDM4IDE4LjYxNUgxNC44N0wxNC41NjMgOS41aDIuNzgzem0tMS4wODQgMS40MjdxLjY2IDAgMS4wNTcuMzg4LjQwNy4zODkuNDA3Ljk5NCAwIC41OTYtLjQwNy45ODQtLjM5Ny4zOS0xLjA1Ny4zODktLjY1IDAtMS4wNTYtLjM4OS0uMzk4LS4zODktLjM5OC0uOTg0IDAtLjU5Ny4zOTgtLjk4NS40MDYtLjM5NyAxLjA1Ni0uMzk3Ii8+PC9zdmc+");background-repeat:no-repeat;background-size:contain;padding-left:34px}
+.cf-spinner{position:relative;width:52px;height:52px;margin-bottom:22px}
+.cf-spinner::before,.cf-spinner::after{content:"";position:absolute;border-radius:50%;inset:0}
+.cf-spinner::before{border:3px solid rgba(23,88,166,.18)}
+.cf-spinner::after{border:3px solid transparent;border-top-color:#17589e;animation:cfsSpin 1s cubic-bezier(.55,.15,.45,.85) infinite}
 @keyframes cfsSpin{to{transform:rotate(360deg)}}
-.cf-widget{width:100%;min-height:65px;display:flex;justify-content:center;align-items:center}
+@media(prefers-reduced-motion:reduce){.cf-spinner::after{animation-duration:2.4s}}
+.cf-status{font-size:15.5px;color:#313131;line-height:1.5}
+.cf-sub{font-size:12.5px;color:#6d7684;margin-top:10px;line-height:1.5}
+.cf-widget{width:300px;max-width:100%;min-height:65px;margin-top:22px}
 .cf-widget iframe{max-width:100%}
-.cf-status{font-size:12.5px;color:#6b6b6b;text-align:center;line-height:1.5;min-height:18px}
-.cf-status[data-tone="success"]{color:#157347}
-.cf-status[data-tone="danger"]{color:#b02a37}
-.cf-retry{display:none;border:1px solid #f6821f;background:#fff7ef;color:#a35b00;border-radius:6px;padding:8px 14px;font:600 12px inherit;cursor:pointer}
-.cf-retry.is-visible{display:inline-flex}
-.cf-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e6e6e6;padding:13px 16px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:11.5px;color:#7d7d7d}
+.cf-fail{display:none;font-size:12.5px;color:#b02a37;margin-top:12px;line-height:1.5}
+.cf-fail.is-visible{display:block}
+.cf-retry{display:none;margin-top:14px;border:1px solid #17589e;background:#f3f8ff;color:#17589e;border-radius:6px;padding:9px 16px;font:600 13px inherit;cursor:pointer}
+.cf-retry.is-visible{display:inline-flex;align-items:center}
+.cf-footer{display:flex;justify-content:center;align-items:center;gap:10px;padding:22px 16px;font-size:11.5px;color:#7d7d7d;background:#fff}
 .cf-footer a{color:#0051c3;text-decoration:none}
 .cf-footer a:hover{text-decoration:underline}
 .cf-sep{width:3px;height:3px;border-radius:50%;background:#bbb}
-@media(max-width:600px){.cf-wrap{padding:24px 14px 104px}.cf-title{font-size:15.5px}.cf-box{gap:15px}}
-@media(prefers-reduced-motion:reduce){.cf-spinner::after{animation-duration:2.4s}}
 </style>
 </head>
 <body>
-<main class="cf-wrap" aria-label="Verifikasi keamanan">
-  <section class="cf-box">
-    <div class="cf-logo" aria-hidden="true">
-      <svg viewBox="0 0 96 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M66.6 30.4c.9-3.2.5-6.2-1.3-8.4-1.7-2.1-4.5-3.3-7.9-3.4l-31.6-.4c-.4 0-.7-.2-.9-.5-.2-.3-.2-.7-.1-1 .2-.5.7-.9 1.2-.9l31.9-.4c3.8-.2 7.9-3.2 9.3-6.9l.9-2.4c.1-.3.1-.6 0-.9C66.3 2.2 61.6-1 56.3-1c-4.7 0-8.8 2.6-10.8 6.5-.3 1-.7 1.9-.9 2.9-.9 3.2-.5 6.2 1.3 8.4 1.7 2.1 4.5 3.3 7.9 3.4l31.6.4c.4 0 .7.2.9.5.2.3.2.7.1 1-.2.5-.7.9-1.2.9l-31.9.4c-3.8.2-7.9 3.2-9.3 6.9l-.9 2.4c-.1.3-.1.6 0 .9 1.8 3.2 6.5 6.4 11.8 6.4 4.7 0 8.8-2.6 10.8-6.5.3-1 .7-1.9.9-2.9Z" transform="translate(-44 14) scale(.62)" fill="#f6821f"/>
-        <path d="M45.5 34.5c.9-3.2.5-6.2-1.3-8.4-1.7-2.1-4.5-3.3-7.9-3.4L4.7 22.3c-.4 0-.7-.2-.9-.5-.2-.3-.2-.7-.1-1 .2-.5.7-.9 1.2-.9l31.9-.4c3.8-.2 7.9-3.2 9.3-6.9l.9-2.4c.1-.3.1-.6 0-.9C45.2 6.2 40.5 3 35.2 3c-4.7 0-8.8 2.6-10.8 6.5-.3 1-.7 1.9-.9 2.9-.9 3.2-.5 6.2 1.3 8.4 1.7 2.1 4.5 3.3 7.9 3.4l31.6.4c.4 0 .7.2.9.5.2.3.2.7.1 1-.2.5-.7.9-1.2.9l-31.9.4c-3.8.2-7.9 3.2-9.3 6.9l-.9 2.4c-.1.3-.1.6 0 .9 1.8 3.2 6.5 6.4 11.8 6.4 4.7 0 8.8-2.6 10.8-6.5.3-1 .7-1.9.9-2.9Z" transform="translate(0 8) scale(.6)" fill="#fbad41"/>
-      </svg>
-      <span>Cloudflare</span>
-    </div>
-    <h1 class="cf-title">Memeriksa apakah koneksi situs aman</h1>
-    <div class="cf-card">
+<div class="main-wrapper" role="main">
+  <div class="main-content">
+    <noscript><h2><span id="challenge-error-text">Enable JavaScript and cookies to continue</span></h2></noscript>
+    <div id="cfChallenge" aria-live="polite">
       <div class="cf-spinner" aria-hidden="true"></div>
+      <p class="cf-status" id="gateStatus">Memeriksa apakah koneksi situs aman</p>
+      <p class="cf-sub">Verifikasi keamanan MOUNT STORE — beberapa detik saja.</p>
       <div id="gateWidget" class="cf-widget" data-sitekey="{{.SiteKey}}" data-action="homepage" data-next="{{.Next}}" aria-label="Cloudflare Turnstile"></div>
+      <p class="cf-fail" id="gateFail"></p>
+      <button class="cf-retry" id="gateRetry" type="button">Muat ulang verifikasi</button>
     </div>
-    <p class="cf-status" id="gateStatus" role="status" aria-live="polite" data-tone="muted">Perlu beberapa detik untuk memeriksa keamanan koneksi…</p>
-    <button class="cf-retry" id="gateRetry" type="button">Muat ulang verifikasi</button>
-    <noscript><p class="cf-status">Halaman ini membutuhkan JavaScript. Aktifkan JavaScript lalu muat ulang halaman.</p></noscript>
-  </section>
-</main>
+  </div>
+</div>
 <footer class="cf-footer">
   <span>Performa &amp; keamanan oleh <a href="https://www.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare</a></span>
   <span class="cf-sep" aria-hidden="true"></span>
   <span>ID Ray: {{.RayID}}</span>
 </footer>
-<script src="/static/js/cf-gate.js?v=20261202" defer></script>
+<script>
+// Optik tantangan Cloudflare (managed challenge) seperti situs ber-CF pada
+// umumnya: URL membawa token challenge, config _cf_chl_opt, lalu URL dibersihkan
+// kembali setelah verifikasi berhasil.
+window._cf_chl_opt = {
+  cType: 'managed',
+  cRay: '{{.RayID}}',
+  cZone: '{{.StoreName}}',
+  cUPMDTk: window.location.href,
+  cTTimeMs: 4000
+};
+(function () {
+  try {
+    if (window.history && window.history.replaceState && window.location.search.indexOf('__cf_') !== -1) {
+      var clean = window.location.pathname;
+      var q = window.location.search.replace(/(^|&)(__cf_[^&]*)/g, '').replace(/^&/, '?');
+      if (q && q !== '?') clean += q;
+      window.__cfCleanURL = clean;
+    }
+  } catch (e) {}
+})();
+</script>
+<script src="/static/js/cf-gate.js?v=20261203" defer></script>
 </body>
 </html>

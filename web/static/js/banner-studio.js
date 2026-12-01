@@ -4,8 +4,8 @@
   const ctx = canvas.getContext('2d');
   const $ = (id) => document.getElementById(id);
   const DEFAULT_CONFIG = {
-    width: 1600,
-    height: 600,
+    width: 1200,
+    height: 630,
     background: { color1: '#0b1226', color2: '#1c3aa9', angle: 24 },
     deco: 'glow',
     accent: '#4be5ff',

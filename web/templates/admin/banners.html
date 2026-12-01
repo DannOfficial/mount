@@ -9,6 +9,7 @@
     <div><strong>{{if .Title}}{{.Title}}{{else}}(tanpa judul){{end}}</strong><small>{{.Position}} · urutan {{.Placement}} · {{if .Active}}aktif{{else}}nonaktif{{end}} · {{if .StartsAt}}{{datetime .StartsAt}}{{else}}tanpa awal{{end}} → {{if .EndsAt}}{{datetime .EndsAt}}{{else}}tanpa akhir{{end}}</small></div>
     <div class="card-actions">
       <a href="/admin/banners?edit={{.ID}}" class="text-button">Edit</a>
+      <form method="post" action="/admin/settings/ogimage"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="og_url" value="{{.ImageURL}}"><input type="hidden" name="from" value="/admin/banners"><button class="text-button" type="submit" title="Pakai gambar ini sebagai OG image share WhatsApp/X/Discord">Set OG Image</button></form>
       <form method="post" action="/admin/banners/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input name="confirmation" pattern="HAPUS" placeholder="Ketik HAPUS" aria-label="Konfirmasi HAPUS" required autocomplete="off"><button class="text-button danger-text">Hapus</button></form>
     </div>
   </article>

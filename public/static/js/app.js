@@ -168,6 +168,40 @@
   }
   syncExpanded();
 
+  // Tempatkan menu agar tidak menutupi titik sentuh FAB: membuka ke bawah bila
+  // ruang cukup, atau ke atas (fab tetap diam) bila FAB dekat dasar layar.
+  function placeMenu() {
+    const rect = fab.getBoundingClientRect();
+    let mh = 0;
+    try { mh = menu.offsetHeight || menu.scrollHeight || 0; } catch (e) { mh = 0; }
+    if (!mh) mh = 300;
+    const gap = 12;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    if (mh + gap + 12 > spaceBelow && spaceAbove > mh + gap) {
+      widget.classList.add('cs-menu-up');
+      widget.style.top = 'auto';
+      widget.style.bottom = Math.max(8, window.innerHeight - rect.bottom) + 'px';
+      widget.style.left = Math.max(8, rect.left) + 'px';
+    } else {
+      widget.classList.remove('cs-menu-up');
+      widget.style.bottom = 'auto';
+      widget.style.top = Math.max(8, rect.top) + 'px';
+      widget.style.left = Math.max(8, rect.left) + 'px';
+    }
+  }
+  function restoreWidgetPosition() {
+    widget.classList.remove('cs-menu-up');
+    if (pos && typeof pos.x === 'number' && typeof pos.y === 'number') {
+      applyPos(pos.x, pos.y);
+    } else {
+      widget.style.top = '';
+      widget.style.bottom = '';
+      widget.style.left = '';
+      widget.style.right = '';
+    }
+  }
+
   let dragged = false;
   let startY = 0, startX = 0, startLeft = 0, startTop = 0;
   let activePointer = null;
@@ -189,6 +223,7 @@
     dragged = true;
     fab.classList.add('is-dragging');
     applyPos(startLeft + dx, startTop + dy);
+    if (!menu.hidden) placeMenu();
   });
   function finishGesture(save) {
     if (dragged) {
@@ -210,7 +245,17 @@
       return;
     }
     finishGesture(false);
-    menu.hidden = !menu.hidden;
+    if (menu.hidden) {
+      menu.hidden = false;
+      placeMenu();
+      // Kunci: tekan FAB TIDAK boleh menghantarnya ke menu (mis. "Halaman
+      // Bantuan"). Klik sintetis setelah pointerup disupresi sesaat.
+      suppressNextClick = true;
+      window.setTimeout(() => { suppressNextClick = false; }, 450);
+    } else {
+      menu.hidden = true;
+      restoreWidgetPosition();
+    }
     syncExpanded();
     if (!menu.hidden) popFab();
   });
@@ -234,12 +279,13 @@
   });
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (!menu.hidden) { menu.hidden = true; syncExpanded(); }
+    if (!menu.hidden) { menu.hidden = true; restoreWidgetPosition(); syncExpanded(); }
   });
   document.addEventListener('click', (event) => {
     if (menu.hidden) return;
     if (widget.contains(event.target)) return;
     menu.hidden = true;
+    restoreWidgetPosition();
     syncExpanded();
   });
 })();

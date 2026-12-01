@@ -74,6 +74,11 @@ func (r *Repository) FindPaymentByOrder(orderID string) (*domain.Payment, error)
         err := r.DB.Where("order_id = ?", orderID).First(&payment).Error
         return &payment, err
 }
+func (r *Repository) FindPendingPaymentByProviderRef(reference string) (*domain.Payment, error) {
+        var payment domain.Payment
+        err := r.DB.Where("provider_ref = ? AND status = ?", reference, domain.PaymentPending).Order("created_at ASC").First(&payment).Error
+        return &payment, err
+}
 func (r *Repository) SaveCreatedPayment(payment *domain.Payment) error {
 
         result := r.DB.Model(&domain.Payment{}).Where("order_id = ? AND (invoice_id = '' OR status IN ?)", payment.OrderID, []string{domain.PaymentExpired, domain.PaymentFailed, domain.PaymentCancelled}).

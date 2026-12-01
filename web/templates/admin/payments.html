@@ -74,6 +74,63 @@
   <p class="form-hint" style="margin-top:8px">Cara pakai: deploy <a href="https://github.com/aliahmadnawawi/orderkuota" target="_blank" rel="noopener">orderkuota gateway</a>, ambil token via halaman tools gateway, isi di atas. QRIS statis yang sudah ditempel di kartu atas otomatis dikonversi ke dinamis untuk setiap pesanan.</p>
 </div>
 
+<div class="glass-card form-card qris-config" id="ewallet-gateway-casaku">
+  <h2>Gateway E-Wallet &amp; Bank — Casaku (QRIS dinamis + E-Wallet otomatis)</h2>
+  <p class="microcopy">Casaku (api.casaku.id) mengubah QRIS statis menjadi QRIS dinamis otomatis lewat aplikasi listener Android, mendukung metode <strong>qris</strong> dan <strong>ewallet</strong> (DANA, GoPay, OVO, ShopeePay, LinkAja), plus webhook ber-signature. Kredensial diambil dari halaman <em>API Keys</em> &amp; <em>QRIS Saya</em> di casaku.id.</p>
+  <p>Status: {{if .CasakuGateway.Active}}<strong style="color:var(--success)">AKTIF — invoice QRIS/E-Wallet otomatis via Casaku</strong>{{else}}<strong style="color:var(--warning)">NONAKTIF — isi License Key + QR ID di bawah</strong>{{end}}</p>
+  <dl class="definition-list">
+    <div><dt>Webhook Casaku</dt><dd><code>{{.CasakuGateway.WebhookURL}}</code> — daftarkan di halaman <em>Webhook Developer</em> casaku.id</dd></div>
+    <div><dt>Verifikasi signature</dt><dd><code>X-Casaku-Signature: sha256=…</code> — HMAC-SHA256 body mentah dengan Webhook Secret</dd></div>
+    <div><dt>Format payload</dt><dd><code>{"transactionId":"CSK-…","amount":55000,"status":"paid","paidAt":"…"}</code></dd></div>
+  </dl>
+  <form method="post" action="/admin/payments/ewallet-gateway">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="ewallet_gateway_provider" value="casaku">
+    <div class="form-grid">
+      <label><span>License Key (x-license-key)</span><input type="password" name="casaku_license_key" placeholder="License Key dari casaku.id/api-keys" value="{{.CasakuGateway.LicenseKey}}"></label>
+      <label><span>QR ID (id QRIS merchant, UUID)</span><input type="text" name="casaku_qr_id" placeholder="986b2a0a-5c95-…" value="{{.CasakuGateway.QRID}}"></label>
+      <label><span>Webhook Secret</span><input type="password" name="casaku_webhook_secret" placeholder="Webhook Secret dari casaku.id/api-keys" value="{{.CasakuGateway.WebhookSecret}}"></label>
+      <label><span>Package ID aplikasi (dipisah koma)</span><input type="text" name="casaku_package_ids" placeholder="id.dana, id.gopay.consumer" value="{{.CasakuGateway.PackageIDs}}"></label>
+      <label><span>Account ID E-Wallet (opsional — menu E-Wallet &amp; Bank)</span><input type="text" name="casaku_ewallet_account_id" placeholder="ID akun tujuan untuk metode ewallet" value="{{.CasakuGateway.AccountID}}"></label>
+      <label><span>Base URL (default https://api.casaku.id)</span><input type="url" name="casaku_base_url" placeholder="https://api.casaku.id" value="{{.CasakuGateway.BaseURL}}"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="button button-primary" type="submit">Simpan Casaku</button>
+      <button class="button button-ghost" type="submit" formaction="/admin/payments/ewallet-gateway-test">Tes Listener (cek perangkat)</button>
+    </div>
+  </form>
+  <p class="form-hint" style="margin-top:8px">Catatan: QRIS MOUNT STORE memakai gateway pertama yang AKTIF — urutannya Casaku → Dongtube → orderkuota → QRIS statis + kode unik lokal.</p>
+</div>
+
+<div class="glass-card form-card qris-config" id="ewallet-gateway-dongtube">
+  <h2>Gateway QRIS Otomatis — Dongtube Payment (dongtube.us.ci)</h2>
+  <p class="microcopy">Dongtube membuat invoice QRIS dinamis per pesanan (batas 30/menit), status dicek otomatis berkala + webhook <code>invoice.paid</code>. API Key diambil di halaman <em>Profil → Keamanan &amp; Integrasi</em> dongtube.us.ci.</p>
+  <p>Status: {{if .DongtubeGateway.Active}}<strong style="color:var(--success)">AKTIF — invoice QRIS otomatis via Dongtube</strong>{{else}}<strong style="color:var(--warning)">NONAKTIF — isi API Key di bawah</strong>{{end}}</p>
+  <dl class="definition-list">
+    <div><dt>Webhook Dongtube</dt><dd><code>{{.DongtubeGateway.WebhookURL}}</code> — atur URL webhook di halaman Profil dongtube</dd></div>
+    <div><dt>Verifikasi signature</dt><dd><code>X-Signature: sha256=…</code> — HMAC-SHA256 body mentah dengan API Key</dd></div>
+    <div><dt>Format payload</dt><dd><code>{"event":"invoice.paid","invoice_id":"…","total":55000,"status":"paid","paid_at":…}</code></dd></div>
+  </dl>
+  <form method="post" action="/admin/payments/ewallet-gateway">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="ewallet_gateway_provider" value="dongtube">
+    <div class="form-grid">
+      <label><span>API Key (X-API-Key)</span><input type="password" name="dongtube_api_key" placeholder="API Key dongtube.us.ci" value="{{.DongtubeGateway.APIKey}}"></label>
+      <label><span>Base URL (default https://dongtube.us.ci)</span><input type="url" name="dongtube_base_url" placeholder="https://dongtube.us.ci" value="{{.DongtubeGateway.BaseURL}}"></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="button button-primary" type="submit">Simpan Dongtube</button>
+      <button class="button button-ghost" type="submit" formaction="/admin/payments/ewallet-gateway-test">Tes Saldo Dongtube</button>
+    </div>
+  </form>
+  <p class="form-hint" style="margin-top:8px">Bonus: API yang sama menyediakan pencairan ke E-Wallet (DANA/GoPay/OVO/LinkAja/ShopeePay) dan rekening bank via <code>/api/v1/topup/*</code> — bisa dipakai untuk cairkan saldo di kemudian hari.</p>
+</div>
+
+<div class="glass-card form-card qris-config">
+  <h2>E-Wallet &amp; Bank manual — Link DANA / GoPay / rekening pribadi</h2>
+  <p class="microcopy">Kanal manual tanpa gateway: tambahkan metode bertipe <strong>E-Wallet</strong> atau <strong>Transfer Bank / VA</strong> di form di bawah, isi nomor tujuan (nomor HP untuk DANA/GoPay, nomor rekening untuk bank, atau Link DANA <code>https://link.dana.id/…</code>) beserta atas nama. Pembeli melihat nomor/tautan tersebut di halaman pembayaran lalu menekan "Saya Sudah Bayar".</p>
+</div>
+
 <div class="glass-card form-card qris-config">
   <h2>QRIS v2 — generator &amp; pratinjau</h2>
   <p class="microcopy">Tempel string QRIS (payload EMV) dari QR statis merchant kamu. Masukkan nominal untuk meng-generate QRIS dinamis — nominal disuntikkan otomatis ke tag 54 dan CRC dihitung ulang. Pratinjau QR digambar di canvas beserta data lengkap merchant.</p>

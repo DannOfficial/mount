@@ -27,6 +27,12 @@
       if (best) {
         best.classList.add('is-active');
         best.setAttribute('aria-current', 'page');
+        // Strip pill fixed: pastikan pill aktif terlihat (scroll horizontal internal).
+        if (nav.classList.contains('admin-mobile-nav')) {
+          window.setTimeout(() => {
+            try { best.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) { nav.scrollLeft = best.offsetLeft - 14; }
+          }, 60);
+        }
       }
     });
   }

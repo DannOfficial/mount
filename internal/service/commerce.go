@@ -14,6 +14,8 @@ import (
         "log"
         "mountstore/internal/config"
         "mountstore/internal/domain"
+        "mountstore/internal/payment/casaku"
+        "mountstore/internal/payment/dongtube"
         "mountstore/internal/payment/qrisgateway"
         "mountstore/internal/payment/qrisv2"
         "mountstore/internal/payout/hotelmurah"
@@ -219,7 +221,7 @@ func (s *CommerceService) ensureQRISPayment(order *domain.Order, paymentRecord *
                 return fmt.Errorf("data pesanan atau pembayaran tidak tersedia")
         }
         base := strings.TrimSpace(s.settings.String("qris_v2_string", ""))
-        if base == "" {
+        if base == "" && !casaku.ConfigFromSettings(s.settings).Active() && !dongtube.ConfigFromSettings(s.settings).Active() {
                 paymentRecord.Status = domain.PaymentDisabled
                 paymentRecord.Instructions = "QRIS belum dikonfigurasi admin. Admin perlu menempel string QRIS di halaman Metode Pembayaran."
                 if err := s.repo.DisablePayment(order.ID); err != nil {
@@ -234,9 +236,55 @@ func (s *CommerceService) ensureQRISPayment(order *domain.Order, paymentRecord *
         paymentRecord.MethodCode = "qris"
         paymentRecord.ChannelType = "qr"
         paymentRecord.ChannelName = s.QRISMerchantName()
-        // Prioritas: gateway QRIS otomatis (orderkuota/orkut-compatible).
-        // QRIS dinamis ber-kode unik dibuat via gateway dan statusnya dicek
-        // otomatis tiap beberapa detik — tanpa verifikasi manual admin.
+        // Prioritas 1: gateway Casaku (QRIS dinamis / e-wallet, webhook ber-signature).
+        casakuCfg := casaku.ConfigFromSettings(s.settings)
+        if casakuCfg.Active() {
+                genCtx, cancelGen := context.WithTimeout(context.Background(), 12*time.Second)
+                result, err := casaku.Generate(genCtx, casakuCfg, order.Total, "qris")
+                cancelGen()
+                if err == nil {
+                        paymentRecord.ProviderRef = result.Reference
+                        paymentRecord.Amount = firstPositive(result.Total, order.Total)
+                        paymentRecord.QRString = result.QRString
+                        paymentRecord.ChannelCode = "casaku"
+                        paymentRecord.ChannelName = "QRIS Otomatis (Casaku)"
+                        if !result.ExpiresAt.IsZero() {
+                                paymentRecord.ExpiresAt = &result.ExpiresAt
+                        }
+                        if result.QRString != "" {
+                                paymentRecord.Instructions = "Scan QR QRIS dinamis Casaku ini dari aplikasi bank atau e-wallet apa pun. Pembayaran terverifikasi OTOMATIS — tanpa konfirmasi manual."
+                        } else if result.CheckoutURL != "" {
+                                paymentRecord.Instructions = "Selesaikan pembayaran lewat tautan Casaku berikut: " + result.CheckoutURL
+                        }
+                        paymentRecord.Status = domain.PaymentPending
+                        paymentRecord.UpdatedAt = now
+                        return s.repo.SaveCreatedPayment(paymentRecord)
+                }
+                log.Printf("[qris] casaku generate gagal (coba gateway berikutnya): %v", err)
+        }
+        // Prioritas 2: gateway Dongtube (invoice QRIS otomatis).
+        dongtubeCfg := dongtube.ConfigFromSettings(s.settings)
+        if dongtubeCfg.Active() {
+                genCtx, cancelGen := context.WithTimeout(context.Background(), 12*time.Second)
+                result, err := dongtube.Invoice(genCtx, dongtubeCfg, order.Total)
+                cancelGen()
+                if err == nil {
+                        paymentRecord.ProviderRef = result.Reference
+                        paymentRecord.Amount = firstPositive(result.Total, order.Total)
+                        paymentRecord.QRString = "" // QR tersedia sebagai gambar URL, diproxy di /orders/:id/qr.png
+                        paymentRecord.ChannelCode = "dongtube:" + result.QRImageURL
+                        paymentRecord.ChannelName = "QRIS Otomatis (Dongtube)"
+                        if !result.ExpiresAt.IsZero() {
+                                paymentRecord.ExpiresAt = &result.ExpiresAt
+                        }
+                        paymentRecord.Instructions = "Scan QR QRIS dinamis Dongtube ini dari aplikasi bank atau e-wallet apa pun. Pembayaran terverifikasi OTOMATIS — tanpa konfirmasi manual."
+                        paymentRecord.Status = domain.PaymentPending
+                        paymentRecord.UpdatedAt = now
+                        return s.repo.SaveCreatedPayment(paymentRecord)
+                }
+                log.Printf("[qris] dongtube invoice gagal (coba gateway berikutnya): %v", err)
+        }
+        // Prioritas 3: gateway QRIS otomatis (orderkuota/orkut-compatible).
         gatewayCfg := qrisgateway.ConfigFromSettings(s.settings)
         if gatewayCfg.Active() {
                 gatewayAmount := s.qrisAmountFor(order)
@@ -262,6 +310,14 @@ func (s *CommerceService) ensureQRISPayment(order *domain.Order, paymentRecord *
                 // Gateway gagal: lanjut fallback QRIS statis + kode unik lokal.
                 log.Printf("[qris] gateway generate gagal (fallback statis lokal): %v", err)
         }
+        if base == "" {
+                paymentRecord.Status = domain.PaymentDisabled
+                paymentRecord.Instructions = "Semua gateway QRIS gagal dan string QRIS statis belum diatur."
+                if err := s.repo.DisablePayment(order.ID); err != nil {
+                        return err
+                }
+                return ErrPaymentDisabled
+        }
         payload, err := qrisv2.BuildDynamic(base, amount)
         if err != nil {
                 return err
@@ -279,6 +335,15 @@ func (s *CommerceService) ensureQRISPayment(order *domain.Order, paymentRecord *
 
 func (s *CommerceService) EnsureQRISPayment(ctx context.Context, order *domain.Order, paymentRecord *domain.Payment) error {
         return s.ensureQRISPayment(order, paymentRecord)
+}
+
+func firstPositive(values ...int64) int64 {
+        for _, v := range values {
+                if v > 0 {
+                        return v
+                }
+        }
+        return 0
 }
 
 func formatIDR(amount int64) string {
@@ -722,6 +787,101 @@ func (s *CommerceService) HandleQRISWebhook(ctx context.Context, raw []byte, sig
         }
         return nil
 }
+// HandleCasakuWebhook memproses webhook lunas dari Casaku. Signature diheader
+// X-Casaku-Signature = HMAC-SHA256 hex dari body mentah memakai webhook secret.
+func (s *CommerceService) HandleCasakuWebhook(ctx context.Context, raw []byte, signature string) error {
+        cfg := casaku.ConfigFromSettings(s.settings)
+        if cfg.WebhookSecret == "" {
+                return fmt.Errorf("webhook Casaku belum dikonfigurasi (secret kosong)")
+        }
+        if !casaku.VerifyWebhook(cfg.WebhookSecret, raw, signature) {
+                _ = s.repo.RecordRejectedWebhook("casaku", "invalid_signature")
+                return ErrWebhookSignature
+        }
+        payload, err := casaku.ParseWebhook(raw)
+        if err != nil {
+                _ = s.repo.RecordRejectedWebhook("casaku", "invalid_payload")
+                return ErrWebhookPayload
+        }
+        status := strings.ToLower(strings.TrimSpace(payload.Status))
+        if status != "" && status != "paid" {
+                // Bukan event lunas (pending/cancel/expired) — cukup terima.
+                return nil
+        }
+        return s.settleWebhookPaid(ctx, raw, "casaku", payload.TransactionID, payload.Amount, payload.PaidAt)
+}
+
+// HandleDongtubeWebhook memproses webhook lunas dari Dongtube. Signature
+// diheader X-Signature = "sha256=" + HMAC-SHA256 hex dari body mentah (API key).
+func (s *CommerceService) HandleDongtubeWebhook(ctx context.Context, raw []byte, signature string) error {
+        cfg := dongtube.ConfigFromSettings(s.settings)
+        if cfg.APIKey == "" {
+                return fmt.Errorf("webhook Dongtube belum dikonfigurasi (API key kosong)")
+        }
+        if !dongtube.VerifyWebhook(cfg.APIKey, raw, signature) {
+                _ = s.repo.RecordRejectedWebhook("dongtube", "invalid_signature")
+                return ErrWebhookSignature
+        }
+        payload, err := dongtube.ParseWebhook(raw)
+        if err != nil {
+                _ = s.repo.RecordRejectedWebhook("dongtube", "invalid_payload")
+                return ErrWebhookPayload
+        }
+        status := strings.ToLower(strings.TrimSpace(payload.Status))
+        if status != "" && status != "paid" {
+                return nil
+        }
+        timestamp := ""
+        if payload.PaidAt > 0 {
+                timestamp = time.Unix(payload.PaidAt, 0).UTC().Format(time.RFC3339)
+        }
+        amount := firstPositive(payload.Total, payload.Amount)
+        return s.settleWebhookPaid(ctx, raw, "dongtube", payload.InvoiceID, amount, timestamp)
+}
+
+// settleWebhookPaid mencatat event webhook lalu melunasi pembayaran yang
+// cocok dengan referensi gateway (provider_ref) — aman diulang (idempotent).
+func (s *CommerceService) settleWebhookPaid(ctx context.Context, raw []byte, provider, reference string, amount int64, timestamp string) error {
+        reference = strings.TrimSpace(reference)
+        if reference == "" {
+                _ = s.repo.RecordRejectedWebhook(provider, "missing_reference")
+                return ErrWebhookPayload
+        }
+        if amount <= 0 {
+                // Nominal tidak tersedia di webhook: ambil dari pembayaran pending
+                // yang cocok supaya pencocokan ApplyQRISPayment tetap valid.
+                if pending, err := s.repo.FindPendingPaymentByProviderRef(reference); err == nil && pending != nil {
+                        amount = pending.Amount
+                }
+        }
+        if amount <= 0 {
+                _ = s.repo.RecordRejectedWebhook(provider, "missing_amount")
+                return ErrWebhookPayload
+        }
+        eventID := provider + "-" + reference
+        bodySum := sha256.Sum256(raw)
+        record := &domain.WebhookEvent{
+                ID: uuid.NewString(), Provider: provider, EventID: eventID,
+                SignatureValid: true, BodyHash: hex.EncodeToString(bodySum[:]), Status: "received",
+                ReceivedAt: s.now().UTC(),
+        }
+        qrisPayload := qrisWebhookPayload{Event: "payment.paid", Amount: amount, Reference: reference, Timestamp: timestamp}
+        orderID, _, err := s.repo.ProcessWebhookEvent(record, func(tx *gorm.DB) (string, error) {
+                return s.applyQRISEvent(tx, qrisPayload.Event, qrisPayload)
+        })
+        if err != nil {
+                if errors.Is(err, repository.ErrWebhookConflict) {
+                        return nil // sudah diproses sebelumnya — idempotent
+                }
+                return err
+        }
+        if orderID != "" {
+                s.notifyPayment(orderID)
+        }
+        _ = ctx
+        return nil
+}
+
 func (s *CommerceService) applyQRISEvent(tx *gorm.DB, eventType string, payload qrisWebhookPayload) (string, error) {
         switch eventType {
         case "test.ping":
@@ -1402,6 +1562,8 @@ func (s *CommerceService) ReconcilePayments(ctx context.Context) error {
         }
         now := s.now().UTC()
         gatewayCfg := qrisgateway.ConfigFromSettings(s.settings)
+        casakuCfg := casaku.ConfigFromSettings(s.settings)
+        dongtubeCfg := dongtube.ConfigFromSettings(s.settings)
         for i := range payments {
                 if payments[i].Provider != QRISProvider {
                         continue
@@ -1413,22 +1575,26 @@ func (s *CommerceService) ReconcilePayments(ctx context.Context) error {
                                 s.orderEvent("payment_expired", orderID)
                         }
                 }
-                // Verifikasi otomatis via gateway QRIS (orderkuota): pembayaran
-                // yang sudah dibayar langsung dilunasi tanpa aksi admin.
-                if gatewayCfg.Active() && payments[i].ProviderRef != "" && payments[i].Status == domain.PaymentPending {
-                        paid, _, checkErr := qrisgateway.Check(ctx, gatewayCfg, payments[i].ProviderRef)
-                        if checkErr == nil && paid {
-                                paidAt := s.now().UTC()
-                                verified := repository.VerifiedQRISPayment{
-                                        Amount: payments[i].Amount, Reference: payments[i].ID,
-                                        Status: domain.PaymentPaid, PaidAt: &paidAt,
-                                }
-                                orderID, changed, applyErr := s.repo.ApplyQRISPayment(nil, verified)
-                                if applyErr == nil && changed && orderID != "" {
-                                        s.notifyPayment(orderID)
-                                }
-                        } else if checkErr != nil {
-                                log.Printf("[qris] gateway check %s gagal: %v", payments[i].ID, checkErr)
+                if payments[i].Status != domain.PaymentPending || payments[i].ProviderRef == "" {
+                        continue
+                }
+                // Verifikasi otomatis via gateway QRIS terpasang: pembayaran yang
+                // sudah dibayar langsung dilunasi tanpa aksi admin.
+                switch {
+                case payments[i].ChannelCode == "casaku":
+                        if casakuCfg.Active() {
+                                paid, _, checkErr := casaku.Check(ctx, casakuCfg, payments[i].ProviderRef)
+                                s.settleGatewayPayment(payments[i], paid, checkErr, "casaku")
+                        }
+                case strings.HasPrefix(payments[i].ChannelCode, "dongtube"):
+                        if dongtubeCfg.Active() {
+                                paid, _, checkErr := dongtube.Check(ctx, dongtubeCfg, payments[i].ProviderRef)
+                                s.settleGatewayPayment(payments[i], paid, checkErr, "dongtube")
+                        }
+                default:
+                        if gatewayCfg.Active() {
+                                paid, _, checkErr := qrisgateway.Check(ctx, gatewayCfg, payments[i].ProviderRef)
+                                s.settleGatewayPayment(payments[i], paid, checkErr, "orderkuota")
                         }
                 }
                 select {
@@ -1438,6 +1604,27 @@ func (s *CommerceService) ReconcilePayments(ctx context.Context) error {
                 }
         }
         return nil
+}
+
+// settleGatewayPayment melunasi pembayaran yang terkonfirmasi lunas oleh
+// gateway eksternal (Casaku / Dongtube / orderkuota).
+func (s *CommerceService) settleGatewayPayment(payment domain.Payment, paid bool, checkErr error, gateway string) {
+        if checkErr != nil {
+                log.Printf("[qris] gateway %s check %s gagal: %v", gateway, payment.ID, checkErr)
+                return
+        }
+        if !paid {
+                return
+        }
+        paidAt := s.now().UTC()
+        verified := repository.VerifiedQRISPayment{
+                Amount: payment.Amount, Reference: payment.ID,
+                Status: domain.PaymentPaid, PaidAt: &paidAt,
+        }
+        orderID, changed, applyErr := s.repo.ApplyQRISPayment(nil, verified)
+        if applyErr == nil && changed && orderID != "" {
+                s.notifyPayment(orderID)
+        }
 }
 func (s *CommerceService) completeWalletTopup(order *domain.Order) error {
         credited, err := s.repo.CompleteWalletTopup(order.ID, order.UserID, order.Total, order.OrderNumber)
