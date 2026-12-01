@@ -1,0 +1,10 @@
+{
+  "name": "mount-store",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd /home/z/my-project/mount-store && exec /home/z/my-project/bin/mountstore",
+    "start": "cd /home/z/my-project/mount-store && exec /home/z/my-project/bin/mountstore",
+    "build": "echo 'Go binary already built at /home/z/my-project/bin/mountstore'"
+  }
+}
