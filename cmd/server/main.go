@@ -33,10 +33,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("configuration: %v", err)
 	}
-	if isServerless() && !database.RemoteEnabled() {
-		if _, err := seed.WriteTo(cfg.DBPath); err != nil {
-			log.Fatalf("seed: %v", err)
-		}
+	if _, err := seed.WriteTo(cfg.DBPath); err != nil {
+		log.Fatalf("seed: %v", err)
 	}
 	db, err := database.Open(cfg.DBPath)
 	if err != nil {

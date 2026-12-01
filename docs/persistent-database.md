@@ -60,3 +60,11 @@ curl -s https://www.mountstore.my.id/healthz
 
 Kalau `LIBSQL_URL` salah, boot akan gagal dengan pesan `koneksi libsql gagal`
 di log function — perbaiki URL-nya lalu deploy ulang.
+
+## Pemulihan otomatis di server/VPS lokal
+
+Mulai versi ini, saat aplikasi dijalankan langsung (bukan serverless), jika
+file database di `DB_PATH` tidak ada, katalog dari seed ter-embed (produk,
+kategori, pengaturan, akun admin) otomatis disalin ke lokasi tersebut saat
+boot. Database yang sudah ada tidak pernah ditimpa. Akun admin juga selalu
+dibuat/dipromosikan ulang dari `ADMIN_EMAIL` + `ADMIN_PASSWORD` setiap boot.
