@@ -10,25 +10,32 @@
     if (num >= 1e9) return 'Rp' + (num / 1e9).toFixed(1).replace('.0', '') + ' M';
     if (num >= 1e6) return 'Rp' + (num / 1e6).toFixed(1).replace('.0', '') + ' jt';
     if (num >= 1e3) return 'Rp' + Math.round(num / 1e3) + ' rb';
-    return 'Rp' + Math.round(num);
+    return 'Rp' + num;
   }
   function drawTrend(container, points) {
     const w = 640, h = 220, pad = { t: 16, r: 14, b: 30, l: 52 };
     const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, class: 'chart-svg', role: 'img', 'aria-label': 'Grafik pendapatan 14 hari' });
     const innerW = w - pad.l - pad.r, innerH = h - pad.t - pad.b;
-    const maxValue = Math.max(...points.map((p) => Math.max(Number(p.revenue) || 0, 0)), 0);\n    const max = maxValue > 0 ? maxValue : 1;
+    const max = Math.max(...points.map((p) => Math.max(p.revenue, 0)), 1);
     const stepX = innerW / Math.max(points.length - 1, 1);
     const y = (v) => pad.t + innerH - (v / max) * innerH;
     const x = (i) => pad.l + i * stepX;
     for (let g = 0; g <= 4; g++) {
       const gy = pad.t + (innerH / 4) * g;
       svg.appendChild(el('line', { x1: pad.l, x2: w - pad.r, y1: gy, y2: gy, class: 'chart-grid' }));
-      svg.appendChild(Object.assign(el('text', { x: pad.l - 8, y: gy + 4, class: 'chart-axis-text', 'text-anchor': 'end' }), { textContent: fmtMoney(maxValue > 0 ? max - (max / 4) * g : 0) }));
+      svg.appendChild(Object.assign(el('text', { x: pad.l - 8, y: gy + 4, class: 'chart-axis-text', 'text-anchor': 'end' }), { textContent: fmtMoney(max - (max / 4) * g) }));
     }
     const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.revenue).toFixed(1)}`).join(' ');
-    const area = `${pad.l},${pad.t + innerH} ${line} ${x(points.length - 1)},${pad.t + innerH}`;
-    svg.appendChild(el('polygon', { points: area, class: 'chart-area' }));
-    svg.appendChild(el('polyline', { points: line, class: 'chart-line' }));
+    if (points.length === 1) {
+      const py = y(points[0].revenue);
+      svg.appendChild(el('line', { x1: pad.l, x2: w - pad.r, y1: py, y2: py, class: 'chart-line' }));
+      svg.appendChild(el('circle', { cx: pad.l + innerW / 2, cy: py, r: 5, class: 'chart-dot' }));
+      svg.appendChild(Object.assign(el('text', { x: pad.l + innerW / 2, y: py - 12, class: 'chart-axis-text', 'text-anchor': 'middle' }), { textContent: fmtMoney(points[0].revenue) }));
+    } else {
+      const area = `${pad.l},${pad.t + innerH} ${line} ${x(points.length - 1)},${pad.t + innerH}`;
+      svg.appendChild(el('polygon', { points: area, class: 'chart-area' }));
+      svg.appendChild(el('polyline', { points: line, class: 'chart-line' }));
+    }
     points.forEach((p, i) => {
       svg.appendChild(el('circle', { cx: x(i), cy: y(p.revenue), r: 3, class: 'chart-dot' }));
       if (i % 2 === 0) {
@@ -99,40 +106,60 @@
       return data;
     } catch { return null; }
   }
+  function emptyState(container, message) {
+    if (!container) return;
+    const box = document.createElement('div');
+    box.className = 'chart-empty';
+    box.innerHTML = '<div class="chart-empty-icon">◈</div><strong>Belum ada data</strong><span>' + message + '</span>';
+    container.appendChild(box);
+  }
   function init() {
     const daily = readJSON('chartDailyData');
     const trendHost = document.getElementById('chartTrend');
-    if (trendHost && Array.isArray(daily) && daily.length) {
-      drawTrend(trendHost, daily);
-      const last7 = daily.slice(-7).reduce((sum, p) => sum + p.revenue, 0);
-      const prev7 = daily.slice(-14, -7).reduce((sum, p) => sum + p.revenue, 0);
-      const deltaHost = document.getElementById('chartTrendDelta');
-      if (deltaHost) {
-        if (prev7 === 0) deltaHost.textContent = last7 > 0 ? '7 hari terakhir: ' + fmtMoney(last7) : 'Belum ada transaksi';
-        else {
-          const pct = Math.round(((last7 - prev7) / prev7) * 100);
-          deltaHost.textContent = `7 hari terakhir ${fmtMoney(last7)} (${pct >= 0 ? '+' : ''}${pct}% vs minggu lalu)`;
-          deltaHost.classList.add(pct >= 0 ? 'chart-up' : 'chart-down');
+    if (trendHost) {
+      const hasRevenue = Array.isArray(daily) && daily.some((p) => Number(p.revenue) > 0);
+      if (hasRevenue) {
+        drawTrend(trendHost, daily);
+        const last7 = daily.slice(-7).reduce((sum, p) => sum + p.revenue, 0);
+        const prev7 = daily.slice(-14, -7).reduce((sum, p) => sum + p.revenue, 0);
+        const deltaHost = document.getElementById('chartTrendDelta');
+        if (deltaHost) {
+          if (prev7 === 0) deltaHost.textContent = '7 hari terakhir: ' + fmtMoney(last7);
+          else {
+            const pct = Math.round(((last7 - prev7) / prev7) * 100);
+            deltaHost.textContent = `7 hari terakhir ${fmtMoney(last7)} (${pct >= 0 ? '+' : ''}${pct}% vs minggu lalu)`;
+            deltaHost.classList.add(pct >= 0 ? 'chart-up' : 'chart-down');
+          }
         }
+      } else {
+        emptyState(trendHost, 'Belum ada transaksi 14 hari terakhir — grafik muncul otomatis setelah pesanan pertama.');
       }
     }
     const statuses = readJSON('chartStatusData');
     const donutHost = document.getElementById('chartStatusDonut');
-    if (donutHost && Array.isArray(statuses) && statuses.length) drawDonut(donutHost, statuses);
+    if (donutHost) {
+      if (Array.isArray(statuses) && statuses.length) drawDonut(donutHost, statuses);
+      else emptyState(donutHost, 'Belum ada pesanan dengan status.');
+    }
     const products = readJSON('chartTopProductsData');
     const productsHost = document.getElementById('chartTopProducts');
-    if (productsHost && Array.isArray(products) && products.length) {
-      drawBars(productsHost, products, (v) => v + 'x');
-      const revenueHost = document.getElementById('chartTopProductsRevenue');
-      if (revenueHost) {
-        const total = products.reduce((sum, s) => sum + (s.revenue || 0), 0);
-        revenueHost.textContent = 'Nilai transaksi terlaris: ' + fmtMoney(total);
+    if (productsHost) {
+      if (Array.isArray(products) && products.length) {
+        drawBars(productsHost, products, (v) => v + 'x');
+        const revenueHost = document.getElementById('chartTopProductsRevenue');
+        if (revenueHost) {
+          const total = products.reduce((sum, s) => sum + (s.revenue || 0), 0);
+          revenueHost.textContent = 'Nilai transaksi terlaris: ' + fmtMoney(total);
+        }
+      } else {
+        emptyState(productsHost, 'Produk terlaris muncul setelah penjualan pertama.');
       }
     }
     const categories = readJSON('chartTopCategoriesData');
     const catHost = document.getElementById('chartTopCategories');
-    if (catHost && Array.isArray(categories) && categories.length) {
-      drawBars(catHost, categories, (v) => v + 'x');
+    if (catHost) {
+      if (Array.isArray(categories) && categories.length) drawBars(catHost, categories, (v) => v + 'x');
+      else emptyState(catHost, 'Kategori terlaris muncul setelah penjualan pertama.');
     }
   }
   if (document.readyState === 'loading') {

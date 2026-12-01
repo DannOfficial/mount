@@ -359,8 +359,8 @@
     const submitButton = saveForm.querySelector('button[type="submit"]');
     if (submitButton) submitButton.disabled = true;
     try {
-      // render() is async because the selected logo may still be loading.
-      // Wait for the final canvas paint before serializing the PNG.
+      
+      
       await render();
       const imageData = canvas.toDataURL('image/png');
       if (!imageData.startsWith('data:image/png;base64,') || imageData.length < 100) {

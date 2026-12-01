@@ -1,11 +1,4 @@
-/* MOUNT STORE realtime layer.
- *
- * - Order/payment pages (data-order-id on <body>) stream live status changes
- *   for that one order: when Kasera confirms (or expires) a payment, the page
- *   refreshes itself — no polling, no manual reload.
- * - Admin pages stream /admin/api/events: every order event shows a toast and
- *   safely refreshes the page when the admin is not typing.
- */
+
 (() => {
   if (!('EventSource' in window)) return;
 
@@ -45,7 +38,7 @@
     topup_success: 'saldo masuk'
   };
 
-  // --- Customer: live order + payment page -------------------------------
+  
   const orderID = document.body.dataset.orderId;
   if (orderID) {
     const source = new EventSource(`/api/v1/orders/${encodeURIComponent(orderID)}/events`);
@@ -62,7 +55,7 @@
     return;
   }
 
-  // --- Admin console ------------------------------------------------------
+  
   if (!document.body.classList.contains('admin-page')) return;
   const source = new EventSource('/admin/api/events');
   source.addEventListener('update', (event) => {
@@ -73,7 +66,7 @@
       toast(`Pesanan ${payload.order_number || ''} — ${label}.`, payload.event === 'payment_success' ? 'success' : 'info');
       if (safeToRefresh()) refreshSoon(1200);
     } else if (payload.type === 'notification') {
-      // notification events are handled by app.js badge logic
+      
     }
   });
   window.addEventListener('beforeunload', () => source.close());

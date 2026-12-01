@@ -4,18 +4,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070b18">
+  <title>{{.Title}}</title>
   <meta name="description" content="{{settingValue (index .Settings "store_description")}}">
+  <meta name="keywords" content="{{if settingValue (index .Settings "seo_keywords")}}{{settingValue (index .Settings "seo_keywords")}}{{else}}mount store, top up game murah, diamond mobile legends, uc pubg mobile, diamond free fire, robux roblox, genshin impact, honor of kings, valorant, voucher game, top up ewallet, pembayaran qris{{end}}">
+  <meta name="author" content="{{settingValue (index .Settings "store_name")}}">
+  {{if eq .PageClass "admin-page"}}<meta name="robots" content="noindex, nofollow, noarchive">{{else if or (eq .PageClass "auth-page") (eq .PageClass "maintenance-page")}}<meta name="robots" content="noindex, follow">{{else}}<meta name="robots" content="index, follow">{{end}}
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#070b18">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  {{if and .CanonicalPath (ne .PageClass "admin-page")}}<link rel="canonical" href="{{safeURL .AppURL}}{{safeURL .CanonicalPath}}">
+  <meta property="og:url" content="{{safeURL .AppURL}}{{safeURL .CanonicalPath}}">{{end}}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{settingValue (index .Settings "store_name")}}">
+  <meta property="og:locale" content="id_ID">
   <meta property="og:title" content="{{.Title}}">
   <meta property="og:description" content="{{settingValue (index .Settings "store_description")}}">
-  {{if .OGImageURL}}<meta property="og:image" content="{{if hasPrefix .OGImageURL "http"}}{{safeURL .OGImageURL}}{{else}}{{safeURL .AppURL}}{{safeURL .OGImageURL}}{{end}}">{{end}}
-  <meta name="twitter:card" content="{{if .OGImageURL}}summary_large_image{{else}}summary{{end}}">
-  {{if .OGImageURL}}<meta name="twitter:image" content="{{if hasPrefix .OGImageURL "http"}}{{safeURL .OGImageURL}}{{else}}{{safeURL .AppURL}}{{safeURL .OGImageURL}}{{end}}">{{end}}
-  <title>{{.Title}}</title>
+  {{$ogimg := ""}}
+  {{if .OGImageURL}}{{$ogimg = .OGImageURL}}{{else}}{{$ogimg = "/static/images/og-default.png"}}{{end}}
+  {{if hasPrefix $ogimg "http"}}<meta property="og:image" content="{{safeURL $ogimg}}"><meta name="twitter:image" content="{{safeURL $ogimg}}">{{else}}<meta property="og:image" content="{{safeURL .AppURL}}{{safeURL $ogimg}}"><meta name="twitter:image" content="{{safeURL .AppURL}}{{safeURL $ogimg}}">{{end}}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{.Title}}">
+  <meta name="twitter:description" content="{{settingValue (index .Settings "store_description")}}">
+  <meta name="application-name" content="MOUNT STORE">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MOUNT STORE">
+  <meta name="msapplication-TileColor" content="#070b18">
+  <meta name="msapplication-navbutton-color" content="#070b18">
+  <link rel="manifest" href="/static/site.webmanifest">
   {{if .FaviconURL}}<link rel="icon" href="{{safeURL .FaviconURL}}" type="{{if hasSuffix .FaviconURL ".svg"}}image/svg+xml{{else}}image/png{{end}}">
-  <link rel="apple-touch-icon" href="{{safeURL .FaviconURL}}">{{if ne .FaviconURL .LogoURL}}{{if .LogoURL}}<link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{end}}{{end}}{{else if .LogoURL}}<link rel="icon" href="{{safeURL .LogoURL}}"><link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{else}}<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/images/ant-happy.svg">{{end}}
+  <link rel="apple-touch-icon" href="{{safeURL .FaviconURL}}">{{if ne .FaviconURL .LogoURL}}{{if .LogoURL}}<link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{end}}{{end}}{{else if .LogoURL}}<link rel="icon" href="{{safeURL .LogoURL}}"><link rel="apple-touch-icon" href="{{safeURL .LogoURL}}">{{else}}<link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="/static/images/apple-touch-icon.png"><link rel="apple-touch-icon" href="/static/images/apple-touch-icon.png">{{end}}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">

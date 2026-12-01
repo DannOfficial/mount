@@ -20,8 +20,8 @@
   var el = document.getElementById('payCountdown');
   if (!el) return;
   var raw = el.dataset.expires;
-  // Terima singkatan bulan Inggris (Dec) maupun Indonesia (Des) supaya
-  // countdown tidak pernah salah parse menjadi tanggal di masa lalu.
+  
+  
   var monthMap = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Mei:4, Jun:5, Jul:6, Aug:7, Agu:7, Sep:8, Oct:9, Okt:9, Nov:10, Dec:11, Des:11 };
   var m = raw.match(/(\d{2}) (\w{3}) (\d{4}), (\d{2}):(\d{2})/);
   var target;
