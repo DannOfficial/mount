@@ -10,7 +10,7 @@ Semua perubahan status pesanan kini dikirim langsung ke browser tanpa reload:
 | Dashboard pelanggan | `GET /api/v1/events` | Badge notifikasi + toast |
 | Semua halaman admin | `GET /admin/api/events` | Toast "Pesanan MS-… dibayar/diproses" + refresh aman (tidak reload saat admin sedang mengetik) |
 
-Sumber event: checkout, webhook Kasera (`payment.paid` / `payment.expired` /
+Sumber event: checkout, webhook QRIS (`payment.paid` / `payment.expired` /
 `payment.failed`), hasil supplier (diproses/gagal/selesai), top-up saldo.
 Koneksi SSE melepas slot database lebih dulu (`ReleaseDatabaseGate`) sehingga
 tidak menghabiskan pool SQLite; heartbeat 25 detik menjaga koneksi tetap hidup.

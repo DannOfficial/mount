@@ -11,8 +11,6 @@ import (
 	"mountstore/internal/database"
 	"mountstore/internal/email"
 	"mountstore/internal/handler"
-	"mountstore/internal/payment"
-	"mountstore/internal/payment/kasera"
 	"mountstore/internal/repository"
 	"mountstore/internal/seed"
 	"mountstore/internal/service"
@@ -66,11 +64,7 @@ func main() {
 		"digiflazz":     digiflazz.New(cfg.DigiflazzUsername, cfg.DigiflazzAPIKey, cfg.DigiflazzBaseURL, nil),
 		"miraclegaming": miraclegaming.New(cfg.MiracleAPIKey, cfg.MiracleBaseURL, nil),
 	}
-	var gateway payment.Gateway
-	if cfg.PaymentMode != "disabled" {
-		gateway = kasera.New(cfg.KaseraAPIKey, cfg.KaseraBaseURL, nil)
-	}
-	commerce := service.NewCommerceService(repo, &cfg, settings, notifications, adapters, gateway)
+	commerce := service.NewCommerceService(repo, &cfg, settings, notifications, adapters)
 	commerce.SetRealtimeHub(hub)
 	admin := service.NewAdminService(repo, &cfg, hub, settings)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

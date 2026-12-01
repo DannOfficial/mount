@@ -179,3 +179,11 @@ func (r *Repository) MarkPasswordResetUsed(id string) error {
 func (r *Repository) EnsureTwoFactorSettings(userID string) error {
 	return r.DB.FirstOrCreate(&domain.TwoFactorSettings{UserID: userID}, domain.TwoFactorSettings{UserID: userID}).Error
 }
+
+func (r *Repository) FirstAdmin() *domain.User {
+	var user domain.User
+	if err := r.DB.Where("role = ?", domain.RoleAdmin).Order("created_at ASC").First(&user).Error; err != nil {
+		return nil
+	}
+	return &user
+}

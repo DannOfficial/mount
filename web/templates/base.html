@@ -145,7 +145,7 @@
       {{if .User}}
       {{if eq .User.Role "admin"}}<a href="/admin"><span class="drawer-ico">◈</span>Control Center</a>{{end}}
       <a href="/dashboard"><span class="drawer-ico">◈</span>Dashboard</a>
-      {{if eq .User.Role "admin"}}<a href="/wallet"><span class="drawer-ico">◉</span>Saldo</a>{{end}}
+      <a href="/wallet"><span class="drawer-ico">◉</span>Saldo</a>
       <a href="/profile"><span class="drawer-ico">♟</span>Profil</a>
       <a href="/security"><span class="drawer-ico">⛨</span>Keamanan</a>
       <a href="/notifications"><span class="drawer-ico">◔</span>Notifikasi{{if .Unread}} <span class="bell-badge">{{.Unread}}</span>{{end}}</a>

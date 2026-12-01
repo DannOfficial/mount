@@ -50,7 +50,7 @@ Dikirim ke semua nomor admin (dan ke pembeli bila order mencantumkan nomor
 WhatsApp):
 
 - `PESANAN BARU` — order dibuat, menunggu pembayaran
-- `PEMBAYARAN BERHASIL` — pembayaran terverifikasi (webhook Kasera / konfirmasi manual / bot)
+- `PEMBAYARAN BERHASIL` — pembayaran terverifikasi (webhook QRIS / konfirmasi manual / bot)
 - `PESANAN DIPROSES` — pesanan joki masuk antrean
 - `PESANAN SELESAI` — pesanan selesai
 - `PESANAN GAGAL` — pesanan gagal / dikembalikan

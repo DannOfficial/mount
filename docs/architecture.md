@@ -15,7 +15,8 @@ internal/
   middleware/             Session, CSRF, RBAC, rate limit, security header
   security/               Hashing password dan helper keamanan
   supplier/               Kontrak adapter dan implementasi provider
-  payment/                Kontrak gateway dan implementasi Kasera
+  payment/qrisv2/          Generator QRIS dinamis (nominal + CRC16)
+payout/hotelmurah/      Klien pencairan saldo ke GoPay
   email/                  SMTP, template, antrean, retry
   worker/                 Job, monitoring, sinkronisasi, rekonsiliasi
 web/
@@ -43,7 +44,7 @@ Frontend dan migrasi dibundel melalui `go:embed`; deployment tidak memerluhkan s
 3. Idempotency key dicek sebelum membuat order. Konflik key milik pengguna/produk lain ditolak.
 4. Dalam satu transaksi, stok finite dikurangi atau tetap untuk produk `unlimited_stock`, lalu order dan payment dibuat.
 5. Field pelanggan disaring; password, token, secret, API key, authorization, credential, dan field tak dikenal tidak disimpan.
-6. Invoice dibuat melalui Kasera hanya bila mode pembayaran aktif dan gateway terkonfigurasi.
+6. Invoice QRIS dibuat lokal: nominal unik per pesanan disuntikkan ke string QRIS merchant.
 7. Respons create tidak menandai pembayaran berhasil, walaupun status respons `succeeded`.
 8. Webhook atau rekonsiliasi resmi memverifikasi correlation dan status.
 9. Perubahan payment/order dan job fulfilments awal dilakukan atomik dan idempoten.

@@ -35,6 +35,7 @@ fn main() {
         "gate" => cmd_gate(&ctx, rest),
         "maintenance" => cmd_maintenance(&ctx, rest),
         "payment" => cmd_payment(&ctx, rest),
+        "payout" => cmd_payout(&ctx, rest),
         "db" => cmd_db(&ctx, rest),
         "env" => cmd_env(&ctx),
         "deploy" => cmd_deploy(&ctx, rest),
@@ -71,7 +72,9 @@ USAGE: mountctl <perintah> [argumen]
   bot start|stop|restart|status   kontrol Bot WhatsApp lewat API kontrol
   gate on|off        aktifkan/nonaktifkan gerbang Cloudflare /cf seluruh situs
   maintenance on|off aktifkan/nonaktifkan mode maintenance
-  payment kasera|local  mode pembayaran utama (Kasera otomatis vs manual)
+  payment qris|local  mode pembayaran utama (QRIS MOUNT STORE vs manual)
+  payout products|list|create <hp> <id_produk>
+                     pencairan saldo ke GoPay via hotelmurah.com
   db backup          backup database SQLite (+WAL) ke storage/backups
   env                audit kelengkapan .env
   deploy [pesan]     assets + build + git commit + push (Vercel auto-deploy)"
@@ -292,7 +295,7 @@ fn spawn_server(ctx: &Ctx, detach: bool) -> bool {
         "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM_EMAIL", "SMTP_FROM_NAME",
         "DIGIFLAZZ_USERNAME", "DIGIFLAZZ_API_KEY", "DIGIFLAZZ_BASE_URL", "DIGIFLAZZ_WEBHOOK_SECRET",
         "MIRACLE_GAMING_API_KEY", "MIRACLE_GAMING_BASE_URL",
-        "PAYMENT_MODE", "KASERA_API_KEY", "KASERA_BASE_URL", "KASERA_WEBHOOK_SECRET",
+        "PAYMENT_MODE", "QRIS_WEBHOOK_SECRET",
         "CLOUDFLARE_TURNSTILE_SITE_KEY", "CLOUDFLARE_TURNSTILE_SECRET_KEY", "CLOUDFLARE_TURNSTILE_EXPECTED_HOSTNAME",
         "WORKER_INTERVAL_SECONDS", "SYNC_INTERVAL_MINUTES", "TRUST_PROXY",
         "BOT_ENABLED", "BOT_NAME", "BOT_PREFIX", "BOT_TIMEZONE", "BOT_AUTH_MODE",
@@ -567,9 +570,51 @@ fn cmd_maintenance(ctx: &Ctx, rest: &[String]) -> bool {
 fn cmd_payment(ctx: &Ctx, rest: &[String]) -> bool {
     let action = rest.first().map(String::as_str).unwrap_or("status");
     match action {
-        "kasera" | "local" => control_action(ctx, &format!("payment.{action}")),
+        "qris" | "local" => control_action(ctx, &format!("payment.{action}")),
         _ => cmd_status(ctx),
     }
+}
+
+fn cmd_payout(ctx: &Ctx, rest: &[String]) -> bool {
+    let action = rest.first().map(String::as_str).unwrap_or("list");
+    match action {
+        "products" => control_action(ctx, "payout.products"),
+        "list" => control_action(ctx, "payout.list"),
+        "create" => {
+            if rest.len() < 4 {
+                eprintln!("gunakan: mountctl payout create <nomor-hp> <id-produk-gopay>");
+                return false;
+            }
+            let phone = &rest[2];
+            let product = &rest[3];
+            let body = format!("{{\"action\":\"payout.create\",\"phone\":\"{phone}\",\"product_id\":\"{product}\"}}");
+            match control_post(ctx, "/api/v1/system/control", &body) {
+                Some((status, response)) => {
+                    println!("{response}");
+                    status == 200 && response.contains("\"ok\":true")
+                }
+                None => {
+                    eprintln!("[mountctl] server tidak merespons");
+                    false
+                }
+            }
+        }
+        other => {
+            eprintln!("gunakan: mountctl payout products|list|create (diterima: {other})");
+            false
+        }
+    }
+}
+
+fn control_post(ctx: &Ctx, path: &str, body: &str) -> Option<(u16, String)> {
+    let token = match control_token(ctx) {
+        Some(token) => token,
+        None => {
+            eprintln!("[mountctl] APP_SECRET tidak ditemukan di .env");
+            return None;
+        }
+    };
+    http_post(&format!("{}{}", app_url(ctx), path), body, Some(&token))
 }
 
 fn timestamp() -> String {
@@ -637,8 +682,7 @@ fn cmd_env(ctx: &Ctx) -> bool {
         ("ADMIN_EMAIL", false),
         ("ADMIN_PASSWORD", false),
         ("PAYMENT_MODE", true),
-        ("KASERA_API_KEY", false),
-        ("KASERA_WEBHOOK_SECRET", false),
+        ("QRIS_WEBHOOK_SECRET", false),
         ("CLOUDFLARE_TURNSTILE_SITE_KEY", false),
         ("CLOUDFLARE_TURNSTILE_SECRET_KEY", false),
         ("SMTP_HOST", false),

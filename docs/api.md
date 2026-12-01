@@ -160,7 +160,7 @@ Endpoint ini tidak memakai session atau CSRF pelanggan.
 
 | Method | Path | Header verifikasi |
 |---|---|---|
-| POST | `/webhooks/kasera` | `Kasera-Signature-V1` |
+| POST | `/webhooks/qris` | `X-QRIS-Signature: sha256=<hex HMAC-SHA256>` |
 | POST | `/webhooks/digiflazz` | `X-Hub-Signature` (`sha1=<HMAC-SHA1 hex>`) |
 
 Body maksimum 1 MiB. Response sukses `{"received":true}`. Error bersifat generik:

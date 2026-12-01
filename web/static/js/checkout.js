@@ -215,11 +215,9 @@
         if (walletRadio) walletRadio.checked = false;
         const gatewayRadio = form.querySelector('[name="pay_method_choice"][value="gateway"]');
         if (gatewayRadio) gatewayRadio.checked = true;
-      } else if (value.startsWith('kasera:')) {
-        methodInput.value = value;
       } else if (value === 'wallet') {
         const gatewayChips = form.querySelectorAll('[name="pay_method_choice"]');
-        gatewayChips.forEach((g) => { if (g.value.startsWith('gateway:') || g.value.startsWith('kasera:')) g.checked = false; });
+        gatewayChips.forEach((g) => { if (g.value.startsWith('gateway:')) g.checked = false; });
         methodInput.value = 'wallet';
       }
       renderTotals();
@@ -230,13 +228,12 @@
   if (initialChecked) {
     const v = initialChecked.querySelector('input').value;
     if (v.startsWith('gateway:')) methodInput.value = v.split(':')[1];
-    else if (v.startsWith('kasera:')) methodInput.value = v;
   }
   if (!initialChecked) {
-    const firstGateway = form.querySelector('[name="pay_method_choice"][value^="gateway:"], [name="pay_method_choice"][value^="kasera:"]');
+    const firstGateway = form.querySelector('[name="pay_method_choice"][value^="gateway:"]');
     if (firstGateway) {
       firstGateway.checked = true;
-      methodInput.value = firstGateway.value.startsWith('gateway:') ? firstGateway.value.split(':')[1] : firstGateway.value;
+      methodInput.value = firstGateway.value.split(':')[1];
       firstGateway.closest('.wt-method-row')?.classList.add('is-selected');
     }
   }

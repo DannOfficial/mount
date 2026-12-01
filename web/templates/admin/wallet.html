@@ -1,5 +1,5 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">SALDO MOUNT STORE</span><h1>Saldo & mutasi pelanggan</h1><p>Kirim saldo, pantau top up, dan audit seluruh mutasi.</p></div></section>
+<section class="dashboard-heading"><div><span class="eyebrow">SALDO MOUNT STORE</span><h1>Saldo & mutasi pelanggan</h1><p>Kirim saldo, cairkan ke GoPay via hotelmurah.com, dan audit seluruh mutasi.</p></div></section>
 
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
@@ -17,6 +17,39 @@
     <button class="button button-primary">Kirim Saldo</button>
   </form>
 </div>
+
+<div class="admin-two-col">
+  <form class="glass-card form-card payout-card" method="post" action="/admin/payouts/withdraw" id="payoutForm">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <h2>Cairkan saldo ke GoPay (hotelmurah.com)</h2>
+    <p class="microcopy">Saldo kamu dipotong otomatis, lalu sistem membuat order top-up GoPay di hotelmurah.com (produk & harga diambil live). Status pencairan tercatat di riwayat di bawah.</p>
+    <label><span>Nomor HP GoPay tujuan</span><input type="tel" name="phone" id="payoutPhone" required maxlength="20" placeholder="08xxxxxxxxxx" inputmode="tel"></label>
+    <label><span>Nominal GoPay</span>
+      <select name="product_id" id="payoutProduct" required>
+        <option value="">Memuat daftar nominal…</option>
+      </select>
+    </label>
+    <div class="form-hint" id="payoutPrice">Pilih nominal untuk melihat harga.</div>
+    <button class="button button-primary" type="submit">Cairkan Saldo Sekarang</button>
+  </form>
+
+  <section class="glass-card content-card payout-history">
+    <div class="card-heading"><h2>Riwayat pencairan</h2><small>{{len .Payouts}} terakhir</small></div>
+    {{if .Payouts}}
+    <div class="mutation-list">
+      {{range .Payouts}}
+      <div class="mutation-row">
+        <span class="mutation-kind {{.Status}}">{{if eq .Status "processing"}}PROSES{{else if eq .Status "success"}}BERHASIL{{else if eq .Status "failed"}}GAGAL{{else}}PENDING{{end}}</span>
+        <span><span class="mutation-note">{{.ProductName}} → {{.TargetNumber}}{{if .ProviderRef}} · ref {{.ProviderRef}}{{end}}</span><span class="mutation-date">{{datetime .CreatedAt}}{{if .Error}} · {{.Error}}{{end}}</span></span>
+        <span><span class="mutation-amount minus">-{{money .Amount}}</span></span>
+      </div>
+      {{end}}
+    </div>
+    {{else}}<p class="form-hint">Belum ada pencairan saldo.</p>{{end}}
+  </section>
+</div>
+
+<script src="/static/js/payout.js?v=20261201" defer></script>
 
 <section class="glass-card table-card">
   <div class="card-heading"><h2>Mutasi terbaru</h2><small>{{len .Transactions}} baris terakhir</small></div>

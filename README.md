@@ -7,7 +7,7 @@ Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTM
 - Backend, database persisten, migrasi, autentikasi email/password, Google OAuth, SMTP, dashboard pelanggan/admin, katalog, checkout, supplier adapter, pembayaran, webhook, worker, SSE, broadcast, marquee, backup/restore, dan audit sudah diimplementasikan.
 - Kredensial resmi sudah dikonfigurasi lokal. Sinkronisasi katalog Digiflazz `/price-list` telah diverifikasi read-only; transaksi supplier, invoice, pembayaran, dan refund live belum dijalankan.
 - Tidak ada data dummy produksi, saldo simulasi, respons supplier palsu, atau status pembayaran palsu. Katalog publik berasal dari daftar harga resmi Digiflazz.
-- `PAYMENT_MODE=test` memakai API key resmi `kp_test_` dan sandbox resmi Kasera tanpa perpindahan uang, tetapi tetap memanggil API dan webhook nyata; gunakan `disabled` sampai konfigurasi resmi disetujui.
+- Pembayaran memakai QRIS merchant milik sendiri: string QRIS ditempel admin, nominal unik per invoice, dan webhook `/webhooks/qris` (HMAC-SHA256) menandai pesanan lunas otomatis. Saldo MOUNT STORE bisa dipakai semua pengguna terdaftar.
 - Status pengujian terperinci dan batas verifikasi ada di [docs/testing.md](docs/testing.md).
 
 ## Teknologi utama
@@ -21,7 +21,7 @@ Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTM
 | Auth | Argon2id, session opaque di database, CSRF, RBAC |
 | Realtime | Server-Sent Events untuk notifikasi pengguna |
 | Supplier | Adapter Digiflazz dan Miracle Gaming |
-| Pembayaran | Adapter Kasera, webhook bertanda tangan, rekonsiliasi |
+| Pembayaran | QRIS dinamis + webhook bertanda tangan, saldo MOUNT STORE, pencairan GoPay via hotelmurah.com |
 | Email | SMTP STARTTLS, antrean dan retry |
 | Deployment | Binary Go, Docker, Nginx reverse proxy |
 
@@ -91,7 +91,7 @@ File `_test.go` telah dihapus atas permintaan pemilik proyek, sehingga suite uni
 - [Konfigurasi environment](docs/configuration.md)
 - [Arsitektur dan model data](docs/architecture.md)
 - [Referensi API](docs/api.md)
-- [Integrasi supplier dan Kasera](docs/providers.md)
+- [Integrasi supplier, QRIS, dan pencairan GoPay](docs/providers.md)
 - [Deployment Docker/Nginx](docs/deployment.md)
 - [Pengujian dan status verifikasi](docs/testing.md)
 - [Database persisten untuk Vercel (libSQL/Turso)](docs/persistent-database.md)

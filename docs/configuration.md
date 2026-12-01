@@ -49,20 +49,22 @@ Akun dikenali dari `sub` Google, bukan email. Jika email Google bentrok dengan a
 
 SMTP diaktifkan bila username, password, dan from-email terisi. Transport menggunakan STARTTLS; tidak ada opsi plaintext. Password akun Google biasa belum tentu dapat digunakan sebagai SMTP password; ikuti konfigurasi keamanan akun dan kebijakan Google.
 
-## Kasera
+## QRIS & Pencairan
 
-| Variabel | Default | Keterangan |
+String QRIS, secret webhook, dan kode unik nominal dikelola dari halaman admin Metode Pembayaran (database settings), bukan environment.
+
+| Setting admin | Default | Keterangan |
 |---|---|---|
-| `PAYMENT_MODE` | `disabled` | `disabled`, `test`, atau `live`. |
-| `KASERA_API_KEY` | kosong | API key untuk header `Authorization: Bearer`; `kp_test_` untuk mode test dan `kp_live_` untuk mode live. |
-| `KASERA_BASE_URL` | kosong | Base URL resmi, misalnya `https://pay.kasera.id/v1`. |
-| `KASERA_WEBHOOK_SECRET` | kosong | Secret verifikasi HMAC webhook; terpisah dari API key. |
+| `qris_v2_string` | kosong | Payload EMV QRIS statis merchant; disuntik nominal dinamis otomatis. |
+| `qris_webhook_secret` | dari APP_SECRET | Secret HMAC-SHA256 webhook `/webhooks/qris`; bisa diregenerasi dari admin. |
+| `qris_unique_amount` | aktif | 3 digit kode unik per invoice untuk pencocokan webhook otomatis. |
+| `hotelmurah_session` | kosong | Cookie sesi hotelmurah.com (opsional) untuk pencairan GoPay. |
+| `hotelmurah_gopay_type` | 12 | Kode tipe produk e-wallet GoPay di hotelmurah. |
 
 Arti mode:
 
-- `disabled`: gateway tidak dibuat. Order dapat disimpan sebagai `payment_disabled`, tidak pernah ditandai lunas.
-- `test`: gateway dibuat dan dipanggil dengan API key resmi `kp_test_`. Mode object dan webhook ditentukan oleh key tersebut; aplikasi tidak mengirim field body `live_mode`.
-- `live`: gateway nyata dipanggil dengan `live_mode=true`.
+- `disabled`: QRIS tidak aktif. Order dapat disimpan sebagai `payment_disabled`, tidak pernah ditandai lunas.
+- `test`/`live`: hanya menandai mode pada payment (informasi). QRIS diproses lokal tanpa API pihak ketiga.
 
 Jangan mengaktifkan `test` atau `live` tanpa kredensial resmi dan persetujuan. Webhook memerlukan secret dan correlation invoice, order, merchant reference, amount, currency, serta mode yang cocok.
 

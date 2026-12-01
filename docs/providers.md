@@ -122,72 +122,26 @@ Untuk produk Miracle Gaming, admin sebaiknya membuat field produk `phone` atau `
 - Respons status dokumentasi dapat memuat `id`, `keterangan`, dan `status` tanpa `idtrx` atau `harga`. Korelasi tetap dilakukan terhadap invoice provider; harga hanya ditolak jika provider mengirim nilai yang berbeda.
 - Callback Miracle Gaming tidak diaktifkan karena belum didukung dokumentasi provider.
 
-## Kasera Pay
+## QRIS MOUNT STORE (gateway utama)
 
-Dokumentasi resmi: <https://pay.kasera.id/docs/api>
+MOUNT STORE memakai QRIS merchant milik sendiri sebagai payment gateway utama. Admin menempel string QRIS statis (payload EMV) di halaman Metode Pembayaran; aplikasi menyuntikkan nominal dinamis per pesanan (tag 54) dan menghitung ulang CRC — jadi tidak perlu API pihak ketiga.
 
-### Endpoint yang digunakan
+- Nominal unik: setiap invoice mendapat 3 digit kode unik (mis. Rp50.815) sehingga webhook dapat mencocokkan pembayaran secara otomatis tanpa ambiguitas. Bisa dimatikan dari admin.
+- Webhook otomatis: `POST /webhooks/qris` dengan header `X-QRIS-Signature: sha256=<hex HMAC-SHA256 dari body mentah>` memakai secret webhook QRIS (dari admin, fallback APP_SECRET).
+- Payload: `{"event":"payment.paid","amount":50815,"reference":"trx-id","timestamp":"RFC3339"}`. Event lain: `payment.expired`, `test.ping`.
+- Cocokkan webhook ini di aplikasi pemantau mutasi bank/e-wallet atau forwarder notifikasi yang kamu pakai; begitu nominal unik masuk, pesanan otomatis lunas dan diproses.
+- Webhook idempotent (event_id + body hash), signature salah ditolak 401, replay aman.
+- Metode pembayaran checkout: QRIS + Saldo MOUNT STORE. Kasera sudah dihapus total dari sistem.
 
-| Method | Path | Fungsi |
-|---|---|---|
-| POST | `/transactions` | Membuat payment request |
-| GET | `/transactions/:id` | Mengambil status resmi untuk rekonsiliasi |
-| GET | `/payment_methods` | Health check konfigurasi |
+## Pencairan Saldo ke GoPay (hotelmurah.com)
 
-Autentikasi memakai header `Authorization: Bearer <API key>`. Create payment memakai `Idempotency-Key` yang berasal dari internal order ID.
+Saldo admin dapat dicairkan ke GoPay lewat hotelmurah.com dari halaman Saldo & Mutasi.
 
-### Mode
-
-- `PAYMENT_MODE=disabled`: tidak ada panggilan gateway.
-- `PAYMENT_MODE=test`: memanggil sandbox resmi Kasera dengan API key `kp_test_`; tidak ada perpindahan uang.
-- `PAYMENT_MODE=live`: memanggil API Kasera nyata dengan API key `kp_live_`.
-
-Mode object ditentukan oleh prefix API key, bukan field body. Aplikasi memvalidasi prefix key terhadap `PAYMENT_MODE` dan menyimpan mode yang diharapkan pada payment. Respons create/status diverifikasi terhadap invoice, amount, currency, `external_id`, `merchant_ref`, dan `livemode`. Sandbox test bukan mock internal: QR/VA-nya tidak dapat dibayar sungguhan, hasil diatur melalui mekanisme resmi Kasera, dan webhook tetap ditandatangani.
-
-Untuk pembayaran di atas Rp1.000.000, Kasera mewajibkan description minimal 10 karakter, nama pembeli, email/telepon pembeli, `delivery_date`, dan `delivery_terms_shown=true`. Aplikasi mengisi field tersebut dari data order dan pengguna yang tervalidasi.
-
-### Callback
-
-Endpoint aplikasi: `POST /webhooks/kasera`.
-
-```http
-Kasera-Signature-V1: t=<unix>,v1=<hex HMAC-SHA256>
-```
-
-Signature dihitung atas:
-
-```text
-<timestamp text> + "." + <raw body>
-```
-
-Verifier:
-
-- memerlukan tepat satu `t` dan minimal satu `v1`;
-- menerima satu atau dua `v1` selama rotasi 24 jam jika salah satu cocok;
-- menolak timestamp non-desimal atau di luar toleransi ±300 detik;
-- memverifikasi signature sebelum parsing JSON;
-- memerlukan `id`, `type`, `livemode`, dan `created_at` yang valid;
-- hanya mengambil event ID dari body bertanda tangan, bukan header `Kasera-Event-Id` yang tidak ikut ditandatangani.
-
-Event resmi yang didukung adalah `payment.paid` dan `test.ping`. Payload `payment.paid` tidak memuat `data.status`; jenis event dan `paid_at` yang valid adalah bukti pembayaran. Test ping dicatat tanpa mengubah order. Status expired, failed, atau canceled diperoleh melalui endpoint retrieve saat rekonsiliasi, bukan melalui event webhook yang tidak terdokumentasi.
-
-Korelasi dilakukan terhadap:
-
-- `payment_request_id` dengan invoice tersimpan;
-- `external_id` dengan internal order ID;
-- `merchant_ref` dengan nomor order;
-- amount dan currency;
-- `livemode` dengan mode yang disimpan saat order dibuat.
-
-Event paid yang datang setelah status terminal pesanan tetap dapat melunasi pembayaran tanpa menurunkan status terminal pesanan.
-
-### Rekonsiliasi
-
-Worker mengambil status resmi invoice sebelum menerapkan expiry. Rekonsiliasi memakai mode yang tersimpan pada payment, bukan mode environment saat ini. Status create atau redirect frontend tidak pernah menandai pembayaran lunas.
-
-### Refund
-
-Kegagalan supplier membuat record refund `review_required` secara atomik. Eksekusi refund Kasera tidak dihubungkan ke antrean otomatis karena ketersediaan refund bergantung pada metode pembayaran dan kebijakan provider. Admin harus meninjau order dan melakukan refund melalui mekanisme resmi Kasera yang sesuai, lalu mencatat hasilnya. Jangan menganggap record `review_required` sebagai refund yang sudah dikirim.
+- Daftar nominal diambil live dari endpoint produk e-wallet hotelmurah (GoPay 10.000–100.000).
+- Alur: saldo admin dipotong otomatis -> aplikasi membuat order top-up GoPay di hotelmurah -> admin menyelesaikan pembayaran (Midtrans/transfer) -> saldo GoPay terkirim ke nomor tujuan.
+- Gagal order = saldo otomatis dikembalikan.
+- Kontrol via Rust: `mountctl payout products|list|create <hp> <id-produk>`.
+- Cookie sesi hotelmurah (opsional, setting `hotelmurah_session`) membuat order tetap terhubung ke akunmu.
 
 ## Urutan aktivasi yang aman
 
@@ -206,6 +160,5 @@ Kegagalan supplier membuat record refund `review_required` secara atomik. Ekseku
 - Digiflazz API: <https://developer.digiflazz.com/api/>
 - Digiflazz webhook: <https://developer.digiflazz.com/api/buyer/webhook/>
 - Miracle Gaming: <https://docs.miraclegaming.store/>
-- Kasera API: <https://pay.kasera.id/docs/api>
-- Kasera webhook: <https://pay.kasera.id/docs/api/webhook>
-- Kasera test mode: <https://pay.kasera.id/docs/api/test-mode>
+- QRIS standar EMVCo: spesifikasi dynamic QR (tag 54, CRC16)
+- hotelmurah.com PPOB: halaman top-up GoPay `https://www.hotelmurah.com/pulsa/top-up-gopay`

@@ -50,7 +50,7 @@ type Order struct {
 type Payment struct {
 	ID               string     `gorm:"primaryKey;size:36" json:"id"`
 	OrderID          string     `gorm:"uniqueIndex;size:36;not null" json:"order_id"`
-	Provider         string     `gorm:"size:32;not null;default:kasera" json:"provider"`
+	Provider         string     `gorm:"size:32;not null;default:qris" json:"provider"`
 	Amount           int64      `gorm:"not null" json:"amount"`
 	Status           string     `gorm:"size:32;not null;default:pending;index" json:"status"`
 	Currency         string     `gorm:"size:8;not null;default:IDR" json:"currency"`
@@ -145,3 +145,29 @@ type Refund struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
+
+type Payout struct {
+	ID          string    `gorm:"primaryKey;size:36" json:"id"`
+	AdminID     string    `gorm:"index;size:36;not null" json:"admin_id"`
+	TargetNumber string   `gorm:"size:32;not null" json:"target_number"`
+	ProductID   string    `gorm:"size:40;not null" json:"product_id"`
+	ProductName string    `gorm:"size:120" json:"product_name"`
+	Provider    string    `gorm:"size:32;not null;default:hotelmurah" json:"provider"`
+	ProviderRef string    `gorm:"size:160" json:"provider_ref,omitempty"`
+	Amount      int64     `gorm:"not null" json:"amount"`
+	Fee         int64     `gorm:"not null;default:0" json:"fee"`
+	Status      string    `gorm:"size:32;not null;default:pending;index" json:"status"`
+	Note        string    `gorm:"size:300" json:"note,omitempty"`
+	Error       string    `gorm:"size:500" json:"error,omitempty"`
+	CreatedAt   time.Time `gorm:"index" json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+func (Payout) TableName() string { return "payouts" }
+
+const (
+	PayoutPending    = "pending"
+	PayoutProcessing = "processing"
+	PayoutSuccess    = "success"
+	PayoutFailed     = "failed"
+)

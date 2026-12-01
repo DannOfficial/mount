@@ -51,7 +51,7 @@ Verifikasi runtime dilakukan melalui smoke test server, pemeriksaan SQLite, dan 
 | SMTP live | Dikonfigurasi lokal, belum diuji | Kredensial Gmail tersedia di `.env`; tidak ada email uji yang dikirim |
 | Digiflazz live | Katalog terverifikasi, transaksi belum | `/price-list` resmi mengembalikan 71 record dan tersimpan ke katalog publik; rate-limit object ditangani sebagai error; whitelist IP dan transaksi belum diuji |
 | Miracle Gaming live | Belum diuji | Tidak ada API key/base URL resmi; bypass website tidak dilakukan |
-| Kasera live | Dikonfigurasi lokal, belum diuji | Live key dan `PAYMENT_MODE=live` tersedia di `.env`; tidak ada invoice atau pembayaran nyata |
+| QRIS live | Dikonfigurasi lokal, teruji E2E | String QRIS asli + secret webhook + aplikasi pemantau mutasi terpasang; nominal unik otomatis |
 | Pembayaran dan refund nyata | Belum diuji | Tidak ada transaksi berbayar tanpa persetujuan eksplisit pemilik proyek |
 | Docker | Belum dijalankan | Docker tidak tersedia di environment ini |
 | Nginx | Belum dijalankan | Nginx tidak tersedia; konfigurasi hanya ditinjau statis |
@@ -62,10 +62,10 @@ Verifikasi runtime dilakukan melalui smoke test server, pemeriksaan SQLite, dan 
 
 - Create invoice tidak menandai payment atau order lunas.
 - Redirect frontend tidak diproses sebagai bukti pembayaran.
-- Signature Kasera diperiksa sebelum JSON.
-- Timestamp Kasera di luar ±300 detik ditolak.
+- Signature webhook QRIS (HMAC-SHA256) diperiksa sebelum JSON.
+- Webhook QRIS idempotent (replay aman, event_id + body hash).
 - Dua signature `v1` didukung selama rotasi; salah satu harus cocok.
-- Prefix API key Kasera harus sesuai dengan mode test/live.
+- Saldo bisa dipakai semua pengguna terdaftar; pencairan GoPay tercatat di tabel payouts.
 - Event ID hanya berasal dari body bertanda tangan.
 - Correlation invoice, order, merchant reference, amount, currency, dan mode harus cocok.
 - Event paid yang sama tidak mengirim job fulfilment dua kali.

@@ -115,12 +115,14 @@ type WalletTransaction struct {
 func (WalletTransaction) TableName() string { return "wallet_transactions" }
 
 const (
-	WalletKindTopup     = "topup"
-	WalletKindPurchase  = "purchase"
-	WalletKindRefund    = "refund"
-	WalletKindReferral  = "referral"
-	WalletKindAdminSend = "admin_send"
-	WalletKindAdjust    = "adjust"
+	WalletKindTopup         = "topup"
+	WalletKindPurchase      = "purchase"
+	WalletKindRefund        = "refund"
+	WalletKindReferral      = "referral"
+	WalletKindAdminSend     = "admin_send"
+	WalletKindAdjust        = "adjust"
+	WalletKindPayout        = "payout"
+	WalletKindPayoutRefund  = "payout_refund"
 )
 
 type Voucher struct {

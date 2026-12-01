@@ -34,9 +34,9 @@ Untuk halaman seperti screenshot, gunakan Cloudflare Dashboard pada zone domain:
 2. Buka **Security → WAF → Custom rules** (nama menu dapat berubah).
 3. Buat rule dengan scope yang sesuai; jangan langsung menantang webhook pembayaran, callback supplier, endpoint API yang dipakai server, atau asset statis.
 4. Pilih action **Managed Challenge** untuk request yang memang ingin diperiksa. Uji dulu pada path publik biasa dan periksa Security Events sebelum memperluas cakupan.
-5. Jangan mengaktifkan Under Attack Mode untuk semua trafik secara permanen tanpa menguji dampaknya terhadap checkout, webhook Kasera, API, dan integrasi server-to-server.
+5. Jangan mengaktifkan Under Attack Mode untuk semua trafik secara permanen tanpa menguji dampaknya terhadap checkout, webhook QRIS/Digiflazz, API, dan integrasi server-to-server.
 
-Managed Challenge adalah fitur Cloudflare edge dan tidak dapat diaktifkan hanya dengan mengubah source code atau setting admin MountStore. Untuk menghindari loop challenge, jangan menantang request webhook Kasera/Digiflazz atau endpoint yang perlu dipanggil otomatis oleh provider.
+Managed Challenge adalah fitur Cloudflare edge dan tidak dapat diaktifkan hanya dengan mengubah source code atau setting admin MountStore. Untuk menghindari loop challenge, jangan menantang request webhook QRIS/Digiflazz atau endpoint yang perlu dipanggil otomatis oleh provider.
 
 ## Troubleshooting
 

@@ -9,13 +9,13 @@ import (
 	"net/http"
 )
 
-func (h *Handler) kaseraWebhook(c *gin.Context) {
+func (h *Handler) qrisWebhook(c *gin.Context) {
 	raw, ok := readWebhookBody(c)
 	if !ok {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "payload tidak valid"})
 		return
 	}
-	if err := h.commerce.HandleKaseraWebhook(c.Request.Context(), raw, c.GetHeader("Kasera-Signature-V1")); err != nil {
+	if err := h.commerce.HandleQRISWebhook(c.Request.Context(), raw, c.GetHeader("X-QRIS-Signature")); err != nil {
 		c.JSON(webhookErrorStatus(err), gin.H{"error": "webhook tidak dapat diproses"})
 		return
 	}
@@ -45,6 +45,8 @@ func webhookErrorStatus(err error) int {
 		return http.StatusBadRequest
 	case errors.Is(err, repository.ErrWebhookConflict), errors.Is(err, repository.ErrPaymentCorrelation):
 		return http.StatusConflict
+	case errors.Is(err, repository.ErrPaymentNotFound):
+		return http.StatusNotFound
 	default:
 		return http.StatusServiceUnavailable
 	}

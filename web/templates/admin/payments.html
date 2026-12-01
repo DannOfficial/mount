@@ -3,31 +3,47 @@
 
 {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
 
-<div class="glass-card form-card kasera-config">
-  <h2>Payment Gateway Kasera — checkout otomatis</h2>
-  <p>Status gateway: {{if index .Settings "payment_configured"}}<strong style="color:var(--success)">AKTIF — invoice Kasera dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — pesanan dialihkan ke metode manual di bawah</strong>{{end}}</p>
-  <form method="post" action="/admin/payments-gateway-test" style="margin:10px 0 16px">
-    <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <button class="button button-ghost" type="submit">Tes Koneksi Kasera Sekarang</button>
-    <span class="microcopy" style="margin-left:8px">Memeriksa API key + daftar metode pembayaran langsung ke server Kasera.</span>
-  </form>
-  <p class="microcopy">Aturan Kasera <strong>tidak dikelola dari halaman ini</strong> — kredensialnya dibaca langsung dari environment server (file <code>.env</code> / Environment Variables Vercel), bukan dari database admin:</p>
+<div class="glass-card form-card qris-config">
+  <h2>QRIS MOUNT STORE — gateway utama (webhook otomatis)</h2>
+  <p>Status gateway: {{if .QRISStatus.Configured}}<strong style="color:var(--success)">AKTIF — merchant {{.QRISStatus.MerchantName}} · invoice QRIS dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — string QRIS belum ditempel di bawah</strong>{{end}}</p>
   <dl class="definition-list">
-    <div><dt>PAYMENT_MODE</dt><dd>disabled / test / live — test wajib key <code>kp_test_…</code>, live wajib <code>kp_live_…</code></dd></div>
-    <div><dt>KASERA_API_KEY</dt><dd>API key merchant dari dashboard Kasera</dd></div>
-    <div><dt>KASERA_BASE_URL</dt><dd>default <code>https://pay.kasera.id/v1</code> (kosongkan bila tidak diubah)</dd></div>
-    <div><dt>KASERA_WEBHOOK_SECRET</dt><dd>wajib diisi agar status "sudah dibayar" masuk otomatis tanpa dicek manual</dd></div>
+    <div><dt>Webhook QRIS</dt><dd><code>{{.QRISStatus.WebhookURL}}</code> — daftarkan endpoint ini di aplikasi pemantau mutasi / forwarder notifikasi e-wallet kamu</dd></div>
+    <div><dt>Header tanda tangan</dt><dd><code>X-QRIS-Signature: sha256=…</code> — HMAC-SHA256 dari body mentah memakai secret webhook</dd></div>
+    <div><dt>Format payload</dt><dd><code>{"event":"payment.paid","amount":50123,"reference":"trx-123","timestamp":"2026-12-01T12:00:00Z"}</code></dd></div>
+    <div><dt>Metode bayar aktif</dt><dd>QRIS + Saldo MOUNT STORE — semua kanal Kasera sudah dihapus</dd></div>
   </dl>
-  <p class="microcopy">Webhook Kasera: daftarkan endpoint <code>/webhooks/kasera</code> (contoh: <code>https://mountstore.my.id/webhooks/kasera</code>) di dashboard Kasera. Jika akun Kasera belum terverifikasi (429 <code>unverified_count_cap</code>), pesanan otomatis dialihkan ke metode lokal (QRIS / e-wallet / bank) yang dikelola di bawah — karena itu bagian metode manual tetap berguna sebagai cadangan.</p>
+  <div class="form-grid">
+    <div>
+      <label><span>Secret webhook QRIS</span><input type="text" readonly value="{{.QRISWebhookSecret}}"></label>
+      <form method="post" action="/admin/payments/qris-webhook" style="margin-top:8px">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="regenerate_secret">
+        <button class="text-button" type="submit">Regenerasi Secret</button>
+      </form>
+    </div>
+    <div>
+      <label><span>Kode unik nominal</span>
+      <div class="form-hint">{{if .QRISStatus.UniqueAmount}}AKTIF — setiap pesanan dapat 3 digit unik (mis. 50.123) supaya webhook mencocokkan pembayaran otomatis tanpa ambiguitas.{{else}}NONAKTIF — nominal persis sama dengan total pesanan.{{end}}</div></label>
+      <form method="post" action="/admin/payments/qris-webhook" style="margin-top:8px">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <input type="hidden" name="action" value="toggle_unique">
+        <button class="text-button" type="submit">{{if .QRISStatus.UniqueAmount}}Matikan Kode Unik{{else}}Aktifkan Kode Unik{{end}}</button>
+      </form>
+    </div>
+  </div>
+  <form method="post" action="/admin/payments-gateway-test" style="margin:12px 0 0">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <button class="button button-ghost" type="submit">Tes Konfigurasi QRIS Sekarang</button>
+    <span class="microcopy" style="margin-left:8px">Memvalidasi string QRIS, merchant, dan webhook.</span>
+  </form>
   <form method="post" action="/admin/settings" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <label><span>Mode pembayaran utama</span>
       <select name="payment_provider">
-        <option value="kasera" {{if eq (settingValue (index .Settings "payment_provider")) "kasera"}}selected{{end}}>Kasera otomatis — invoice &amp; QRIS dibuat otomatis, status bayar via webhook</option>
-        <option value="local" {{if ne (settingValue (index .Settings "payment_provider")) "kasera"}}selected{{end}}>Manual — pembeli pilih metode (QRIS/e-wallet/bank) dan konfirmasi transfer</option>
+        <option value="qris" {{if eq (settingValue (index .Settings "payment_provider")) "qris"}}selected{{end}}>QRIS MOUNT STORE — invoice QRIS otomatis, status bayar via webhook</option>
+        <option value="local" {{if ne (settingValue (index .Settings "payment_provider")) "qris"}}selected{{end}}>Manual — pembeli pilih metode di bawah dan konfirmasi transfer</option>
       </select>
     </label>
-    <p class="microcopy">Gunakan <strong>Kasera otomatis</strong> setelah akun Kasera terverifikasi penuh (WhatsApp, identitas, rekening — batas awal 10 pembayaran / Rp1.000.000). Selama belum terverifikasi, mode <strong>Manual</strong> lebih andal karena pembeli tetap bisa membayar lewat metode di bawah.</p>
     <button class="button button-primary">Simpan Mode Pembayaran</button>
   </form>
 </div>
