@@ -5,6 +5,10 @@ Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTM
 ## Status implementasi
 
 - Backend, database persisten, migrasi, autentikasi email/password, Google OAuth, SMTP, dashboard pelanggan/admin, katalog, checkout, supplier adapter, pembayaran, webhook, worker, SSE, broadcast, marquee, backup/restore, dan audit sudah diimplementasikan.
+- **Pemrosesan pesanan dua mode** (per produk): otomatis via supplier, atau manual oleh admin dengan alur review → setujui → proses → selesai, timeline pesanan, dan notifikasi bot WhatsApp + Telegram (tombol aksi admin). Lihat [docs/ORDER_FULFILLMENT.md](docs/ORDER_FULFILLMENT.md).
+- **Cloudflare dua lapis**: Turnstile (aplikasi, aktif) + Managed Challenge edge (konfigurasi pemilik domain, lihat [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)). Aplikasi tidak meniru halaman Cloudflare.
+- **Keamanan konfigurasi**: file `.env` TIDAK lagi di-track git (pernah bocor di repo publik — rotasi kredensial wajib, lihat [docs/DEPLOYMENT_ENV.md](docs/DEPLOYMENT_ENV.md)). Contoh konfigurasi: `.env.example`.
+- **Pipeline aset**: `python3 scripts/build_assets.py` menyinkronkan `web/static` → `public/static` (Vercel) dan membuat ulang semua `.gz` + manifest. Handler Go memverifikasi `.gz` tidak basi dan otomatis kompres on-the-fly bila basi.
 - Kredensial resmi sudah dikonfigurasi lokal. Sinkronisasi katalog Digiflazz `/price-list` telah diverifikasi read-only; transaksi supplier, invoice, pembayaran, dan refund live belum dijalankan.
 - Tidak ada data dummy produksi, saldo simulasi, respons supplier palsu, atau status pembayaran palsu. Katalog publik berasal dari daftar harga resmi Digiflazz.
 - Pembayaran memakai QRIS merchant milik sendiri: string QRIS ditempel admin, nominal unik per invoice, dan webhook `/webhooks/qris` (HMAC-SHA256) menandai pesanan lunas otomatis. Saldo MOUNT STORE bisa dipakai semua pengguna terdaftar.

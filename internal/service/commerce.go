@@ -142,6 +142,9 @@ type CheckoutInput struct {
         Confirmed      bool
         GuestEmail     string
         GuestPhone     string
+        ContactName    string
+        ContactChannel string
+        ContactConsent bool
         VoucherCode    string
         PaymentMethod  string
         PIN            string
@@ -440,8 +443,30 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
                         return nil, nil, fmt.Errorf("email kontak wajib diisi untuk pesanan tanpa akun")
                 }
                 customerData["guest_email"] = guestEmail
-                if phone := strings.TrimSpace(input.GuestPhone); phone != "" && len(phone) <= 32 {
-                        customerData["guest_phone"] = phone
+                // Nomor HP opsional untuk tamu, tapi bila diisi wajib valid &
+                // dinormalisasi ke format internasional (+62...).
+                if phone := strings.TrimSpace(input.GuestPhone); phone != "" {
+                        normalized, err := security.NormalizePhone(phone)
+                        if err != nil {
+                                return nil, nil, err
+                        }
+                        customerData["guest_phone"] = normalized
+                }
+                // Pesanan manual: admin perlu menghubungi pelanggan.
+                if orderFulfillmentMode(product) == domain.FulfillmentManual {
+                        if input.GuestPhone == "" && userID == "" {
+                                return nil, nil, fmt.Errorf("nomor HP aktif wajib diisi untuk produk dengan pengerjaan manual — admin perlu menghubungi kamu")
+                        }
+                        if !input.ContactConsent {
+                                return nil, nil, fmt.Errorf("centang persetujuan dihubungi admin untuk pesanan manual")
+                        }
+                }
+                if name := strings.TrimSpace(input.ContactName); name != "" && len(name) <= 120 {
+                        customerData["contact_name"] = name
+                }
+                switch input.ContactChannel {
+                case "whatsapp", "telegram", "email", "phone":
+                        customerData["contact_channel"] = input.ContactChannel
                 }
         }
         encodedData, _ := json.Marshal(customerData)
@@ -461,7 +486,7 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
                 ID: uuid.NewString(), OrderNumber: orderNumber, UserID: userID, ProductID: product.ID,
                 Quantity: 1, UnitPrice: product.SellingPrice, DiscountAmount: discount, VoucherCode: strings.ToUpper(strings.TrimSpace(input.VoucherCode)),
                 Total:  total,
-                Status: domain.OrderPendingPayment, PaymentStatus: domain.PaymentPending,
+                Status: orderInitialStatus(product), PaymentStatus: domain.PaymentPending, FulfillmentMode: orderFulfillmentMode(product),
                 CustomerData: string(encodedData), Destination: destination, IdempotencyKey: input.IdempotencyKey,
                 ExpiresAt: &expires, CreatedAt: now, UpdatedAt: now,
         }
@@ -1032,6 +1057,15 @@ func (s *CommerceService) ProcessOrder(ctx context.Context, orderID string) erro
         product, err := s.repo.FindProductIncludingDeleted(order.ProductID)
         if err != nil {
                 return err
+        }
+        // Pesanan mode manual dikerjakan admin — jangan pernah dikirim ke
+        // supplier. Alur joki lama tetap dipertahankan (notifikasi tim joki),
+        // produk manual generik cukup menunggu aksi admin.
+        if order.FulfillmentMode == domain.FulfillmentManual {
+                if isJokiProduct(product) {
+                        return s.handleJokiOrder(order, product)
+                }
+                return nil
         }
         if product.ProductType == "wallet_topup" {
                 return s.completeWalletTopup(order)
@@ -1921,4 +1955,23 @@ func (s *CommerceService) WithdrawToWallet(ctx context.Context, admin *domain.Us
 // WithdrawToGoPay kompatibilitas lama (mountctl payout.create).
 func (s *CommerceService) WithdrawToGoPay(ctx context.Context, admin *domain.User, phone, productID string) (*domain.Payout, error) {
         return s.WithdrawToWallet(ctx, admin, "gopay", phone, productID)
+}
+
+// orderFulfillmentMode menentukan mode pemrosesan pesanan untuk produk.
+// Produk joki tetap manual (kompatibilitas data lama), selain itu mengikuti
+// kolom products.fulfillment_mode.
+func orderFulfillmentMode(product *domain.Product) string {
+        if product.FulfillmentMode == domain.FulfillmentManual || isJokiProduct(product) {
+                return domain.FulfillmentManual
+        }
+        return domain.FulfillmentAuto
+}
+
+// orderInitialStatus: pesanan mode manual menunggu review admin; pesanan
+// otomatis menunggu pembayaran lalu diproses worker supplier.
+func orderInitialStatus(product *domain.Product) string {
+        if orderFulfillmentMode(product) == domain.FulfillmentManual {
+                return domain.OrderPendingReview
+        }
+        return domain.OrderPendingPayment
 }

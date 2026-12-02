@@ -107,6 +107,9 @@ func customerOrder(order domain.Order) domain.Order {
         order.SupplierTransactionID = ""
         order.NextStatusCheckAt = nil
         order.Version = 0
+        order.AdminNote = "" // catatan internal admin tidak boleh terlihat pelanggan
+        order.ReviewedBy = ""
+        order.ReviewedAt = nil
         if order.Status == domain.OrderFailed {
                 order.FailureReason = "Pesanan belum dapat diselesaikan. Hubungi dukungan MOUNT STORE untuk bantuan."
         } else {
@@ -157,9 +160,20 @@ func (h *Handler) orderDetail(c *gin.Context) {
         }
         product, _ := h.repo.FindProductIncludingDeleted(order.ProductID)
         payment, _ := h.repo.FindPaymentByOrder(order.ID)
+        // Timeline untuk pelanggan: tanpa catatan internal admin.
+        var timeline []domain.OrderEvent
+        if events, err := h.repo.ListOrderEvents(order.ID, 50); err == nil {
+                timeline = make([]domain.OrderEvent, 0, len(events))
+                for _, event := range events {
+                        if event.Event == "note" || event.Event == "refund_review" {
+                                continue
+                        }
+                        timeline = append(timeline, event)
+                }
+        }
         h.render(c, "customer/order_detail.html", pageData{
                 "Title": order.OrderNumber, "PageClass": "dashboard-page", "Order": customerOrder(*order),
-                "Product": toPublicDomainProduct(*product), "Payment": customerPayment(*payment),
+                "Product": toPublicDomainProduct(*product), "Payment": customerPayment(*payment), "Timeline": timeline,
         })
 }
 func (h *Handler) paymentPage(c *gin.Context) {
@@ -286,7 +300,7 @@ func (h *Handler) checkout(c *gin.Context) {
         values := make(map[string]string)
         for key, list := range c.Request.PostForm {
                 switch key {
-                case "product_id", "idempotency_key", "_csrf", "confirm", "guest_email", "guest_phone", "voucher_code", "payment_method", "pin", "pay_method_choice", "denomination", "contact_name":
+                case "product_id", "idempotency_key", "_csrf", "confirm", "guest_email", "guest_phone", "voucher_code", "payment_method", "pin", "pay_method_choice", "denomination", "contact_name", "contact_channel", "contact_consent":
                         continue
                 }
                 if len(list) > 0 {
@@ -300,6 +314,7 @@ func (h *Handler) checkout(c *gin.Context) {
         input := service.CheckoutInput{
                 ProductID: c.PostForm("product_id"), CustomerData: values, IdempotencyKey: idempotency, Confirmed: formBool(c, "confirm"),
                 VoucherCode: strings.TrimSpace(c.PostForm("voucher_code")), PaymentMethod: c.PostForm("payment_method"), PIN: strings.TrimSpace(c.PostForm("pin")),
+                ContactName: strings.TrimSpace(c.PostForm("contact_name")), ContactChannel: c.PostForm("contact_channel"), ContactConsent: formBool(c, "contact_consent"),
         }
         if user == nil {
                 input.GuestEmail = strings.TrimSpace(c.PostForm("guest_email"))

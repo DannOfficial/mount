@@ -10,6 +10,7 @@ import (
         "mountstore/internal/domain"
         "mountstore/internal/middleware"
         "mountstore/internal/payment/qrisv2"
+        "mountstore/internal/security"
         "mountstore/internal/service"
         "net/http"
         "net/url"
@@ -83,6 +84,7 @@ func (h *Handler) adminProductSave(c *gin.Context) {
                 CapitalPrice: formInt64(c, "capital_price", 0), SellingPrice: formInt64(c, "selling_price", 0),
                 Stock: formInt(c, "stock", 0), UnlimitedStock: formBool(c, "unlimited_stock"), Status: c.PostForm("status"), Visible: formBool(c, "visible"),
                 Featured: formBool(c, "featured"), Popular: formBool(c, "popular"), RequiredFields: c.PostForm("required_fields"),
+                FulfillmentMode: c.PostForm("fulfillment_mode"),
         }
         if !validHTTPURL(input.ImageURL) && !validInternalURL(input.ImageURL) {
                 input.ImageURL = ""
@@ -235,10 +237,19 @@ func (h *Handler) adminOrderDetail(c *gin.Context) {
         logs, _ := h.repo.ListSupplierLogs(order.ID, 50)
         var refunds []domain.Refund
         _ = h.repo.DB.Where("order_id = ?", order.ID).Find(&refunds).Error
-        data := pageData{"Title": order.OrderNumber, "PageClass": "admin-page", "Order": order, "Customer": user, "Product": product, "Payment": payment, "Logs": logs, "Refunds": refunds}
+        data := pageData{"Title": order.OrderNumber, "PageClass": "admin-page", "Order": order, "Customer": user, "Product": product, "Payment": payment, "Logs": logs, "Refunds": refunds,
+                "Error": c.Query("error"), "Success": successMessage(c.Query("success"))}
         data["DataFields"] = labeledCustomerData(product, order)
-        if isJokiOrder(product) {
-                data["IsJoki"] = true
+        data["Timeline"], _ = h.repo.ListOrderEvents(order.ID, 100)
+        if isJokiOrder(product) || order.FulfillmentMode == domain.FulfillmentManual {
+                data["IsManual"] = true
+        }
+        // Kontak pelanggan + tautan WhatsApp langsung untuk komunikasi manual.
+        contactName, contactPhone := orderContact(order, user)
+        data["ContactName"] = contactName
+        data["ContactPhone"] = contactPhone
+        if wa := whatsappLink(contactPhone); wa != "" {
+                data["WhatsAppLink"] = wa
         }
         // Merchant QRIS untuk panel QR di detail pesanan admin.
         qrisMerchant := h.settings.String("qris_v2_merchant_name", "")
@@ -302,38 +313,59 @@ func labeledCustomerData(product *domain.Product, order *domain.Order) []map[str
         }
         return rows
 }
+// orderContact mengambil nama & nomor HP pelanggan dari data pesanan atau
+// profil akun (nomor sudah dinormalisasi saat checkout/profil).
+func orderContact(order *domain.Order, user *domain.User) (string, string) {
+        var data map[string]string
+        _ = json.Unmarshal([]byte(order.CustomerData), &data)
+        name := strings.TrimSpace(data["contact_name"])
+        phone := ""
+        for _, key := range []string{"guest_phone", "phone", "whatsapp", "wa"} {
+                if value := strings.TrimSpace(data[key]); value != "" {
+                        phone = value
+                        break
+                }
+        }
+        if user != nil {
+                if name == "" {
+                        name = user.Name
+                }
+                if phone == "" {
+                        phone = user.Phone
+                }
+        }
+        if phone != "" {
+                if normalized, err := security.NormalizePhone(phone); err == nil {
+                        phone = normalized
+                }
+        }
+        return name, phone
+}
+
+// whatsappLink menghasilkan tautan wa.me dari nomor terformat internasional.
+func whatsappLink(phone string) string {
+        phone = strings.TrimSpace(phone)
+        if phone == "" {
+                return ""
+        }
+        digits := ""
+        for _, r := range phone {
+                if r >= '0' && r <= '9' {
+                        digits += string(r)
+                }
+        }
+        if len(digits) < 8 {
+                return ""
+        }
+        return "https://wa.me/" + digits
+}
+
 func isJokiOrder(product *domain.Product) bool {
         if product == nil {
                 return false
         }
         haystack := strings.ToLower(product.Brand + " " + product.BrandSlug + " " + product.Name)
         return strings.Contains(haystack, "joki")
-}
-func (h *Handler) adminOrderComplete(c *gin.Context) {
-        admin := middleware.CurrentUser(c)
-        order, err := h.repo.FindOrder(c.Param("id"), "")
-        if err != nil {
-                h.errorPage(c, http.StatusNotFound, "Pesanan tidak ditemukan.")
-                return
-        }
-        product, _ := h.repo.FindProductIncludingDeleted(order.ProductID)
-        if !isJokiOrder(product) {
-                h.redirect(c, "/admin/orders/"+order.ID+"?error=Pesanan+ini+bukan+pesanan+joki")
-                return
-        }
-        completed, err := h.commerce.CompleteJokiOrder(order.ID)
-        if err != nil {
-                h.redirect(c, "/admin/orders/"+order.ID+"?error="+sanitizeURLMessage(err.Error()))
-                return
-        }
-        if completed {
-                if order.UserID != "" {
-                        _ = h.notify.Notify(order.UserID, "order_success", "Pesanan joki selesai",
-                                "Pesanan "+order.OrderNumber+" sudah selesai dikerjakan tim joki. Terima kasih!")
-                }
-                h.admin.Audit(admin.ID, "order.joki.complete", "order", order.ID, "joki selesai", middleware.ClientIP(c))
-        }
-        h.redirect(c, "/admin/orders/"+order.ID+"?success=Pesanan+joki+ditandai+selesai")
 }
 func (h *Handler) adminCustomers(c *gin.Context) {
         page := pageNumber(c.Query("page"), 1)

@@ -1,6 +1,8 @@
 package handler
 
 import (
+        "bytes"
+        "compress/gzip"
         "context"
         "encoding/base64"
         "encoding/json"
@@ -8,6 +10,7 @@ import (
         "github.com/coreos/go-oidc/v3/oidc"
         "github.com/gin-gonic/gin"
         "html/template"
+        "io"
         "io/fs"
         "log"
         "mime"
@@ -277,17 +280,35 @@ func (h *Handler) Router() *gin.Engine {
                         c.Status(http.StatusNotFound)
                         return
                 }
-                if strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") {
-                        if data, err := fs.ReadFile(staticFS, name+".gz"); err == nil {
-                                c.Header("Content-Encoding", "gzip")
-                                c.Header("Cache-Control", "public, max-age=86400")
-                                c.Header("Vary", "Accept-Encoding")
-                                c.Data(http.StatusOK, staticContentType(name), data)
-                                return
-                        }
+                source, readErr := fs.ReadFile(staticFS, name)
+                if readErr != nil {
+                        c.Status(http.StatusNotFound)
+                        return
                 }
                 c.Header("Cache-Control", "public, max-age=86400")
-                c.FileFromFS("/"+name, http.FS(staticFS))
+                // Kompresi gzip: file .gz pra-kompressi dipakai HANYA bila
+                // isinya identik dengan sumber (checksum). Jika .gz basi
+                // (sumber berubah tanpa regenerasi), kompresi dilakukan
+                // on-the-fly — mencegah browser menerima JS/CSS lama yang
+                // mengalahkan cache-busting ?v=.
+                contentType := staticContentType(name)
+                compressible := strings.HasPrefix(contentType, "text/") ||
+                        strings.Contains(contentType, "javascript") ||
+                        strings.Contains(contentType, "json") ||
+                        strings.HasSuffix(name, ".svg")
+                if strings.Contains(c.GetHeader("Accept-Encoding"), "gzip") && compressible && len(source) > 512 {
+                        var payload []byte
+                        if data, err := fs.ReadFile(staticFS, name+".gz"); err == nil && gzipMatches(data, source) {
+                                payload = data
+                        } else {
+                                payload = gzipCached(name, source)
+                        }
+                        c.Header("Content-Encoding", "gzip")
+                        c.Header("Vary", AcceptEncodingHeader)
+                        c.Data(http.StatusOK, contentType, payload)
+                        return
+                }
+                c.Data(http.StatusOK, contentType, source)
         })
         _ = os.MkdirAll(uploadsRoot(), 0o755)
         router.Static("/media", uploadsRoot())
@@ -429,7 +450,14 @@ func (h *Handler) Router() *gin.Engine {
                 adminGroup.POST("/payments/:id", h.adminPaymentSave)
                 adminGroup.POST("/payments/:id/delete", h.adminPaymentDelete)
                 adminGroup.POST("/orders/:id/confirm-payment", h.adminConfirmPayment)
-                adminGroup.POST("/orders/:id/complete", h.adminOrderComplete)
+                adminGroup.POST("/orders/:id/approve", h.adminOrderApprove)
+                adminGroup.POST("/orders/:id/reject", h.adminOrderReject)
+                adminGroup.POST("/orders/:id/start", h.adminOrderStart)
+                adminGroup.POST("/orders/:id/complete", h.adminOrderCompleteAction)
+                adminGroup.POST("/orders/:id/cancel", h.adminOrderCancel)
+                adminGroup.POST("/orders/:id/note", h.adminOrderNote)
+                adminGroup.POST("/orders/:id/delivery", h.adminOrderDelivery)
+                adminGroup.POST("/orders/:id/refund-review", h.adminOrderRefundReview)
                 adminGroup.POST("/customers/:id/reseller", h.adminCustomerReseller)
                 adminGroup.POST("/settings/logo", h.adminSettingsLogo)
                 adminGroup.POST("/settings/navbar", h.adminNavbarSave)
@@ -704,30 +732,10 @@ func (h *Handler) maintenance() gin.HandlerFunc {
 
 type pageData map[string]interface{}
 
-// marqueeBarRepeat: jumlah pengulang set marquee yang dirender server.
-// Track harus lebih lebar dari viewport agar loop translateX(-50%)->0 mulus
-// tanpa bergantung pada JS (aman pula untuk browser dengan cache JS lama).
-const marqueeBarRepeat = 16
-
-// repeatMarqueeSet mengulang set marquee sekaligus menskalakan durasi agar
-// tempo teks per set terasa sama seperti konfigurasi admin.
-func repeatMarqueeSet(items []domain.Marquee, times int) []domain.Marquee {
-        if len(items) == 0 || times <= 1 {
-                return items
-        }
-        speed := items[0].Speed
-        if speed <= 0 {
-                speed = 28
-        }
-        scaled := speed * times
-        repeated := make([]domain.Marquee, 0, len(items)*times)
-        for i := 0; i < times; i++ {
-                repeated = append(repeated, items...)
-        }
-        for i := range repeated {
-                repeated[i].Speed = scaled
-        }
-        return repeated
+// marqueeFallbackItems dipakai bila belum ada marquee header yang dikonfigurasi.
+var marqueeFallbackItems = []domain.Marquee{
+        {Text: "INSTANT DELIVERY — proses otomatis 24 jam", Link: "/products"},
+        {Text: "Pembayaran 100% terverifikasi & otomatis", Link: "/faq"},
 }
 
 func (h *Handler) render(c *gin.Context, name string, data pageData) {
@@ -743,12 +751,9 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
                 unread, _ = h.repo.UnreadNotificationCount(user.ID)
         }
         categories, _ := h.repo.ListCategories(true)
-        var marquees []domain.Marquee
-        if data["PageClass"] == "admin-page" {
-                marquees, _ = h.repo.ListMarquees()
-        } else {
-                marquees, _ = h.repo.ListActiveMarquees()
-        }
+        // Bar marquee selalu memakai item AKTIF saja (termasuk di halaman admin);
+        // daftar lengkap untuk pengelolaan diambil sendiri oleh handler admin.
+        marquees, _ := h.repo.ListActiveMarquees()
         headerMarquees := make([]domain.Marquee, 0, len(marquees))
         footerMarquees := make([]domain.Marquee, 0, len(marquees))
         for _, marquee := range marquees {
@@ -759,20 +764,20 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
                 }
         }
         if len(headerMarquees) == 0 {
-                headerMarquees = []domain.Marquee{
-                        {Text: "INSTANT DELIVERY — proses otomatis 24 jam", Link: "/products"},
-                        {Text: "Pembayaran 100% terverifikasi & otomatis", Link: "/faq"},
-                }
+                headerMarquees = marqueeFallbackItems
         }
-        headerMarquees = repeatMarqueeSet(headerMarquees, marqueeBarRepeat)
-        footerMarquees = repeatMarqueeSet(footerMarquees, marqueeBarRepeat)
+        // Marquee dirender SATU set per posisi. Penggandaan konten untuk loop
+        // mulus ditangani app.js (satu-satunya sumber kebenaran) dengan jaminan
+        // lebar grup >= lebar bar sehingga teks tidak pernah tampak dobel.
         data["Settings"] = settings
         data["User"] = user
         data["CSRF"] = csrf
         data["Categories"] = categories
-        data["Marquees"] = marquees
         data["HeaderMarquees"] = headerMarquees
         data["FooterMarquees"] = footerMarquees
+        if _, exists := data["Marquees"]; !exists {
+                data["Marquees"] = marquees
+        }
         data["Unread"] = unread
         data["Now"] = time.Now()
         data["PageClass"] = data["PageClass"]
@@ -858,9 +863,73 @@ func formatDateTime(value time.Time) string {
         }
         return value.In(time.FixedZone("WIB", 7*3600)).Format("02 Jan 2006, 15:04")
 }
+// AcceptEncodingHeader untuk Vary.
+const AcceptEncodingHeader = "Accept-Encoding"
+
+// gzipCache menyimpan hasil kompresi on-the-fly per path aset.
+var (
+	gzipCacheMu sync.RWMutex
+	gzipCache   = map[string][]byte{}
+)
+
+// gzipCached mengompresi data (dengan cache in-memory per nama+ukuran aset)
+// untuk menjaga respons tetap cepat tanpa file .gz yang bisa basi.
+func gzipCached(name string, data []byte) []byte {
+	key := name + "|" + strconv.Itoa(len(data))
+	gzipCacheMu.RLock()
+	cached, ok := gzipCache[key]
+	gzipCacheMu.RUnlock()
+	if ok {
+		return cached
+	}
+	compressed := compressGzip(data)
+	gzipCacheMu.Lock()
+	if len(gzipCache) > 128 {
+		gzipCache = map[string][]byte{}
+	}
+	gzipCache[key] = compressed
+	gzipCacheMu.Unlock()
+	return compressed
+}
+
+// compressGzip mengompresi data sekali.
+func compressGzip(data []byte) []byte {
+	buf := &bytes.Buffer{}
+	writer, _ := gzip.NewWriterLevel(buf, gzip.BestSpeed)
+	if _, err := writer.Write(data); err != nil {
+		return data
+	}
+	if err := writer.Close(); err != nil {
+		return data
+	}
+	return buf.Bytes()
+}
+
+// gzipMatches memverifikasi isi .gz identik dengan sumber (dekompresi dan
+// bandingkan ukuran + hash cepat). Aset kecil dibandingkan langsung.
+func gzipMatches(gz, source []byte) bool {
+	reader, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return false
+	}
+	defer reader.Close()
+	decompressed, err := io.ReadAll(io.LimitReader(reader, int64(len(source))+1))
+	if err != nil && err != io.ErrUnexpectedEOF {
+		return false
+	}
+	if len(decompressed) != len(source) {
+		return false
+	}
+	return bytes.Equal(decompressed, source)
+}
+
 func statusLabel(status string) string {
         labels := map[string]string{
-                "pending_payment": "Menunggu pembayaran", "paid": "Dibayar", "processing": "Diproses",
+                "pending_payment": "Menunggu pembayaran", "pending_review": "Menunggu review", "approved": "Disetujui",
+                "rejected": "Ditolak", "paid": "Dibayar", "processing": "Diproses",
+                "note": "Catatan", "delivery_info": "Info kirim", "refund_review": "Tinjau refund",
+                "order_created": "Dibuat", "order_approved": "Disetujui", "order_rejected": "Ditolak",
+                "order_processing": "Diproses", "order_completed": "Selesai", "order_cancelled": "Dibatalkan",
                 "completed": "Selesai", "failed": "Gagal", "cancelled": "Dibatalkan", "expired": "Kedaluwarsa",
                 "pending": "Pending", "succeeded": "Berhasil", "canceled": "Dibatalkan", "refunded": "Direfund",
                 "disabled": "Belum dikonfigurasi", "active": "Aktif", "inactive": "Nonaktif", "suspended": "Ditangguhkan",
@@ -878,8 +947,10 @@ func statusClass(status string) string {
                 return "success"
         case "failed", "error", "suspended", "cancelled", "canceled":
                 return "danger"
-        case "pending", "pending_payment", "processing", "scheduled", "sending", "unknown":
+        case "pending", "pending_payment", "pending_review", "processing", "scheduled", "sending", "unknown":
                 return "warning"
+        case "approved":
+                return "success"
         case "expired":
                 return "expired"
         default:

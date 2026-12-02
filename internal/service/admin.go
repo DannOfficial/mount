@@ -73,6 +73,7 @@ type ProductInput struct {
         Featured       bool   `json:"featured"`
         Popular        bool   `json:"popular"`
         RequiredFields string `json:"required_fields"`
+        FulfillmentMode string `json:"fulfillment_mode"`
 }
 
 func (s *AdminService) SaveProduct(id string, input ProductInput) (*domain.Product, error) {
@@ -110,7 +111,7 @@ func (s *AdminService) SaveProduct(id string, input ProductInput) (*domain.Produ
         if input.SupplierID != "" {
                 supplierID = &input.SupplierID
         }
-        product := &domain.Product{ID: id, Code: input.Code, Name: input.Name, Slug: slugify(input.Name + "-" + input.Code), CategoryID: input.CategoryID, Description: input.Description, ImageURL: input.ImageURL, Brand: input.Brand, SupplierType: input.SupplierType, ProductType: input.ProductType, SupplierID: supplierID, SupplierSKU: input.SupplierSKU, CapitalPrice: input.CapitalPrice, SellingPrice: input.SellingPrice, Stock: input.Stock, UnlimitedStock: input.UnlimitedStock, Status: input.Status, Visible: input.Visible, Featured: input.Featured, Popular: input.Popular, RequiredFields: input.RequiredFields, UpdatedAt: now}
+        product := &domain.Product{ID: id, Code: input.Code, Name: input.Name, Slug: slugify(input.Name + "-" + input.Code), CategoryID: input.CategoryID, Description: input.Description, ImageURL: input.ImageURL, Brand: input.Brand, SupplierType: input.SupplierType, ProductType: input.ProductType, SupplierID: supplierID, SupplierSKU: input.SupplierSKU, CapitalPrice: input.CapitalPrice, SellingPrice: input.SellingPrice, Stock: input.Stock, UnlimitedStock: input.UnlimitedStock, Status: input.Status, Visible: input.Visible, Featured: input.Featured, Popular: input.Popular, RequiredFields: input.RequiredFields, FulfillmentMode: normalizeFulfillmentMode(input.FulfillmentMode), UpdatedAt: now}
         if id == "" {
                 product.ID = uuid.NewString()
                 product.CreatedAt = now
@@ -805,4 +806,12 @@ func validHTTPURL(value string) bool {
                 return false
         }
         return parsed.Scheme == "http" || parsed.Scheme == "https"
+}
+
+// normalizeFulfillmentMode memastikan hanya nilai valid yang tersimpan.
+func normalizeFulfillmentMode(mode string) string {
+        if strings.EqualFold(strings.TrimSpace(mode), domain.FulfillmentManual) {
+                return domain.FulfillmentManual
+        }
+        return domain.FulfillmentAuto
 }

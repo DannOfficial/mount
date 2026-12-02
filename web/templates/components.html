@@ -129,17 +129,35 @@
         <div class="wt-collapse-head">Detail pembeli (email & WhatsApp)</div>
         <div class="wt-collapse-body">
           {{if $.IsGuest}}
+          <label class="wt-field"><span class="wt-field-label">Nama lengkap</span>
+            <input class="wt-input" name="contact_name" maxlength="120" placeholder="Nama kamu" data-checkout="contact_name"></label>
           <label class="wt-field"><span class="wt-field-label">Email <span class="req">*</span></span>
             <input class="wt-input" type="email" name="guest_email" required maxlength="120" placeholder="nama@email.com" autocomplete="email" data-checkout="email"></label>
-          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp (opsional)</span>
-            <input class="wt-input" name="guest_phone" maxlength="32" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel" data-checkout="phone"></label>
+          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp{{if $.ManualFulfillment}} <span class="req">*</span>{{else}} (opsional){{end}}</span>
+            <input class="wt-input" name="guest_phone" maxlength="32" inputmode="tel" placeholder="08xxxxxxxxxx" autocomplete="tel" data-checkout="phone"{{if $.ManualFulfillment}} required{{end}}></label>
           {{else}}
           <label class="wt-field"><span class="wt-field-label">Nama</span>
             <input class="wt-input" name="contact_name" value="{{$.UserName}}" maxlength="120" data-checkout="contact_name"></label>
           <label class="wt-field"><span class="wt-field-label">Email</span>
             <input class="wt-input" name="guest_email" value="{{$.UserEmail}}" maxlength="120" data-checkout="email"></label>
-          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp</span>
-            <input class="wt-input" name="guest_phone" value="{{$.UserPhone}}" maxlength="32" inputmode="tel" data-checkout="phone"></label>
+          <label class="wt-field"><span class="wt-field-label">Nomor WhatsApp{{if $.ManualFulfillment}} <span class="req">*</span>{{end}}</span>
+            <input class="wt-input" name="guest_phone" value="{{$.UserPhone}}" maxlength="32" inputmode="tel" data-checkout="phone"{{if $.ManualFulfillment}} required{{end}}></label>
+          {{end}}
+          {{if $.ManualFulfillment}}
+          <div class="wt-field" style="background:rgba(53,124,255,.08);border:1px solid rgba(53,124,255,.3);border-radius:12px;padding:10px 12px">
+            <p style="font-size:12px;margin:0 0 8px;color:var(--muted)">Produk ini dikerjakan <strong>manual oleh admin</strong>. Admin akan menghubungi kamu lewat kontak di atas untuk memproses pesanan.</p>
+            <label class="wt-field" style="margin:0 0 8px"><span class="wt-field-label">Kanal kontak pilihan</span>
+              <select class="wt-input" name="contact_channel">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="telegram">Telegram</option>
+                <option value="email">Email</option>
+                <option value="phone">Telepon</option>
+              </select></label>
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin:0">
+              <input type="checkbox" name="contact_consent" value="on" required style="margin-top:3px">
+              <span>Saya setuju dihubungi admin MOUNT STORE terkait pesanan ini (nomor saya aktif dan dapat dihubungi).</span>
+            </label>
+          </div>
           {{end}}
         </div>
       </div>

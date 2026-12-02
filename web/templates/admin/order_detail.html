@@ -1,52 +1,121 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">DETAIL TRANSAKSI</span><h1>{{.Order.OrderNumber}}</h1><p>{{datetime .Order.CreatedAt}}</p></div>{{template "badge" .Order.Status}}</section>
-{{if .IsJoki}}
+<section class="dashboard-heading"><div><span class="eyebrow">DETAIL TRANSAKSI</span><h1>{{.Order.OrderNumber}}</h1><p>{{datetime .Order.CreatedAt}}{{if .IsManual}} · Mode manual{{end}}</p></div>{{template "badge" .Order.Status}}</section>
+
+{{$st := .Order.Status}}
+
+{{if .IsManual}}
 <section class="glass-card content-card">
-  <div class="card-heading"><h2>Pesanan Joki Akun</h2><span class="badge badge-processing">PROSES MANUAL</span></div>
-  <p class="microcopy">Pesanan joki tidak dikirim ke supplier — data akun di bawah harus dikerjakan manual oleh tim joki, lalu tandai selesai setelah tugas rampung.</p>
-  <dl class="definition-list">
-    {{$prod := .Product}}{{$cust := .Customer}}
-    <div><dt>Produk joki</dt><dd>{{if $prod}}{{$prod.Name}}{{end}}</dd></div>
-    <div><dt>Pembeli</dt><dd>{{if $cust}}{{$cust.Name}} · {{$cust.Email}}{{end}}</dd></div>
-    <div><dt>Total dibayar</dt><dd>{{money .Order.Total}}</dd></div>
-  </dl>
-  <h3 style="margin-top:14px">Data Akun Pembeli</h3>
-  <div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th></tr></thead><tbody>
-  {{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono">{{.Value}}</td></tr>{{end}}
-  </tbody></table></div>
-  {{if and (ne .Order.Status "completed") (ne .Order.Status "cancelled") (ne .Order.Status "failed")}}
-  {{if eq .Order.PaymentStatus "paid"}}
-  <form method="post" action="/admin/orders/{{.Order.ID}}/complete" data-confirm="Tandai pesanan joki {{.Order.OrderNumber}} sebagai selesai?">
-    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
-    <button class="button button-primary full-width" type="submit">Tandai Joki Selesai ✓</button>
-  </form>
-  {{end}}
+  <div class="card-heading"><h2>Pesanan Manual</h2><span class="badge badge-warning">DIPROSES ADMIN</span></div>
+  <p class="microcopy">Pesanan ini dikerjakan manual oleh admin — tidak dikirim ke supplier. Alur: review → setujui → proses → selesai. Verifikasi pembayaran tetap terpisah (tombol di panel Pembayaran).</p>
+  <div class="admin-action-grid">
+    <form method="post" action="/admin/orders/{{.Order.ID}}/approve"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="button button-primary" type="submit" {{if or (eq $st "approved") (eq $st "processing") (eq $st "completed") (eq $st "rejected") (eq $st "cancelled")}}disabled{{end}}>Setujui Pesanan ✓</button></form>
+    <form method="post" action="/admin/orders/{{.Order.ID}}/start" data-confirm="Mulai pengerjaan pesanan {{.Order.OrderNumber}}?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="button button-ghost" type="submit" {{if or (eq $st "processing") (eq $st "completed") (eq $st "rejected") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Mulai Proses ⚙</button></form>
+    {{if or (ne $st "completed") (ne $st "cancelled")}}
+    <form method="post" action="/admin/orders/{{.Order.ID}}/reject" class="admin-action-form" data-confirm="Tolak pesanan {{.Order.OrderNumber}}?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="text" name="reason" placeholder="Alasan penolakan (wajib)" required maxlength="400"><button class="button button-ghost danger-text" type="submit" {{if or (eq $st "rejected") (eq $st "completed") (eq $st "cancelled")}}disabled{{end}}>Tolak ✕</button></form>
+    {{end}}
+  </div>
+  {{if .WhatsAppLink}}
+  <div class="customer-contact-row">
+    <div><strong>{{if .ContactName}}{{.ContactName}}{{else}}Pelanggan{{end}}</strong> <span class="mono contact-phone">{{.ContactPhone}}</span></div>
+    <div class="card-actions">
+      <button type="button" class="text-button copy-phone" data-phone="{{.ContactPhone}}">Salin nomor</button>
+      <a class="button button-ghost" href="{{.WhatsAppLink}}?text={{safeURL (printf "Halo, saya admin MOUNT STORE terkait pesanan %s" .Order.OrderNumber)}}" target="_blank" rel="noopener noreferrer">Hubungi via WhatsApp ↗</a>
+    </div>
+  </div>
   {{end}}
 </section>
 {{end}}
-<div class="detail-grid"><section class="glass-card content-card"><h2>Pesanan</h2><dl class="definition-list"><div><dt>Pelanggan</dt><dd>{{if .Customer}}{{.Customer.Name}} · {{.Customer.Email}}{{end}}</dd></div><div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div><div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div><div><dt>Tujuan</dt><dd>{{.Order.Destination}}</dd></div><div><dt>Supplier</dt><dd>{{.Order.AssignedSupplier}}</dd></div><div><dt>Supplier ref</dt><dd>{{.Order.SupplierReference}}</dd></div><div><dt>Status supplier</dt><dd>{{.Order.SupplierStatus}}</dd></div></dl></section><section class="glass-card content-card"><h2>Pembayaran</h2><dl class="definition-list"><div><dt>Status</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div><div><dt>Invoice</dt><dd>{{if .Payment}}{{.Payment.InvoiceID}}{{end}}</dd></div><div><dt>Provider</dt><dd>{{if .Payment}}{{.Payment.Provider}}{{end}}</dd></div><div><dt>Nominal ditagih</dt><dd>{{if .Payment}}{{money .Payment.Amount}}{{else}}-{{end}}</dd></div><div><dt>Paid at</dt><dd>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}-{{end}}</dd></div></dl>
+
+<div class="detail-grid">
+<section class="glass-card content-card"><h2>Pesanan</h2><dl class="definition-list">
+  <div><dt>Pelanggan</dt><dd>{{if .Customer}}{{.Customer.Name}} · {{.Customer.Email}}{{else}}Tanpa akun (tamu){{end}}</dd></div>
+  <div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div>
+  <div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div>
+  <div><dt>Tujuan</dt><dd>{{.Order.Destination}}</dd></div>
+  {{if .IsManual}}<div><dt>Mode</dt><dd>Manual oleh admin</dd></div>{{end}}
+  {{if .Order.AssignedSupplier}}<div><dt>Supplier</dt><dd>{{.Order.AssignedSupplier}}</dd></div>{{end}}
+  {{if .Order.SupplierReference}}<div><dt>Supplier ref</dt><dd>{{.Order.SupplierReference}}</dd></div>{{end}}
+  {{if .Order.SupplierStatus}}<div><dt>Status supplier</dt><dd>{{.Order.SupplierStatus}}</dd></div>{{end}}
+</dl>
+{{if .Order.DeliveryInfo}}<h3>Info pengiriman ke pelanggan</h3><pre class="data-view">{{.Order.DeliveryInfo}}</pre>{{end}}
+{{if .Order.AdminNote}}<h3>Catatan internal</h3><pre class="data-view">{{.Order.AdminNote}}</pre>{{end}}
+</section>
+
+<section class="glass-card content-card"><h2>Pembayaran</h2><dl class="definition-list">
+  <div><dt>Status</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div>
+  <div><dt>Invoice</dt><dd>{{if .Payment}}{{.Payment.InvoiceID}}{{end}}</dd></div>
+  <div><dt>Provider</dt><dd>{{if .Payment}}{{.Payment.Provider}}{{end}}</dd></div>
+  <div><dt>Nominal ditagih</dt><dd>{{if .Payment}}{{money .Payment.Amount}}{{else}}-{{end}}</dd></div>
+  <div><dt>Paid at</dt><dd>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}-{{end}}</dd></div>
+</dl>
 {{if and (ne .Order.PaymentStatus "paid") (ne .Order.PaymentStatus "refunded") (ne .Order.PaymentStatus "cancelled")}}
 {{if or (eq .Order.PaymentStatus "pending") (and .Payment (eq .Payment.Provider "qris") (eq .Payment.Status "pending"))}}
 <div class="wt-qr-panel admin-qr-panel">
   <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="260" height="260" loading="eager">
   <p class="wt-qr-amount">{{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}</p>
   <p class="wt-qr-merchant">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}} · QRIS</p>
-  <p style="font-size:11px;color:var(--muted);margin:6px 0 0">QR di atas dibuat dari invoice pesanan (string QRIS default bila gateway tidak aktif). Tunjukkan ke pembeli atau scan untuk memverifikasi nominal.</p>
+  <p style="font-size:11px;color:var(--muted);margin:6px 0 0">QR dibuat dari invoice pesanan (string QRIS default bila gateway tidak aktif). Tunjukkan ke pembeli untuk verifikasi nominal.</p>
   <a class="button button-ghost" href="/orders/{{.Order.ID}}/payment" style="margin-top:8px">Buka Invoice Pembeli ↗</a>
 </div>
 {{end}}
 <form method="post" action="/admin/orders/{{.Order.ID}}/confirm-payment" data-confirm="Konfirmasi pembayaran {{.Order.OrderNumber}} sebesar {{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}?">
   <input type="hidden" name="_csrf" value="{{$.CSRF}}">
-  <button class="button button-primary full-width" type="submit">Konfirmasi Pembayaran (Manual/QRIS) ✓</button>
+  <button class="button button-primary full-width" type="submit">Verifikasi Pembayaran (Manual/QRIS) ✓</button>
 </form>
-<p class="microcopy">Tombol ini memverifikasi transfer manual / QRIS pembeli: pesanan berubah menjadi DIBAYAR dan langsung diproses otomatis.</p>
+<p class="microcopy">Tombol ini HANYA memverifikasi pembayaran — tidak otomatis menyetujui atau menyelesaikan pesanan.</p>
 {{end}}
+
 <h2>Data pelanggan</h2>
 {{if .DataFields}}
 <div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th></tr></thead><tbody>{{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono">{{.Value}}</td></tr>{{end}}</tbody></table></div>
 <details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Lihat JSON mentah</summary><pre class="data-view">{{.Order.CustomerData}}</pre></details>
 {{else}}<pre class="data-view">{{.Order.CustomerData}}</pre>{{end}}
-</section></div>
+</section>
+</div>
+
+<section class="glass-card content-card">
+  <div class="card-heading"><h2>Aksi pesanan</h2><small>Semua aksi tercatat di audit log</small></div>
+  <div class="admin-action-grid">
+    <form method="post" action="/admin/orders/{{.Order.ID}}/complete" class="admin-action-form" data-confirm="Tandai pesanan {{.Order.OrderNumber}} selesai?">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="text" name="delivery_info" placeholder="Info pengiriman / catatan untuk pelanggan (opsional)" maxlength="2000">
+      <button class="button button-primary" type="submit" {{if or (eq $st "completed") (eq $st "rejected") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Tandai Selesai ✓</button>
+    </form>
+    <form method="post" action="/admin/orders/{{.Order.ID}}/delivery" class="admin-action-form">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="text" name="delivery_info" placeholder="Simpan info pengiriman tanpa menyelesaikan" maxlength="2000" required>
+      <button class="button button-ghost" type="submit">Simpan Info Kirim</button>
+    </form>
+    <form method="post" action="/admin/orders/{{.Order.ID}}/note" class="admin-action-form">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="text" name="note" placeholder="Catatan internal (tidak terlihat pelanggan)" maxlength="2000" required>
+      <button class="button button-ghost" type="submit">Simpan Catatan</button>
+    </form>
+    <form method="post" action="/admin/orders/{{.Order.ID}}/cancel" class="admin-action-form" data-confirm="Batalkan pesanan {{.Order.OrderNumber}}?">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="text" name="reason" placeholder="Alasan pembatalan (wajib)" required maxlength="400">
+      <button class="button button-ghost danger-text" type="submit" {{if or (eq $st "completed") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Batalkan Pesanan</button>
+    </form>
+    {{if eq .Order.PaymentStatus "paid"}}
+    <form method="post" action="/admin/orders/{{.Order.ID}}/refund-review" data-confirm="Mulai tinjauan pengembalian dana untuk {{.Order.OrderNumber}}?">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <button class="button button-ghost" type="submit">Tinjau Refund</button>
+    </form>
+    {{end}}
+  </div>
+</section>
+
+{{if .Timeline}}
+<section class="glass-card table-card">
+  <div class="card-heading"><h2>Timeline pesanan</h2><small>{{len .Timeline}} event</small></div>
+  <ul class="order-timeline">
+    {{range .Timeline}}<li><span class="tl-time">{{datetime .CreatedAt}}</span><span class="badge">{{status .Event}}</span><span class="tl-actor">{{if .ActorName}}{{.ActorName}}{{else if .ActorID}}admin{{else}}sistem{{end}}</span>{{if .Note}}<span class="tl-note">{{.Note}}</span>{{end}}</li>{{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if .Logs}}
 <section class="glass-card table-card"><div class="card-heading"><h2>Log supplier</h2></div><div class="responsive-table"><table><thead><tr><th>Waktu</th><th>Supplier</th><th>Status</th><th>Respons</th><th>Error</th></tr></thead><tbody>{{range .Logs}}<tr><td>{{datetime .CreatedAt}}</td><td>{{.SupplierID}}</td><td>{{.Status}}</td><td>{{.ResponseSummary}}</td><td>{{.Error}}</td></tr>{{end}}</tbody></table></div></section>
+{{end}}
 {{end}}
 {{template "base" .}}

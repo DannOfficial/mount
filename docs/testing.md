@@ -2,6 +2,38 @@
 
 Pengujian dibagi menjadi lokal, fixture, browser, dan live provider. Keberhasilan fixture tidak boleh dilaporkan sebagai keberhasilan integrasi live.
 
+
+## Suite otomatis (dipulihkan 2026-12)
+
+Suite `_test.go` aktif dan dijalankan CI (`.github/workflows/ci.yml`) untuk
+paket aplikasi: `go test . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web`.
+
+Cakupan saat ini:
+- `internal/repository/order_workflow_test.go` — state machine pesanan manual
+  (approve/reject/start/complete/cancel), idempotensi, timeline order_events,
+  pembatalan pembayaran pending ikut ter-batal.
+- `internal/security/validation_test.go` — normalisasi nomor HP Indonesia
+  (+62), verifikasi Turnstile: sukses, token ditolak, token kedaluwarsa
+  (>5 menit), hostname tidak cocok, token kosong (mock server siteverify).
+- `internal/service/hub_test.go` — fan-in SSE multi-topic (regresi: admin
+  tidak menerima event topic personal), unsubscribe menghentikan pengiriman.
+- `internal/handler/marquee_test.go` — template merender TEPAT SATU bar
+  marquee per posisi (regresi bug marquee dobel), app.js memakai modul
+  teruji + penanda idempoten, realtime.js membersihkan flash param (regresi
+  bug alert dobel).
+- `web/static/js/marquee-core.test.js` — (node --test) perhitungan jumlah
+  set marquee, lebar grup, durasi, dan jaminan grup >= lebar bar di semua
+  breakpoint (360–1920px).
+- Paket lain: qrisv2 (CRC + nominal dinamis), hotelmurah, bot (lib/admin/
+  commands/plugins).
+
+Jalankan:
+```bash
+go test . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web
+go test -race ./internal/service/ ./internal/repository/ ./internal/handler/ ./internal/security/
+node --test web/static/js/
+```
+
 ## Status suite test
 
 Pada 26 November 2026 seluruh file `_test.go` dihapus atas permintaan pemilik proyek. Suite unit/integration dan race detector tidak lagi tersedia; hasil test sebelumnya hanya menjadi catatan historis dan bukan bukti untuk build saat ini.

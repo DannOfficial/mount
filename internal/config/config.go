@@ -1,166 +1,187 @@
 package config
 
 import (
-        "fmt"
-        "github.com/joho/godotenv"
-        "net"
-        "os"
-        "sort"
-        "strconv"
-        "strings"
+	"fmt"
+	"github.com/joho/godotenv"
+	"net"
+	"os"
+	"sort"
+	"strconv"
+	"strings"
 )
 
 type Config struct {
-        AppEnv                 string
-        AppURL                 string
-        AppSecret              string
-        Port                   int
-        DBPath                 string
-        TrustProxy             bool
-        TrustedProxies         []string
-        AdminEmail             string
-        AdminPassword          string
-        AdminName              string
-        GoogleClientID         string
-        GoogleClientSecret     string
-        GoogleRedirectURL      string
-        SMTPHost               string
-        SMTPPort               int
-        SMTPUsername           string
-        SMTPPassword           string
-        SMTPFromEmail          string
-        SMTPFromName           string
-        SMTPEnabled            bool
-        DigiflazzUsername      string
-        DigiflazzAPIKey        string
-        DigiflazzBaseURL       string
-        DigiflazzWebhookSecret string
-        MiracleAPIKey          string
-        MiracleBaseURL         string
-        PaymentMode            string
-        TurnstileSiteKey       string
-        TurnstileSecretKey     string
-        TurnstileExpectedHost  string
-        WorkerIntervalSeconds  int
-        SyncIntervalMinutes    int
+	AppEnv                 string
+	AppURL                 string
+	AppSecret              string
+	Port                   int
+	DBPath                 string
+	TrustProxy             bool
+	TrustedProxies         []string
+	AdminEmail             string
+	AdminPassword          string
+	AdminName              string
+	GoogleClientID         string
+	GoogleClientSecret     string
+	GoogleRedirectURL      string
+	SMTPHost               string
+	SMTPPort               int
+	SMTPUsername           string
+	SMTPPassword           string
+	SMTPFromEmail          string
+	SMTPFromName           string
+	SMTPEnabled            bool
+	DigiflazzUsername      string
+	DigiflazzAPIKey        string
+	DigiflazzBaseURL       string
+	DigiflazzWebhookSecret string
+	MiracleAPIKey          string
+	MiracleBaseURL         string
+	PaymentMode            string
+	TurnstileSiteKey       string
+	TurnstileSecretKey     string
+	TurnstileExpectedHost  string
+	WorkerIntervalSeconds  int
+	SyncIntervalMinutes    int
 }
 
 func Load(envDefaults ...string) (Config, error) {
-        _ = godotenv.Load()
-        for _, defaults := range envDefaults {
-                applyEmbeddedEnv(defaults)
-        }
-        c := Config{
-                AppEnv:                 env("APP_ENV", "development"),
-                AppURL:                 env("APP_URL", "http://localhost:8080"),
-                AppSecret:              env("APP_SECRET", ""),
-                Port:                   intEnv("PORT", 8080),
-                DBPath:                 env("DB_PATH", "./storage/mount_store.db"),
-                AdminEmail:             env("ADMIN_EMAIL", ""),
-                AdminPassword:          env("ADMIN_PASSWORD", ""),
-                AdminName:              env("ADMIN_NAME", "Mount Administrator"),
-                GoogleClientID:         env("GOOGLE_CLIENT_ID", ""),
-                GoogleClientSecret:     env("GOOGLE_CLIENT_SECRET", ""),
-                GoogleRedirectURL:      env("GOOGLE_REDIRECT_URL", ""),
-                SMTPHost:               env("SMTP_HOST", "smtp.gmail.com"),
-                SMTPUsername:           env("SMTP_USERNAME", ""),
-                SMTPPassword:           env("SMTP_PASSWORD", ""),
-                SMTPFromEmail:          env("SMTP_FROM_EMAIL", ""),
-                SMTPFromName:           env("SMTP_FROM_NAME", "MOUNT STORE"),
-                DigiflazzUsername:      env("DIGIFLAZZ_USERNAME", ""),
-                DigiflazzAPIKey:        env("DIGIFLAZZ_API_KEY", ""),
-                DigiflazzBaseURL:       env("DIGIFLAZZ_BASE_URL", "https://api.digiflazz.com/v1"),
-                DigiflazzWebhookSecret: env("DIGIFLAZZ_WEBHOOK_SECRET", ""),
-                MiracleAPIKey:          env("MIRACLE_GAMING_API_KEY", ""),
-                MiracleBaseURL:         env("MIRACLE_GAMING_BASE_URL", ""),
-                PaymentMode:            strings.ToLower(env("PAYMENT_MODE", "disabled")),
-                TurnstileSiteKey:       env("CLOUDFLARE_TURNSTILE_SITE_KEY", ""),
-                TurnstileSecretKey:     env("CLOUDFLARE_TURNSTILE_SECRET_KEY", ""),
-                TurnstileExpectedHost:  env("CLOUDFLARE_TURNSTILE_EXPECTED_HOSTNAME", ""),
-                WorkerIntervalSeconds:  intEnv("WORKER_INTERVAL_SECONDS", 30),
-                SyncIntervalMinutes:    intEnv("SYNC_INTERVAL_MINUTES", 60),
-                TrustProxy:             boolEnv("TRUST_PROXY", false),
-        }
-        trustedProxies, err := parseTrustedProxyCIDRs(env("TRUSTED_PROXY_CIDRS", ""))
-        if err != nil {
-                return c, err
-        }
-        c.TrustedProxies = trustedProxies
-        if c.TrustProxy != (len(c.TrustedProxies) > 0) {
-                return c, fmt.Errorf("TRUST_PROXY dan TRUSTED_PROXY_CIDRS harus dikonfigurasi bersamaan")
-        }
-        c.SMTPPort = intEnv("SMTP_PORT", 587)
-        c.SMTPEnabled = c.SMTPUsername != "" && c.SMTPPassword != "" && c.SMTPFromEmail != ""
-        if c.PaymentMode != "disabled" && c.PaymentMode != "test" && c.PaymentMode != "live" {
-                return c, fmt.Errorf("PAYMENT_MODE harus disabled, test, atau live")
-        }
-        if c.AppEnv == "production" {
-                if len(c.AppSecret) < 32 {
-                        return c, fmt.Errorf("APP_SECRET minimal 32 karakter pada production")
-                }
-        }
-        return c, nil
+	_ = godotenv.Load()
+	for _, defaults := range envDefaults {
+		applyEmbeddedEnv(defaults)
+	}
+	c := Config{
+		AppEnv:                 env("APP_ENV", "development"),
+		AppURL:                 env("APP_URL", "http://localhost:8080"),
+		AppSecret:              env("APP_SECRET", ""),
+		Port:                   intEnv("PORT", 8080),
+		DBPath:                 env("DB_PATH", "./storage/mount_store.db"),
+		AdminEmail:             env("ADMIN_EMAIL", ""),
+		AdminPassword:          env("ADMIN_PASSWORD", ""),
+		AdminName:              env("ADMIN_NAME", "Mount Administrator"),
+		GoogleClientID:         env("GOOGLE_CLIENT_ID", ""),
+		GoogleClientSecret:     env("GOOGLE_CLIENT_SECRET", ""),
+		GoogleRedirectURL:      env("GOOGLE_REDIRECT_URL", ""),
+		SMTPHost:               env("SMTP_HOST", "smtp.gmail.com"),
+		SMTPUsername:           env("SMTP_USERNAME", ""),
+		SMTPPassword:           env("SMTP_PASSWORD", ""),
+		SMTPFromEmail:          env("SMTP_FROM_EMAIL", ""),
+		SMTPFromName:           env("SMTP_FROM_NAME", "MOUNT STORE"),
+		DigiflazzUsername:      env("DIGIFLAZZ_USERNAME", ""),
+		DigiflazzAPIKey:        env("DIGIFLAZZ_API_KEY", ""),
+		DigiflazzBaseURL:       env("DIGIFLAZZ_BASE_URL", "https://api.digiflazz.com/v1"),
+		DigiflazzWebhookSecret: env("DIGIFLAZZ_WEBHOOK_SECRET", ""),
+		MiracleAPIKey:          env("MIRACLE_GAMING_API_KEY", ""),
+		MiracleBaseURL:         env("MIRACLE_GAMING_BASE_URL", ""),
+		PaymentMode:            strings.ToLower(env("PAYMENT_MODE", "disabled")),
+		TurnstileSiteKey:       env("CLOUDFLARE_TURNSTILE_SITE_KEY", ""),
+		TurnstileSecretKey:     env("CLOUDFLARE_TURNSTILE_SECRET_KEY", ""),
+		TurnstileExpectedHost:  env("CLOUDFLARE_TURNSTILE_EXPECTED_HOSTNAME", ""),
+		WorkerIntervalSeconds:  intEnv("WORKER_INTERVAL_SECONDS", 30),
+		SyncIntervalMinutes:    intEnv("SYNC_INTERVAL_MINUTES", 60),
+		TrustProxy:             boolEnv("TRUST_PROXY", false),
+	}
+	trustedProxies, err := parseTrustedProxyCIDRs(env("TRUSTED_PROXY_CIDRS", ""))
+	if err != nil {
+		return c, err
+	}
+	c.TrustedProxies = trustedProxies
+	if c.TrustProxy != (len(c.TrustedProxies) > 0) {
+		return c, fmt.Errorf("TRUST_PROXY dan TRUSTED_PROXY_CIDRS harus dikonfigurasi bersamaan")
+	}
+	c.SMTPPort = intEnv("SMTP_PORT", 587)
+	c.SMTPEnabled = c.SMTPUsername != "" && c.SMTPPassword != "" && c.SMTPFromEmail != ""
+	if c.PaymentMode != "disabled" && c.PaymentMode != "test" && c.PaymentMode != "live" {
+		return c, fmt.Errorf("PAYMENT_MODE harus disabled, test, atau live")
+	}
+	if c.AppEnv == "production" {
+		if len(c.AppSecret) < 32 {
+			return c, fmt.Errorf("APP_SECRET minimal 32 karakter pada production")
+		}
+	}
+	return c, nil
 }
 func parseTrustedProxyCIDRs(value string) ([]string, error) {
-        if strings.TrimSpace(value) == "" {
-                return nil, nil
-        }
-        seen := make(map[string]bool)
-        var proxies []string
-        for _, entry := range strings.Split(value, ",") {
-                _, network, err := net.ParseCIDR(strings.TrimSpace(entry))
-                if err != nil {
-                        return nil, fmt.Errorf("TRUSTED_PROXY_CIDRS memuat CIDR tidak valid")
-                }
-                ones, _ := network.Mask.Size()
-                ip := network.IP
-                if ones == 0 || ip.IsUnspecified() || ip.IsMulticast() || ip.Equal(net.IPv4bcast) {
-                        return nil, fmt.Errorf("TRUSTED_PROXY_CIDRS harus membatasi alamat reverse proxy")
-                }
-                canonical := network.String()
-                if !seen[canonical] {
-                        proxies = append(proxies, canonical)
-                        seen[canonical] = true
-                }
-        }
-        return proxies, nil
+	if strings.TrimSpace(value) == "" {
+		return nil, nil
+	}
+	seen := make(map[string]bool)
+	var proxies []string
+	for _, entry := range strings.Split(value, ",") {
+		_, network, err := net.ParseCIDR(strings.TrimSpace(entry))
+		if err != nil {
+			return nil, fmt.Errorf("TRUSTED_PROXY_CIDRS memuat CIDR tidak valid")
+		}
+		ones, _ := network.Mask.Size()
+		ip := network.IP
+		if ones == 0 || ip.IsUnspecified() || ip.IsMulticast() || ip.Equal(net.IPv4bcast) {
+			return nil, fmt.Errorf("TRUSTED_PROXY_CIDRS harus membatasi alamat reverse proxy")
+		}
+		canonical := network.String()
+		if !seen[canonical] {
+			proxies = append(proxies, canonical)
+			seen[canonical] = true
+		}
+	}
+	return proxies, nil
 }
 func applyEmbeddedEnv(contents string) {
-        if strings.TrimSpace(contents) == "" {
-                return
-        }
-        values, err := godotenv.Unmarshal(contents)
-        if err != nil {
-                return
-        }
-        keys := make([]string, 0, len(values))
-        for key := range values {
-                keys = append(keys, key)
-        }
-        sort.Strings(keys)
-        for _, key := range keys {
-                if strings.TrimSpace(os.Getenv(key)) == "" && values[key] != "" {
-                        _ = os.Setenv(key, values[key])
-                }
-        }
+	if strings.TrimSpace(contents) == "" {
+		return
+	}
+	values, err := godotenv.Unmarshal(contents)
+	if err != nil {
+		return
+	}
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		value := values[key]
+		// Placeholder dari .env.example tidak boleh pernah menjadi
+		// konfigurasi aktif (APP_SECRET="change-me..." dsb).
+		if isPlaceholderEnvValue(value) {
+			continue
+		}
+		if strings.TrimSpace(os.Getenv(key)) == "" && value != "" {
+			_ = os.Setenv(key, value)
+		}
+	}
+}
+
+// isPlaceholderEnvValue mendeteksi nilai contoh dari .env.example agar tidak
+// ikut diterapkan sebagai konfigurasi sungguhan.
+func isPlaceholderEnvValue(value string) bool {
+	trimmed := strings.ToLower(strings.TrimSpace(value))
+	if trimmed == "" {
+		return false
+	}
+	for _, marker := range []string{"change-me", "change_me", "changeme", "example", "placeholder", "xxx", "your-"} {
+		if strings.HasPrefix(trimmed, marker) {
+			return true
+		}
+	}
+	return false
 }
 func env(key, fallback string) string {
-        if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-                return value
-        }
-        return fallback
+	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+		return value
+	}
+	return fallback
 }
 func intEnv(key string, fallback int) int {
-        value, err := strconv.Atoi(os.Getenv(key))
-        if err != nil || value <= 0 {
-                return fallback
-        }
-        return value
+	value, err := strconv.Atoi(os.Getenv(key))
+	if err != nil || value <= 0 {
+		return fallback
+	}
+	return value
 }
 func boolEnv(key string, fallback bool) bool {
-        value, err := strconv.ParseBool(os.Getenv(key))
-        if err != nil {
-                return fallback
-        }
-        return value
+	value, err := strconv.ParseBool(os.Getenv(key))
+	if err != nil {
+		return fallback
+	}
+	return value
 }

@@ -7,7 +7,7 @@
 <section class="glass-card table-card">
   <form class="filter-bar" method="get">
     <input type="search" name="q" value="{{.Search}}" placeholder="Cari nomor, pelanggan, email, atau produk..." aria-label="Cari pesanan">
-    <select name="status" aria-label="Status pesanan"><option value="">Semua status pesanan</option>{{range $s := (slice "pending_payment" "paid" "processing" "completed" "failed" "cancelled" "expired")}}<option value="{{$s}}" {{if eq $.Status $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
+    <select name="status" aria-label="Status pesanan"><option value="">Semua status pesanan</option>{{range $s := (slice "pending_review" "pending_payment" "approved" "paid" "processing" "completed" "rejected" "failed" "cancelled" "expired")}}<option value="{{$s}}" {{if eq $.Status $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
     <select name="payment_status" aria-label="Status pembayaran"><option value="">Semua pembayaran</option>{{range $s := (slice "pending" "paid" "expired" "failed" "cancelled" "refunded" "disabled")}}<option value="{{$s}}" {{if eq $.PaymentStatus $s}}selected{{end}}>{{status $s}}</option>{{end}}</select>
     <input type="date" name="created_from" value="{{.CreatedFrom}}" aria-label="Tanggal awal">
     <input type="date" name="created_to" value="{{.CreatedTo}}" aria-label="Tanggal akhir">

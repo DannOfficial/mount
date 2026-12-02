@@ -347,21 +347,67 @@ func registerMountStore(a *core.App, r *commands.Registry) {
 		if ref == "" {
 			return c.Reply("Format: cancelorder <nomor order>")
 		}
-		msg, err := b.CancelOrder(ref)
+		msg, err := b.CancelOrder(ref, "dibatalkan dari bot WhatsApp")
 		if err != nil {
 			return c.Reply("Gagal: " + err.Error())
 		}
 		return c.Reply(msg)
 	})
-	register("selesaikan", nil, "Admin: tandai pesanan joki selesai. Format: selesaikan <nomor>", true, func(c *commands.Context) error {
+	register("selesaikan", nil, "Admin: tandai pesanan manual/joki selesai. Format: selesaikan <nomor> [info kirim]", true, func(c *commands.Context) error {
+		if !storeAdmin(c) {
+			return c.Reply("Perintah ini hanya untuk admin store.")
+		}
+		parts := strings.Fields(c.RawArgs)
+		if len(parts) < 1 {
+			return c.Reply("Format: selesaikan <nomor order> [info pengiriman]")
+		}
+		ref := parts[0]
+		info := strings.TrimSpace(strings.Join(parts[1:], " "))
+		msg, err := b.CompleteOrder(ref, info)
+		if err != nil {
+			return c.Reply("Gagal: " + err.Error())
+		}
+		return c.Reply(msg)
+	})
+	register("approve", nil, "Admin: setujui pesanan manual. Format: approve <nomor>", true, func(c *commands.Context) error {
 		if !storeAdmin(c) {
 			return c.Reply("Perintah ini hanya untuk admin store.")
 		}
 		ref := strings.TrimSpace(c.RawArgs)
 		if ref == "" {
-			return c.Reply("Format: selesaikan <nomor order>")
+			return c.Reply("Format: approve <nomor order>")
 		}
-		msg, err := b.CompleteOrder(ref)
+		msg, err := b.ApproveOrder(ref)
+		if err != nil {
+			return c.Reply("Gagal: " + err.Error())
+		}
+		return c.Reply(msg)
+	})
+	register("tolak", nil, "Admin: tolak pesanan manual. Format: tolak <nomor> <alasan>", true, func(c *commands.Context) error {
+		if !storeAdmin(c) {
+			return c.Reply("Perintah ini hanya untuk admin store.")
+		}
+		parts := strings.Fields(c.RawArgs)
+		if len(parts) < 2 {
+			return c.Reply("Format: tolak <nomor order> <alasan>")
+		}
+		ref := parts[0]
+		reason := strings.TrimSpace(strings.Join(parts[1:], " "))
+		msg, err := b.RejectOrder(ref, reason)
+		if err != nil {
+			return c.Reply("Gagal: " + err.Error())
+		}
+		return c.Reply(msg)
+	})
+	register("proses", nil, "Admin: mulai pengerjaan pesanan manual. Format: proses <nomor>", true, func(c *commands.Context) error {
+		if !storeAdmin(c) {
+			return c.Reply("Perintah ini hanya untuk admin store.")
+		}
+		ref := strings.TrimSpace(c.RawArgs)
+		if ref == "" {
+			return c.Reply("Format: proses <nomor order>")
+		}
+		msg, err := b.StartOrder(ref)
 		if err != nil {
 			return c.Reply("Gagal: " + err.Error())
 		}

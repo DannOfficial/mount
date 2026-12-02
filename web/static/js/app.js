@@ -37,29 +37,132 @@
   }
 })();
 (() => {
-  // Isi track marquee: satu set konten harus >= lebar bar supaya loop
-  // -50% -> 0 mulus. scrollWidth track tidak bisa dipakai karena CSS
-  // min-width:100% menggelembungkan nilainya (penyebab teks tampak double).
-  document.querySelectorAll('.marquee-track').forEach((track) => {
-    const initial = Array.from(track.children);
-    if (!initial.length) return;
+  // ===== Marquee running text (model rangkaian / train) =====
+  // Server merender setiap item SATU kali. JS memastikan setiap item hanya
+  // tampil SEKALI pada satu waktu:
+  //  - Rangkaian item >= lebar bar  -> [T][T], loop mulus tanpa jeda: salinan
+  //    item berikutnya masuk viewport hanya setelah salinan sebelumnya keluar.
+  //  - Rangkaian item < lebar bar   -> satu sweep per siklus (masuk kanan,
+  //    keluar kiri) TANPA duplikat — inilah perbaikan bug "teks dobel".
+  // Kecepatan admin = detik untuk satu lebar layar melintas.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function speedPerSetOf(track) {
+    const raw = parseFloat(getComputedStyle(track).getPropertyValue('--speed'));
+    return isFinite(raw) && raw >= 5 ? raw : 28;
+  }
+
+  function buildMarquee(track) {
+    if (track.dataset.marqueeReady === '1') return;
+    const original = Array.from(track.children).filter((n) => !n.dataset.marqueeClone);
+    if (!original.length) return;
+
     const bar = track.parentElement;
-    const barWidth = bar ? bar.clientWidth : window.innerWidth;
-    const probe = document.createElement('div');
-    probe.className = track.className;
-    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:max-content;min-width:0';
-    initial.forEach((node) => probe.appendChild(node.cloneNode(true)));
-    (bar || document.body).appendChild(probe);
-    const setWidth = probe.getBoundingClientRect().width || 1;
-    probe.remove();
-    let sets = 1;
-    let guard = 0;
-    while (setWidth * sets < barWidth + 80 && guard < 24) {
-      initial.forEach((node) => track.appendChild(node.cloneNode(true)));
-      sets += 1;
-      guard += 1;
+    if (!bar) return;
+    if (reducedMotion.matches) return; // tanpa animasi -> tanpa penggandaan
+
+    // Ukur lebar rangkaian dari layout ASLI track (offsetLeft/offsetWidth) —
+    // bebas dari tipuan min-width:100% dan tetap benar setelah webfont aktif
+    // karena posisi dihitung ulang saat rebuild (fonts.ready).
+    const first = original[0];
+    const last = original[original.length - 1];
+    const trainW = Math.max(1, last.offsetLeft + last.offsetWidth - first.offsetLeft);
+    const barW = bar.clientWidth || window.innerWidth;
+    const gap = 28; // harus sama dengan gap CSS .marquee-track
+
+    const core = window.MSMarqueeCore;
+    const speed = speedPerSetOf(track);
+    const pxPerSec = Math.max(20, barW / speed);
+
+    track.dataset.marqueeReady = '1';
+    track.style.animation = 'none';
+    if (trainW >= barW) {
+      // Rangkaian penuh: gandakan SEMUA anak tepat sekali -> [T][T].
+      Array.from(track.children).forEach((node) => {
+        const clone = node.cloneNode(true);
+        clone.dataset.marqueeClone = '1';
+        track.appendChild(clone);
+      });
+      // Shift presisi: jarak node ke pertama ke awal salinan (mencakup gap).
+      const kids = Array.from(track.children);
+      const shift = Math.max(1, kids[kids.length] && kids[original.length] ? kids[original.length].offsetLeft - kids[0].offsetLeft : trainW + gap);
+      const duration = core ? core.durationSeconds(speed, shift / barW) : (shift / pxPerSec);
+      track._marqueeAnim = track.animate(
+        [{ transform: 'translateX(0)' }, { transform: 'translateX(-' + shift + 'px)' }],
+        { duration: duration * 1000, iterations: Infinity, easing: 'linear' }
+      );
+    } else {
+      // Rangkaian pendek: satu sweep per siklus, kedua ujung kosong sehingga
+      // lompatan antar siklus tak terlihat. Tidak ada duplikat teks.
+      const shift = trainW + gap;
+      const travel = barW + shift;
+      const duration = core ? core.durationSeconds(speed, travel / barW) : (travel / pxPerSec);
+      track._marqueeAnim = track.animate(
+        [{ transform: 'translateX(' + barW + 'px)' }, { transform: 'translateX(-' + shift + 'px)' }],
+        { duration: duration * 1000, iterations: Infinity, easing: 'linear' }
+      );
     }
-    Array.from(track.children).forEach((node) => track.appendChild(node.cloneNode(true)));
+    track._marqueeTrainW = trainW;
+  }
+
+  function resetMarquee(track) {
+    if (track._marqueeAnim) { track._marqueeAnim.cancel(); track._marqueeAnim = null; }
+    track.style.animation = '';
+    Array.from(track.children).forEach((n) => { if (n.dataset.marqueeClone) n.remove(); });
+    delete track.dataset.marqueeReady;
+    delete track._marqueeTrainW;
+  }
+
+  const rebuildAll = () => {
+    document.querySelectorAll('.marquee-track').forEach((track) => {
+      resetMarquee(track);
+      buildMarquee(track);
+    });
+  };
+  rebuildAll();
+  // Webfont (Google Fonts) bisa aktif SETELAH fonts.ready resolve — lebar teks
+  // berubah dan mode rangkaian bisa bergeser. rebuildIfChanged hanya bekerja
+  // bila lebar rangkaian benar-benar berubah (aman dipanggil berulang).
+  const rebuildIfChanged = () => {
+    document.querySelectorAll('.marquee-track').forEach((track) => {
+      const originals = Array.from(track.children).filter((n) => !n.dataset.marqueeClone);
+      if (!originals.length) return;
+      const first = originals[0];
+      const last = originals[originals.length - 1];
+      const trainW = Math.max(1, last.offsetLeft + last.offsetWidth - first.offsetLeft);
+      if (trainW !== track._marqueeTrainW) {
+        resetMarquee(track);
+        buildMarquee(track);
+      }
+    });
+  };
+  if (document.fonts && document.fonts.load) {
+    // Muat font marquee secara EKSPLISIT — fonts.load menunggu font benar-benar
+    // tersedia berapa pun lamanya, jadi rebuild pasti terjadi setelah font aktif.
+    Promise.all([
+      document.fonts.load('400 11px "DM Sans"'),
+      document.fonts.load('700 11px "DM Sans"'),
+    ]).catch(() => {}).then(() => setTimeout(rebuildIfChanged, 60));
+  }
+  [600, 1500, 3200, 6000].forEach((delay) => setTimeout(rebuildIfChanged, delay));
+
+  // Rebuild saat resize mengubah mode penuh<->pendek (debounce).
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      document.querySelectorAll('.marquee-track').forEach((track) => {
+        if (!track.dataset.marqueeReady) { buildMarquee(track); return; }
+        const bar = track.parentElement;
+        if (!bar) return;
+        const originals = Array.from(track.children).filter((n) => !n.dataset.marqueeClone);
+        if (!originals.length) return;
+        const first = originals[0];
+        const last = originals[originals.length - 1];
+        const trainW = Math.max(1, last.offsetLeft + last.offsetWidth - first.offsetLeft);
+        if (trainW !== track._marqueeTrainW) { resetMarquee(track); buildMarquee(track); }
+      });
+    }, 250);
   });
 })();
 (() => {
@@ -325,4 +428,22 @@
       }
     });
   }
+})();
+
+(() => {
+  // Salin nomor telepon pelanggan di detail pesanan admin.
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('.copy-phone');
+    if (!button) return;
+    const phone = button.dataset.phone || '';
+    if (!phone) return;
+    const original = button.textContent;
+    try {
+      await navigator.clipboard.writeText(phone);
+      button.textContent = 'Tersalin!';
+    } catch (e) {
+      prompt('Salin nomor ini:', phone);
+    }
+    window.setTimeout(() => { button.textContent = original; }, 1600);
+  });
 })();

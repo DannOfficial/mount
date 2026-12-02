@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" role="img" aria-label="Bank BCA">
-  <rect x="1" y="1" width="118" height="58" rx="12" fill="#0b4b8f"/>
-  <path d="M25 17 L40 25 L25 33 Z" fill="#9fc3f0" opacity=".9"/>
-  <text x="72" y="38" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="27" fill="#fff" letter-spacing="3">BCA</text>
-</svg>

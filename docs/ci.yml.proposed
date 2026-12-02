@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  go:
+    name: Go build, vet, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt check
+        run: |
+          unformatted=$(gofmt -l $(go list ./... | grep -vE '^mountstore/(toolchain|mount-store|skills|work-tmp|upload|tool-results)' || true) 2>/dev/null || true)
+          if [ -n "$unformatted" ]; then
+            echo "File berikut belum gofmt:"; echo "$unformatted"; exit 1
+          fi
+      - name: go vet
+        run: go vet . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web
+      - name: go build
+        run: go build . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web
+      # Hanya paket aplikasi: toolchain/go adalah distribusi Go utuh (bukan
+      # modul), mount-store/ salinan lama di luar pohon aplikasi aktif.
+      - name: go test
+        run: go test . ./api ./cmd/... ./internal/... ./migrations ./scripts/... ./web
+
+  frontend:
+    name: Frontend JS unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Marquee core tests
+        run: node --test web/static/js/
+
+  rust:
+    name: Rust tools compile and smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check mountctl
+        run: cargo check --manifest-path tools/mountctl/Cargo.toml
+      - name: Test mountctl
+        run: cargo test --manifest-path tools/mountctl/Cargo.toml
+      - name: Check mount-assets
+        run: cargo check --manifest-path tools/perf/mount-assets/Cargo.toml
+      - name: Test mount-assets
+        run: cargo test --manifest-path tools/perf/mount-assets/Cargo.toml
+      - name: mount-assets end-to-end smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$tmp/static"
+          printf '/* test */\nbody { color: red; }\n' > "$tmp/static/test.css"
+          printf 'console.log("mount");\n' > "$tmp/static/test.js"
+          cargo run --quiet --manifest-path tools/perf/mount-assets/Cargo.toml -- "$tmp/static" --out "$tmp/manifest.json"
+          test -s "$tmp/static/test.css.gz"
+          test -s "$tmp/static/test.js.gz"
+          test -s "$tmp/manifest.json"
+          gzip -t "$tmp/static/test.css.gz"
+          gzip -t "$tmp/static/test.js.gz"

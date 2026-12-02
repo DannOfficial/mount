@@ -485,6 +485,10 @@ resellerPrice := first.SellingPrice
                 data["ResellerPrice"] = first.SellingPrice - cut
                 data["ResellerSavings"] = cut
         }
+        // Produk manual: form checkout menampilkan syarat kontak + persetujuan.
+        if first.FulfillmentMode == domain.FulfillmentManual || strings.Contains(strings.ToLower(first.Brand+" "+first.BrandSlug+" "+first.Name), "joki") {
+                data["ManualFulfillment"] = true
+        }
         if user == nil {
                 data["IsGuest"] = true
         } else {

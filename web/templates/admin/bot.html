@@ -1,7 +1,14 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">WHATSAPP BOT</span><h1>Bot WhatsApp Terintegrasi</h1><p>Kontrol store langsung dari WhatsApp: lihat produk, kelola order, notifikasi pembayaran.</p></div><a href="/admin/logs" class="button button-ghost">Log &amp; Audit</a></section>
+{{$s := .Status}}{{$m := .Manager}}{{$tg := .TGStatus}}
+<section class="dashboard-heading"><div><span class="eyebrow">BOT INTEGRATIONS</span><h1>Bot Integrations</h1><p>Dua kanal bot berjalan mandiri: WhatsApp dan Telegram — status, kontrol, pengaturan, dan log masing-masing terpisah.</p></div><a href="/admin/logs" class="button button-ghost">Log &amp; Audit</a></section>
 
-{{$s := .Status}}{{$m := .Manager}}
+<div class="bot-integrations-summary stat-grid admin-stats">
+  <article class="stat-card glass-card"><span>WhatsApp</span><strong>{{if and $s.Connected $s.Phone}}Terhubung{{else if $s.Connected}}Menunggu pairing{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}{{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
+  <article class="stat-card glass-card"><span>Telegram</span><strong>{{if $tg.Running}}Berjalan{{else}}Berhenti{{end}}</strong><small>{{if $tg.BotUsername}}@{{$tg.BotUsername}}{{else}}Belum terhubung{{end}}</small></article>
+  <article class="stat-card glass-card"><span>Notifikasi order baru</span><strong>{{if .Notifications}}Aktif{{else}}Nonaktif{{end}}</strong><small>WhatsApp + Telegram admin</small></article>
+  <article class="stat-card glass-card"><span>User bot terdaftar</span><strong>{{len .BotUsers}}</strong><small>{{.TotalUsers}} akun store</small></article>
+</div>
+
 <div class="stat-grid admin-stats">
   <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if and $s.Connected $s.Phone}}Terhubung{{else if $s.Connected}}Menunggu pairing{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>
   <article class="stat-card glass-card"><span>Runtime bot</span><strong>{{if $m.Running}}Berjalan{{else}}Berhenti{{end}}</strong><small>{{if $m.LastAction}}Aksi terakhir: {{$m.LastAction}}{{if $m.LastActionAt}} · {{datetime $m.LastActionAt}}{{end}}{{else}}Belum ada aksi manual{{end}}</small></article>
@@ -9,9 +16,10 @@
   <article class="stat-card glass-card"><span>Grup terpantau</span><strong>{{len .BotGroups}}</strong><small>Prefix: {{$s.Prefix}}</small></article>
 </div>
 
+<div class="bot-channel-divider"><span class="bot-channel-tag wa">WHATSAPP</span></div>
 <div class="dashboard-grid">
   <section class="glass-card content-card">
-    <h2>Kontrol bot</h2>
+    <h2>Kontrol bot WhatsApp</h2>
     <div class="bot-controls">
       <div class="bot-control-status"><span class="bot-dot{{if $m.Running}} on{{end}}"></span>{{if $m.Running}}Bot berjalan{{else}}Bot berhenti{{end}}</div>
       <form method="post" action="/admin/bot/start" style="display:inline"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="button button-primary" type="submit" {{if $m.Running}}disabled{{end}}>{{if $m.Running}}Sudah Berjalan{{else}}Start Bot{{end}}</button></form>
@@ -76,7 +84,7 @@
   {{else}}<p class="form-hint">Belum ada log. Log runtime bot, koneksi WhatsApp, dan server tampil di sini secara langsung.</p>{{end}}
 </section>
 
-{{$tg := .TGStatus}}
+<div class="bot-channel-divider"><span class="bot-channel-tag tg">TELEGRAM</span></div>
 <section class="glass-card content-card" id="telegram">
   <div class="card-heading"><h2>Bot Telegram</h2><span class="eyebrow">TELEGRAM BOT</span></div>
   <div class="stat-grid admin-stats" style="margin:12px 0">

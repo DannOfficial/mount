@@ -1,14 +1,15 @@
 (() => {
   'use strict';
-  const status = document.getElementById('gateStatus');
+  // Halaman verifikasi keamanan MOUNT STORE (widget asli Cloudflare Turnstile).
+  const status = document.getElementById('gateSub');
+  const title = document.getElementById('gateTitle');
   const fail = document.getElementById('gateFail');
   const widgetHost = document.getElementById('gateWidget');
   const retryButton = document.getElementById('gateRetry');
+  const spinner = document.getElementById('gateSpinner');
   if (!status || !widgetHost || !retryButton) return;
 
   const next = widgetHost.dataset.next || '/';
-  const spinner = document.querySelector('.cf-spinner');
-  const subText = document.querySelector('.cf-sub');
   let token = '';
   let verifying = false;
   let widgetId = null;
@@ -22,16 +23,8 @@
     fail.textContent = message;
     fail.classList.add('is-visible');
     retryButton.classList.add('is-visible');
-    say('Verifikasi keamanan butuh perhatian Anda');
-    if (subText) subText.textContent = 'Pastikan JavaScript dan cookie aktif, lalu muat ulang.';
-  }
-  function restoreCleanURL() {
-    try {
-      const clean = window.__cfCleanURL;
-      if (clean && window.history && window.history.replaceState) {
-        window.history.replaceState(null, '', clean);
-      }
-    } catch (e) {}
+    if (title) title.textContent = 'Verifikasi butuh perhatian Anda';
+    say('Pastikan JavaScript dan cookie aktif, lalu muat ulang.');
   }
   function verify() {
     if (!token || verifying) return;
@@ -57,7 +50,6 @@
       return result;
     }).then(result => {
       say('Verifikasi berhasil. Membuka toko…');
-      restoreCleanURL();
       window.setTimeout(() => window.location.replace(result.redirect || next || '/'), 300);
     }).catch(error => {
       token = '';
@@ -72,19 +64,19 @@
   function renderWidget() {
     if (rendered) return;
     if (!window.turnstile || typeof window.turnstile.render !== 'function') {
-      showFailure('API Cloudflare tidak tersedia. Periksa koneksi ke challenges.cloudflare.com.');
+      showFailure('Widget verifikasi tidak tersedia. Periksa koneksi ke challenges.cloudflare.com.');
       return;
     }
     const sitekey = (widgetHost.dataset.sitekey || '').trim();
     if (!sitekey) {
-      showFailure('Site Key Cloudflare belum dikonfigurasi pada server.');
+      showFailure('Site key verifikasi belum dikonfigurasi pada server.');
       return;
     }
     try {
       widgetId = window.turnstile.render(widgetHost, {
         sitekey,
         action: 'homepage',
-        theme: 'light',
+        theme: 'dark',
         'refresh-expired': 'auto',
         callback(value) {
           token = value || '';
@@ -104,9 +96,7 @@
         }
       });
       rendered = true;
-      // Tantangan managed Cloudflare: mulai dengan spinner, widget interaktif
-      // baru muncul setelah jeda singkat bila perlu interaksi manusia.
-      say('Memeriksa apakah koneksi situs aman');
+      say('Selesaikan verifikasi di kotak berikut bila dimunculkan.');
     } catch (error) {
       showFailure('Gagal merender verifikasi: ' + (error && error.message ? error.message : error));
     }
@@ -114,17 +104,15 @@
 
   function loadTurnstile() {
     if (window.turnstile && typeof window.turnstile.render === 'function') {
-      window.setTimeout(renderWidget, 1200);
+      renderWidget();
       return;
     }
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__cfGateTurnstileReady&render=explicit';
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=__msGateTurnstileReady&render=explicit';
     script.async = true;
     script.defer = true;
-    window.__cfGateTurnstileReady = () => {
-      window.setTimeout(renderWidget, 1200);
-    };
-    script.onerror = () => showFailure('Gagal memuat API Cloudflare. Periksa koneksi atau matikan pemblokir iklan.');
+    window.__msGateTurnstileReady = () => renderWidget();
+    script.onerror = () => showFailure('Gagal memuat API verifikasi. Periksa koneksi atau matikan pemblokir iklan.');
     document.head.appendChild(script);
   }
 
@@ -132,14 +120,15 @@
     fail.classList.remove('is-visible');
     retryButton.classList.remove('is-visible');
     if (spinner) spinner.style.display = '';
-    say('Memeriksa apakah koneksi situs aman');
+    if (title) title.textContent = 'Verifikasi Keamanan';
+    say('Kami memeriksa koneksi Anda sebelum membuka toko.');
     token = '';
     verifying = false;
-    rendered = false;
     if (window.turnstile && widgetId !== null) {
       try { window.turnstile.reset(widgetId); } catch (_) {}
       window.setTimeout(renderWidget, 600);
     } else {
+      rendered = false;
       loadTurnstile();
     }
   });

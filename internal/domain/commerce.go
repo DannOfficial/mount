@@ -4,10 +4,13 @@ import "time"
 
 const (
 	OrderPendingPayment = "pending_payment"
+	OrderPendingReview  = "pending_review"
 	OrderPaid           = "paid"
+	OrderApproved       = "approved"
 	OrderProcessing     = "processing"
 	OrderCompleted      = "completed"
 	OrderFailed         = "failed"
+	OrderRejected       = "rejected"
 	OrderCancelled      = "cancelled"
 	OrderExpired        = "expired"
 	PaymentPending      = "pending"
@@ -17,7 +20,20 @@ const (
 	PaymentCancelled    = "cancelled"
 	PaymentRefunded     = "refunded"
 	PaymentDisabled     = "disabled"
+
+	// Mode pemrosesan pesanan.
+	FulfillmentAuto   = "auto"
+	FulfillmentManual = "manual"
 )
+
+// TerminalOrderStatus melaporkan apakah status pesanan sudah final.
+func TerminalOrderStatus(status string) bool {
+	switch status {
+	case OrderCompleted, OrderFailed, OrderRejected, OrderCancelled, OrderExpired:
+		return true
+	}
+	return false
+}
 
 type Order struct {
 	ID                    string     `gorm:"primaryKey;size:36" json:"id"`
@@ -31,8 +47,13 @@ type Order struct {
 	Total                 int64      `gorm:"not null" json:"total"`
 	Status                string     `gorm:"size:32;not null;default:pending_payment;index" json:"status"`
 	PaymentStatus         string     `gorm:"size:32;not null;default:pending;index" json:"payment_status"`
+	FulfillmentMode       string     `gorm:"size:16;not null;default:''" json:"fulfillment_mode"`
 	CustomerData          string     `gorm:"type:text;default:'{}'" json:"customer_data"`
 	Destination           string     `gorm:"size:200" json:"destination"`
+	AdminNote             string     `gorm:"type:text" json:"-"`
+	DeliveryInfo          string     `gorm:"type:text" json:"delivery_info,omitempty"`
+	ReviewedBy            string     `gorm:"size:36" json:"-"`
+	ReviewedAt            *time.Time `json:"-"`
 	AssignedSupplier      *string    `gorm:"size:36" json:"-"`
 	SupplierReference     string     `gorm:"size:160" json:"-"`
 	SupplierStatus        string     `gorm:"size:80" json:"-"`
@@ -47,6 +68,20 @@ type Order struct {
 	CreatedAt             time.Time  `json:"created_at"`
 	UpdatedAt             time.Time  `json:"updated_at"`
 }
+
+// OrderEvent adalah satu entri timeline perubahan pesanan.
+type OrderEvent struct {
+	ID        string    `gorm:"primaryKey;size:36" json:"id"`
+	OrderID   string    `gorm:"index:idx_order_events_order;size:36;not null" json:"order_id"`
+	Event     string    `gorm:"size:40;not null" json:"event"`
+	ActorID   string    `gorm:"size:36" json:"actor_id"`
+	ActorName string    `gorm:"size:120" json:"actor_name"`
+	Note      string    `gorm:"size:500" json:"note"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func (OrderEvent) TableName() string { return "order_events" }
+
 type Payment struct {
 	ID               string     `gorm:"primaryKey;size:36" json:"id"`
 	OrderID          string     `gorm:"uniqueIndex;size:36;not null" json:"order_id"`
@@ -147,20 +182,20 @@ type Refund struct {
 }
 
 type Payout struct {
-	ID          string    `gorm:"primaryKey;size:36" json:"id"`
-	AdminID     string    `gorm:"index;size:36;not null" json:"admin_id"`
-	TargetNumber string   `gorm:"size:32;not null" json:"target_number"`
-	ProductID   string    `gorm:"size:40;not null" json:"product_id"`
-	ProductName string    `gorm:"size:120" json:"product_name"`
-	Provider    string    `gorm:"size:32;not null;default:hotelmurah" json:"provider"`
-	ProviderRef string    `gorm:"size:160" json:"provider_ref,omitempty"`
-	Amount      int64     `gorm:"not null" json:"amount"`
-	Fee         int64     `gorm:"not null;default:0" json:"fee"`
-	Status      string    `gorm:"size:32;not null;default:pending;index" json:"status"`
-	Note        string    `gorm:"size:300" json:"note,omitempty"`
-	Error       string    `gorm:"size:500" json:"error,omitempty"`
-	CreatedAt   time.Time `gorm:"index" json:"created_at"`
-	UpdatedAt   time.Time `json:"updated_at"`
+	ID           string    `gorm:"primaryKey;size:36" json:"id"`
+	AdminID      string    `gorm:"index;size:36;not null" json:"admin_id"`
+	TargetNumber string    `gorm:"size:32;not null" json:"target_number"`
+	ProductID    string    `gorm:"size:40;not null" json:"product_id"`
+	ProductName  string    `gorm:"size:120" json:"product_name"`
+	Provider     string    `gorm:"size:32;not null;default:hotelmurah" json:"provider"`
+	ProviderRef  string    `gorm:"size:160" json:"provider_ref,omitempty"`
+	Amount       int64     `gorm:"not null" json:"amount"`
+	Fee          int64     `gorm:"not null;default:0" json:"fee"`
+	Status       string    `gorm:"size:32;not null;default:pending;index" json:"status"`
+	Note         string    `gorm:"size:300" json:"note,omitempty"`
+	Error        string    `gorm:"size:500" json:"error,omitempty"`
+	CreatedAt    time.Time `gorm:"index" json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 func (Payout) TableName() string { return "payouts" }

@@ -28,6 +28,20 @@ import (
         "time"
 )
 
+// resolveOrderID menerjemahkan nomor order (MST-...) atau UUID ke UUID pesanan.
+func resolveOrderID(bridgeAPI interface {
+	OrderDetail(ref string) (*bridge.OrderRow, error)
+	OrderDetailByID(id string) (*bridge.OrderRow, error)
+}, ref string) string {
+	if order, err := bridgeAPI.OrderDetail(ref); err == nil && order != nil {
+		return order.ID
+	}
+	if order, err := bridgeAPI.OrderDetailByID(ref); err == nil && order != nil {
+		return order.ID
+	}
+	return ref
+}
+
 func main() {
         applyServerlessDefaults()
         cfg, err := config.Load(mountstore.EmbeddedEnv)
@@ -86,18 +100,45 @@ func main() {
                         WhatsApp: botBridge,
                         Telegram: tgManager,
                 })
+                // Aksi order dari bot (WhatsApp & Telegram): setiap aksi
+                // divalidasi ulang oleh state machine di CommerceService —
+                // idempotent dan hanya dari admin terdaftar.
                 botBridge.SetOrderActions(bridge.OrderActions{
                         Confirm: func(orderRef string) (string, error) {
                                 return commerce.ConfirmManualPayment(orderRef)
                         },
-                        Cancel: func(orderRef string) (string, error) {
-                                return commerce.CancelManualOrder(orderRef)
-                        },
-                        Complete: func(orderRef string) (string, error) {
-                                if _, err := commerce.CompleteJokiOrder(orderRef); err != nil {
-                                        return "", err
+                        Cancel: func(orderRef, reason string) (string, error) {
+                                res, err := commerce.CancelOrder(resolveOrderID(botBridge, orderRef), "", reason)
+                                if err != nil {
+                                        // Fallback ke alur lama bila pesanan auto.
+                                        return commerce.CancelManualOrder(orderRef)
                                 }
-                                return orderRef, nil
+                                return res.Message, nil
+                        },
+                        Complete: func(orderRef, deliveryInfo string) (string, error) {
+                                res, err := commerce.CompleteOrder(resolveOrderID(botBridge, orderRef), "", deliveryInfo)
+                                if err != nil {
+                                        if _, jerr := commerce.CompleteJokiOrder(orderRef); jerr != nil {
+                                                return "", err
+                                        }
+                                        return "Pesanan ditandai selesai.", nil
+                                }
+                                return res.Message, nil
+                        },
+                        Approve: func(orderRef string) (string, error) {
+                                res, err := commerce.ApproveOrder(resolveOrderID(botBridge, orderRef), "")
+                                return res.Message, err
+                        },
+                        Reject: func(orderRef, reason string) (string, error) {
+                                if strings.TrimSpace(reason) == "" {
+                                        reason = "ditolak dari bot"
+                                }
+                                res, err := commerce.RejectOrder(resolveOrderID(botBridge, orderRef), "", reason)
+                                return res.Message, err
+                        },
+                        Start: func(orderRef string) (string, error) {
+                                res, err := commerce.StartOrderProcessing(resolveOrderID(botBridge, orderRef), "")
+                                return res.Message, err
                         },
                 })
                 if numbers := botBridge.SettingsAdminNumbers(); len(numbers) > 0 {

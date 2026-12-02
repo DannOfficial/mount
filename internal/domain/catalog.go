@@ -18,33 +18,34 @@ type Category struct {
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
 }
 type Product struct {
-	ID             string         `gorm:"primaryKey;size:36" json:"id"`
-	Code           string         `gorm:"uniqueIndex;size:80;not null" json:"code"`
-	Name           string         `gorm:"size:180;not null;index" json:"name"`
-	Slug           string         `gorm:"uniqueIndex;size:200;not null" json:"slug"`
-	CategoryID     string         `gorm:"index;size:36;not null" json:"category_id"`
-	Description    string         `gorm:"type:text" json:"description"`
-	ImageURL       string         `gorm:"size:500" json:"image_url"`
-	Brand          string         `gorm:"size:100;index" json:"brand"`
-	SupplierType   string         `gorm:"size:100" json:"supplier_type"`
-	ProductType    string         `gorm:"size:32;not null;default:prepaid" json:"product_type"`
-	SupplierID     *string        `gorm:"index;size:36" json:"-"`
-	SupplierSKU    string         `gorm:"size:120" json:"-"`
-	CapitalPrice   int64          `gorm:"not null;default:0" json:"-"`
-	SellingPrice   int64          `gorm:"not null;default:0" json:"selling_price"`
-	Stock          int            `gorm:"not null;default:0" json:"stock"`
-	UnlimitedStock bool           `gorm:"not null;default:false" json:"unlimited_stock"`
-	Sold           int64          `gorm:"not null;default:0" json:"sold"`
-	Status         string         `gorm:"size:24;not null;default:active;index" json:"status"`
-	Visible        bool           `gorm:"not null;default:true" json:"visible"`
-	Featured       bool           `gorm:"not null;default:false" json:"featured"`
-	Popular        bool           `gorm:"not null;default:false" json:"popular"`
-	RequiredFields string         `gorm:"type:text;default:'[]'" json:"required_fields"`
-	BrandSlug      string         `gorm:"column:brand_slug;size:120;index" json:"brand_slug"`
-	GroupName      string         `gorm:"column:group_name;size:120" json:"group_name"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
-	DeletedAt      gorm.DeletedAt `gorm:"index" json:"-"`
+	ID              string         `gorm:"primaryKey;size:36" json:"id"`
+	Code            string         `gorm:"uniqueIndex;size:80;not null" json:"code"`
+	Name            string         `gorm:"size:180;not null;index" json:"name"`
+	Slug            string         `gorm:"uniqueIndex;size:200;not null" json:"slug"`
+	CategoryID      string         `gorm:"index;size:36;not null" json:"category_id"`
+	Description     string         `gorm:"type:text" json:"description"`
+	ImageURL        string         `gorm:"size:500" json:"image_url"`
+	Brand           string         `gorm:"size:100;index" json:"brand"`
+	SupplierType    string         `gorm:"size:100" json:"supplier_type"`
+	ProductType     string         `gorm:"size:32;not null;default:prepaid" json:"product_type"`
+	FulfillmentMode string         `gorm:"size:16;not null;default:auto" json:"fulfillment_mode"`
+	SupplierID      *string        `gorm:"index;size:36" json:"-"`
+	SupplierSKU     string         `gorm:"size:120" json:"-"`
+	CapitalPrice    int64          `gorm:"not null;default:0" json:"-"`
+	SellingPrice    int64          `gorm:"not null;default:0" json:"selling_price"`
+	Stock           int            `gorm:"not null;default:0" json:"stock"`
+	UnlimitedStock  bool           `gorm:"not null;default:false" json:"unlimited_stock"`
+	Sold            int64          `gorm:"not null;default:0" json:"sold"`
+	Status          string         `gorm:"size:24;not null;default:active;index" json:"status"`
+	Visible         bool           `gorm:"not null;default:true" json:"visible"`
+	Featured        bool           `gorm:"not null;default:false" json:"featured"`
+	Popular         bool           `gorm:"not null;default:false" json:"popular"`
+	RequiredFields  string         `gorm:"type:text;default:'[]'" json:"required_fields"`
+	BrandSlug       string         `gorm:"column:brand_slug;size:120;index" json:"brand_slug"`
+	GroupName       string         `gorm:"column:group_name;size:120" json:"group_name"`
+	CreatedAt       time.Time      `json:"created_at"`
+	UpdatedAt       time.Time      `json:"updated_at"`
+	DeletedAt       gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
 func (p Product) HasSupplier(id string) bool {

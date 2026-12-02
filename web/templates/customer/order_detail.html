@@ -1,6 +1,37 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">DETAIL PESANAN</span><h1>{{.Order.OrderNumber}}</h1><p>{{datetime .Order.CreatedAt}} · {{.Order.Destination}}</p></div>{{template "badge" .Order.Status}}</section>
-<div class="detail-grid"><section class="glass-card content-card"><h2>Ringkasan</h2><dl class="definition-list"><div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div><div><dt>Jumlah</dt><dd>{{.Order.Quantity}}</dd></div><div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div><div><dt>Pembayaran</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div><div><dt>Kedaluwarsa</dt><dd>{{if .Order.ExpiresAt}}{{datetime .Order.ExpiresAt}}{{end}}</dd></div></dl>{{if .Order.FailureReason}}<div class="alert alert-warning">{{.Order.FailureReason}}</div>{{end}}</section><section class="glass-card content-card"><h2>Status pemrosesan</h2><div class="status-timeline"><div class="done"><span>✓</span><strong>Pesanan dibuat</strong><small>{{datetime .Order.CreatedAt}}</small></div><div class="{{if eq .Order.PaymentStatus "paid"}}done{{end}}"><span>{{if eq .Order.PaymentStatus "paid"}}✓{{else}}2{{end}}</span><strong>Pembayaran terverifikasi</strong><small>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}Menunggu gateway{{end}}</small></div><div class="{{if eq .Order.Status "completed"}}done{{end}}"><span>{{if eq .Order.Status "completed"}}✓{{else}}3{{end}}</span><strong>Produk diproses</strong><small>{{if eq .Order.Status "completed"}}Selesai{{else}}Dalam pemantauan{{end}}</small></div></div></section></div>
-<div class="detail-grid"><section class="glass-card content-card"><h2>Data tujuan</h2><pre class="data-view">{{.Order.CustomerData}}</pre></section><section class="glass-card content-card"><h2>Pembayaran</h2>{{if .Payment}}{{if .Payment.InvoiceURL}}<a class="button button-primary" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer">Buka Halaman Pembayaran ↗</a>{{else}}<p>{{.Payment.Instructions}}</p>{{end}}<p class="microcopy">Status akhir mengikuti verifikasi gateway, bukan redirect pembayaran.</p>{{else}}<p>Data pembayaran belum tersedia.</p>{{end}}</section></div>
+<div class="detail-grid">
+<section class="glass-card content-card"><h2>Ringkasan</h2><dl class="definition-list">
+  <div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div>
+  <div><dt>Jumlah</dt><dd>{{.Order.Quantity}}</dd></div>
+  <div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div>
+  <div><dt>Pembayaran</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div>
+  {{if .Order.FulfillmentMode}}<div><dt>Mode</dt><dd>{{if eq .Order.FulfillmentMode "manual"}}Dikerjakan manual oleh admin{{else}}Otomatis{{end}}</dd></div>{{end}}
+  <div><dt>Kedaluwarsa</dt><dd>{{if .Order.ExpiresAt}}{{datetime .Order.ExpiresAt}}{{end}}</dd></div>
+</dl>
+{{if .Order.FailureReason}}<div class="alert alert-warning">{{.Order.FailureReason}}</div>{{end}}
+{{if .Order.DeliveryInfo}}<h2>Info pengiriman</h2><pre class="data-view">{{.Order.DeliveryInfo}}</pre>{{end}}
+</section>
+<section class="glass-card content-card"><h2>Status pemrosesan</h2>
+<div class="status-timeline">
+  <div class="done"><span>✓</span><strong>Pesanan dibuat</strong><small>{{datetime .Order.CreatedAt}}</small></div>
+  {{if .Order.FulfillmentMode}}
+  <div class="{{if or (ne .Order.Status "pending_review") (eq .Order.Status "approved") (eq .Order.Status "processing") (eq .Order.Status "completed")}}done{{end}}"><span>{{if or (eq .Order.Status "approved") (eq .Order.Status "processing") (eq .Order.Status "completed")}}✓{{else}}2{{end}}</span><strong>Review admin</strong><small>{{if eq .Order.Status "pending_review"}}Menunggu review admin{{else if eq .Order.Status "rejected"}}Ditolak{{else}}Disetujui{{end}}</small></div>
+  {{end}}
+  <div class="{{if eq .Order.PaymentStatus "paid"}}done{{end}}"><span>{{if eq .Order.PaymentStatus "paid"}}✓{{else}}3{{end}}</span><strong>Pembayaran terverifikasi</strong><small>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}Menunggu pembayaran{{end}}</small></div>
+  <div class="{{if eq .Order.Status "completed"}}done{{end}}"><span>{{if eq .Order.Status "completed"}}✓{{else}}4{{end}}</span><strong>Diproses &amp; selesai</strong><small>{{if eq .Order.Status "completed"}}Selesai{{else if eq .Order.Status "processing"}}Sedang dikerjakan{{else}}Menunggu{{end}}</small></div>
+</div>
+{{if .Timeline}}
+<h2>Riwayat pesanan</h2>
+<ul class="order-timeline">
+  {{range .Timeline}}{{if or (ne .Event "note") (eq $.Order.Status "completed")}}{{if ne .Event "note"}}<li><span class="tl-time">{{datetime .CreatedAt}}</span><span class="badge">{{status .Event}}</span>{{if .Note}}<span class="tl-note">{{.Note}}</span>{{end}}</li>{{end}}{{end}}{{end}}
+</ul>
+{{end}}
+</section>
+</div>
+<div class="detail-grid">
+<section class="glass-card content-card"><h2>Data tujuan</h2><pre class="data-view">{{.Order.CustomerData}}</pre></section>
+<section class="glass-card content-card"><h2>Pembayaran</h2>{{if .Payment}}{{if .Payment.InvoiceURL}}<a class="button button-primary" href="{{safeURL .Payment.InvoiceURL}}" target="_blank" rel="noopener noreferrer">Buka Halaman Pembayaran ↗</a>{{else}}<p>{{.Payment.Instructions}}</p>{{end}}<p class="microcopy">Status akhir mengikuti verifikasi gateway, bukan redirect pembayaran.</p>{{else}}<p>Data pembayaran belum tersedia.</p>{{end}}</section>
+</div>
 {{end}}
 {{template "base" .}}

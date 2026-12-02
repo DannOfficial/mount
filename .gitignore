@@ -47,3 +47,23 @@ tool-results/
 work-tmp/
 adm-desktop-*.png
 .initial_snapshot.json
+
+# ==== Pembersihan repo 2026-12: direktori yang TIDAK boleh ter-track ====
+# toolchain/go = distribusi Go utuh (ribuan file, merusak `go test ./...`)
+toolchain/
+# Salinan/backup lama di dalam repo
+mount-store/
+mount-store-old/
+mount-store.bak/
+mount-repo/
+mount-github/
+mount-go/
+work/
+work-go/
+work-main/
+# Direktori kerja & unggahan sesi (bukan bagian aplikasi)
+skills/
+upload/
+download/
+tool-results/
+.zscripts/
