@@ -1,4 +1,4 @@
 {{define "content"}}
-<section class="centered-auth section-pad"><div class="auth-card glass-card"><img class="auth-mini-mascot" src="/static/images/ant-{{if .Error}}error{{else}}happy{{end}}.svg" alt=""><span class="eyebrow">VERIFIKASI EMAIL</span><h2>{{if .Error}}Verifikasi belum berhasil{{else}}Email terverifikasi{{end}}</h2><p>{{if .Error}}{{.Error}}{{else}}{{.Success}}{{end}}</p><a class="button button-primary full-width" href="/login">Masuk ke Akun</a></div></section>
+<section class="centered-auth section-pad"><div class="auth-card glass-card"><img class="auth-mini-mascot" src="/static/images/ant-{{if .VerifyFailed}}error{{else}}happy{{end}}.svg" alt=""><span class="eyebrow">VERIFIKASI EMAIL</span><h2>{{if .VerifyFailed}}Verifikasi belum berhasil{{else}}Email terverifikasi{{end}}</h2><p>{{.Message}}</p><a class="button button-primary full-width" href="/login">Masuk ke Akun</a></div></section>
 {{end}}
 {{template "base" .}}

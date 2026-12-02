@@ -1,8 +1,6 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">DETAIL AKUN</span><h1>{{.Customer.Name}}</h1><p>{{.Customer.Email}} · {{if .Customer.Phone}}{{.Customer.Phone}}{{else}}Telepon belum diisi{{end}}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="role-badge {{.Customer.Role}}">{{.Customer.Role}}</span>{{template "badge" .Customer.Status}}</div></section>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 <div class="customer-cards">
   <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}" style="grid-column:1/-1">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">

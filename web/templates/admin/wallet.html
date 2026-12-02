@@ -1,8 +1,6 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">SALDO MOUNT STORE</span><h1>Saldo & mutasi pelanggan</h1><p>Kirim saldo, cairkan ke GoPay via hotelmurah.com, dan audit seluruh mutasi.</p></div></section>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 <div class="wallet-hero">
   <article class="stat-card glass-card"><span>Total saldo beredar</span><strong class="money">{{money .Outstanding}}</strong><small>Sum saldo seluruh pelanggan</small></article>
   <article class="stat-card glass-card"><span>Invoice top up</span><strong>{{.Topups}}</strong><small>Termasuk pending</small></article>
@@ -77,7 +75,7 @@
   </div>
 </div>
 
-<script src="/static/js/payout.js?v=20261202" defer></script>
+<script src="/static/js/payout.js?v=20261205" defer></script>
 
 <section class="glass-card table-card">
   <div class="card-heading"><h2>Mutasi terbaru</h2><small>{{len .Transactions}} baris terakhir</small></div>

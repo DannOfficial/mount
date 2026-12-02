@@ -704,6 +704,32 @@ func (h *Handler) maintenance() gin.HandlerFunc {
 
 type pageData map[string]interface{}
 
+// marqueeBarRepeat: jumlah pengulang set marquee yang dirender server.
+// Track harus lebih lebar dari viewport agar loop translateX(-50%)->0 mulus
+// tanpa bergantung pada JS (aman pula untuk browser dengan cache JS lama).
+const marqueeBarRepeat = 16
+
+// repeatMarqueeSet mengulang set marquee sekaligus menskalakan durasi agar
+// tempo teks per set terasa sama seperti konfigurasi admin.
+func repeatMarqueeSet(items []domain.Marquee, times int) []domain.Marquee {
+        if len(items) == 0 || times <= 1 {
+                return items
+        }
+        speed := items[0].Speed
+        if speed <= 0 {
+                speed = 28
+        }
+        scaled := speed * times
+        repeated := make([]domain.Marquee, 0, len(items)*times)
+        for i := 0; i < times; i++ {
+                repeated = append(repeated, items...)
+        }
+        for i := range repeated {
+                repeated[i].Speed = scaled
+        }
+        return repeated
+}
+
 func (h *Handler) render(c *gin.Context, name string, data pageData) {
         settings, _ := h.settings.Map()
         user := middleware.CurrentUser(c)
@@ -732,6 +758,14 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
                         headerMarquees = append(headerMarquees, marquee)
                 }
         }
+        if len(headerMarquees) == 0 {
+                headerMarquees = []domain.Marquee{
+                        {Text: "INSTANT DELIVERY — proses otomatis 24 jam", Link: "/products"},
+                        {Text: "Pembayaran 100% terverifikasi & otomatis", Link: "/faq"},
+                }
+        }
+        headerMarquees = repeatMarqueeSet(headerMarquees, marqueeBarRepeat)
+        footerMarquees = repeatMarqueeSet(footerMarquees, marqueeBarRepeat)
         data["Settings"] = settings
         data["User"] = user
         data["CSRF"] = csrf

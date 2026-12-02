@@ -1,8 +1,6 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">KONTROL PEMBAYARAN</span><h1>Metode Pembayaran</h1><p>Kelola QRIS v2, e-wallet, transfer bank, dan gerai ritel yang tampil di invoice pembeli. Semua data live dari sini — tanpa data palsu.</p></div></section>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 <div class="glass-card form-card qris-config">
   <h2>QRIS MOUNT STORE — gateway utama (webhook otomatis)</h2>
   <p>Status gateway: {{if .QRISStatus.Configured}}<strong style="color:var(--success)">AKTIF — merchant {{.QRISStatus.MerchantName}} · invoice QRIS dibuat otomatis untuk setiap pesanan</strong>{{else}}<strong style="color:var(--danger)">NONAKTIF — string QRIS belum ditempel di bawah</strong>{{end}}</p>

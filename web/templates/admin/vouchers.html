@@ -1,8 +1,6 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">PROMO & DISKON</span><h1>Voucher</h1><p>Kelola kode voucher untuk potongan harga checkout.</p></div></section>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 <div class="dashboard-grid">
 <form class="glass-card form-card" method="post" action="{{if .Edit}}/admin/vouchers/{{.Edit.ID}}{{else}}/admin/vouchers{{end}}">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">

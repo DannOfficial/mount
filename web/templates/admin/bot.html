@@ -1,8 +1,6 @@
 {{define "content"}}
 <section class="dashboard-heading"><div><span class="eyebrow">WHATSAPP BOT</span><h1>Bot WhatsApp Terintegrasi</h1><p>Kontrol store langsung dari WhatsApp: lihat produk, kelola order, notifikasi pembayaran.</p></div><a href="/admin/logs" class="button button-ghost">Log &amp; Audit</a></section>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 {{$s := .Status}}{{$m := .Manager}}
 <div class="stat-grid admin-stats">
   <article class="stat-card glass-card"><span>Status koneksi</span><strong>{{if and $s.Connected $s.Phone}}Terhubung{{else if $s.Connected}}Menunggu pairing{{else if $s.Enabled}}Menghubungkan{{else}}Nonaktif{{end}}</strong><small>{{if $s.Phone}}Bot: {{$s.Phone}}{{else}}Sesi belum tertaut{{end}}</small></article>

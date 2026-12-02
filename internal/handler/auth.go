@@ -204,10 +204,10 @@ func (h *Handler) reset(c *gin.Context) {
 func (h *Handler) verifyEmail(c *gin.Context) {
 	token := c.Query("token")
 	if err := h.auth.VerifyEmail(token); err != nil {
-		h.render(c, "auth/verify.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "Error": err.Error()})
+		h.render(c, "auth/verify.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "VerifyFailed": true, "Message": err.Error()})
 		return
 	}
-	h.render(c, "auth/verify.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "Success": "Email berhasil diverifikasi. Silakan masuk."})
+	h.render(c, "auth/verify.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "Message": "Email berhasil diverifikasi. Silakan masuk."})
 }
 func (h *Handler) verifyTurnstile(c *gin.Context, token, action string) error {
 	if !h.settings.Bool("turnstile_required", false) {

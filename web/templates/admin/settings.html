@@ -13,8 +13,6 @@
   <a href="#section-akun">Akun &amp; Login</a>
 </nav>
 
-{{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
 <form class="glass-card settings-form settings-anchor" id="section-toko" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Informasi toko</h2>

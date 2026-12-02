@@ -4,8 +4,6 @@
   <h1>Join Reseller MOUNT STORE.</h1>
   <p class="page-sub">Aktifkan keanggotaan reseller dan dapatkan harga khusus untuk semua produk — cocok untuk dijual kembali.</p>
 
-  {{if .Success}}<div class="alert alert-success">{{.Success}}</div>{{end}}{{if .Error}}<div class="alert alert-danger">{{.Error}}</div>{{end}}
-
   {{if .IsReseller}}
   <div class="glass-card reseller-active-card">
     <div class="reseller-active-head"><img src="/static/images/ant-happy.svg" alt="" width="64" height="64"><div><strong>Reseller aktif</strong><small>diskon {{.Discount}}% otomatis di semua produk</small></div></div>

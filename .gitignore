@@ -41,3 +41,9 @@ tools/perf/mount-assets/mount-assets
 tools/mountctl/target/
 tools/mountctl/Cargo.lock
 server
+
+# Artefak sesi kerja agent (tidak untuk repo)
+tool-results/
+work-tmp/
+adm-desktop-*.png
+.initial_snapshot.json
