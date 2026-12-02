@@ -1,5 +1,34 @@
 # Deployment Docker dan Nginx
 
+> **Catatan kompatibilitas:** aplikasi ini bukan Vercel Serverless Function. Entry point menjalankan HTTP server, worker background, bot, dan database SQLite. Filesystem serverless bersifat sementara dan lifecycle function tidak menjamin worker hidup. Jangan gunakan Vercel sebagai deployment produksi untuk konfigurasi ini. Gunakan VPS/container host dengan disk persisten (Docker Compose di bawah). Jangan aktifkan pembayaran live sampai seluruh kredensial resmi tersedia dan diuji.
+
+## Docker Compose (disarankan)
+
+1. Clone repository dan siapkan `.env` dari `.env.example`.
+2. Isi `APP_ENV=production`, `APP_URL`, `APP_SECRET` acak minimal 32 karakter, `PORT=8080`, `DB_PATH=/app/storage/mount_store.db`. Simpan kredensial hanya di secret manager/berkas `.env` lokal.
+3. Pastikan `PAYMENT_MODE=disabled` sampai pengujian integrasi disetujui.
+4. Jalankan:
+
+```bash
+cp .env.example .env
+# Edit .env dan isi nilai production
+docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml logs -f mount-store
+```
+
+Compose memetakan backend ke `127.0.0.1:8080` saja dan menyimpan SQLite pada named volume `mount_store_data`. Pasang Nginx/Cloudflare di depan port loopback. Backup volume secara rutin dan uji restore. Jangan hapus volume saat memperbarui image.
+
+Untuk update:
+
+```bash
+git pull --ff-only
+docker compose -f compose.yaml up -d --build
+docker compose -f compose.yaml ps
+curl --fail http://127.0.0.1:8080/healthz
+curl --fail http://127.0.0.1:8080/readyz
+```
+
+
 ## Gambaran
 
 ```text
