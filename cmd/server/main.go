@@ -4,7 +4,6 @@ import (
         "context"
         "errors"
         "log"
-        mountstore "mountstore"
         "mountstore/internal/bot"
         "mountstore/internal/bot/bridge"
         "mountstore/internal/bot/telegram"
@@ -44,7 +43,7 @@ func resolveOrderID(bridgeAPI interface {
 
 func main() {
         applyServerlessDefaults()
-        cfg, err := config.Load(mountstore.EmbeddedEnv)
+        cfg, err := config.Load()
         if err != nil {
                 log.Fatalf("configuration: %v", err)
         }
