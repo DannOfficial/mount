@@ -142,7 +142,9 @@ func (h *Handler) findAccessibleOrder(c *gin.Context) (*domain.Order, bool) {
                 h.errorPage(c, http.StatusNotFound, "Pesanan tidak ditemukan. Bila kamu baru saja checkout, tunggu beberapa detik lalu muat ulang halaman.")
                 return nil, false
         }
-        if order.UserID != "" && (user == nil || user.ID != order.UserID) {
+        // Admin boleh membuka pesanan siapa pun (verifikasi manual / tampilkan QRIS);
+        // pelanggan lain hanya pesanan miliknya sendiri.
+        if order.UserID != "" && (user == nil || (user.ID != order.UserID && user.Role != domain.RoleAdmin)) {
                 h.errorPage(c, http.StatusNotFound, "Pesanan tidak ditemukan.")
                 return nil, false
         }

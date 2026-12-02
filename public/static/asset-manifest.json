@@ -1,10 +1,10 @@
 {
   "files": {
     "public/static/css/admin.css": {
-      "gzip": 9172,
-      "original": 56269,
+      "gzip": 9408,
+      "original": 58528,
       "processing": "minified+gz",
-      "sha256": "62685047c17f717aa99762baa6814e77561b8525839f252197051b22414ff4c2"
+      "sha256": "123b34fbccde4b4626ff7f971e732fc55046de71cef9505e9c6f593276d40b55"
     },
     "public/static/css/app.css": {
       "gzip": 16106,
@@ -5437,10 +5437,10 @@
       "sha256": "62ec18ffde3c551e6859578abcaa49da5f6b9767dd793cdfee9dbb7b0602d8b7"
     },
     "public/static/js/app.js": {
-      "gzip": 3586,
-      "original": 12418,
+      "gzip": 3859,
+      "original": 13113,
       "processing": "gz",
-      "sha256": "c3747ff0333851eac93215fdd14f20987ba91a73b078a7146822961d456e24f8"
+      "sha256": "14a84802c1091298fe96750dad58296b33923a87febf042925dec59f6834f370"
     },
     "public/static/js/banner-studio.js": {
       "gzip": 8130,
@@ -5534,6 +5534,6 @@
     }
   },
   "saved_percent": 0.5,
-  "total_gzip": 51322940,
-  "total_original": 51595336
+  "total_gzip": 51323449,
+  "total_original": 51598290
 }

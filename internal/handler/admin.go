@@ -9,6 +9,7 @@ import (
         "mime"
         "mountstore/internal/domain"
         "mountstore/internal/middleware"
+        "mountstore/internal/payment/qrisv2"
         "mountstore/internal/service"
         "net/http"
         "net/url"
@@ -239,6 +240,16 @@ func (h *Handler) adminOrderDetail(c *gin.Context) {
         if isJokiOrder(product) {
                 data["IsJoki"] = true
         }
+        // Merchant QRIS untuk panel QR di detail pesanan admin.
+        qrisMerchant := h.settings.String("qris_v2_merchant_name", "")
+        if qrisMerchant == "" {
+                if qrisString := strings.TrimSpace(h.settings.String("qris_v2_string", "")); qrisString != "" {
+                        if name, _ := qrisv2.MerchantName(qrisString); name != "" {
+                                qrisMerchant = name
+                        }
+                }
+        }
+        data["QRISMerchant"] = qrisMerchant
         h.render(c, "admin/order_detail.html", data)
 }
 func labeledCustomerData(product *domain.Product, order *domain.Order) []map[string]string {

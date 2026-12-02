@@ -37,12 +37,26 @@
   }
 })();
 (() => {
+  // Isi track marquee: satu set konten harus >= lebar bar supaya loop
+  // -50% -> 0 mulus. scrollWidth track tidak bisa dipakai karena CSS
+  // min-width:100% menggelembungkan nilainya (penyebab teks tampak double).
   document.querySelectorAll('.marquee-track').forEach((track) => {
     const initial = Array.from(track.children);
     if (!initial.length) return;
+    const bar = track.parentElement;
+    const barWidth = bar ? bar.clientWidth : window.innerWidth;
+    const probe = document.createElement('div');
+    probe.className = track.className;
+    probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:max-content;min-width:0';
+    initial.forEach((node) => probe.appendChild(node.cloneNode(true)));
+    (bar || document.body).appendChild(probe);
+    const setWidth = probe.getBoundingClientRect().width || 1;
+    probe.remove();
+    let sets = 1;
     let guard = 0;
-    while (track.scrollWidth < (track.parentElement ? track.parentElement.clientWidth : window.innerWidth) && guard < 12) {
+    while (setWidth * sets < barWidth + 80 && guard < 24) {
       initial.forEach((node) => track.appendChild(node.cloneNode(true)));
+      sets += 1;
       guard += 1;
     }
     Array.from(track.children).forEach((node) => track.appendChild(node.cloneNode(true)));

@@ -26,6 +26,15 @@
 {{end}}
 <div class="detail-grid"><section class="glass-card content-card"><h2>Pesanan</h2><dl class="definition-list"><div><dt>Pelanggan</dt><dd>{{if .Customer}}{{.Customer.Name}} · {{.Customer.Email}}{{end}}</dd></div><div><dt>Produk</dt><dd>{{if .Product}}{{.Product.Name}}{{end}}</dd></div><div><dt>Total</dt><dd>{{money .Order.Total}}</dd></div><div><dt>Tujuan</dt><dd>{{.Order.Destination}}</dd></div><div><dt>Supplier</dt><dd>{{.Order.AssignedSupplier}}</dd></div><div><dt>Supplier ref</dt><dd>{{.Order.SupplierReference}}</dd></div><div><dt>Status supplier</dt><dd>{{.Order.SupplierStatus}}</dd></div></dl></section><section class="glass-card content-card"><h2>Pembayaran</h2><dl class="definition-list"><div><dt>Status</dt><dd>{{template "badge" .Order.PaymentStatus}}</dd></div><div><dt>Invoice</dt><dd>{{if .Payment}}{{.Payment.InvoiceID}}{{end}}</dd></div><div><dt>Provider</dt><dd>{{if .Payment}}{{.Payment.Provider}}{{end}}</dd></div><div><dt>Nominal ditagih</dt><dd>{{if .Payment}}{{money .Payment.Amount}}{{else}}-{{end}}</dd></div><div><dt>Paid at</dt><dd>{{if .Order.PaidAt}}{{datetime .Order.PaidAt}}{{else}}-{{end}}</dd></div></dl>
 {{if and (ne .Order.PaymentStatus "paid") (ne .Order.PaymentStatus "refunded") (ne .Order.PaymentStatus "cancelled")}}
+{{if or (eq .Order.PaymentStatus "pending") (and .Payment (eq .Payment.Provider "qris") (eq .Payment.Status "pending"))}}
+<div class="wt-qr-panel admin-qr-panel">
+  <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="260" height="260" loading="eager">
+  <p class="wt-qr-amount">{{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}</p>
+  <p class="wt-qr-merchant">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}} · QRIS</p>
+  <p style="font-size:11px;color:var(--muted);margin:6px 0 0">QR di atas dibuat dari invoice pesanan (string QRIS default bila gateway tidak aktif). Tunjukkan ke pembeli atau scan untuk memverifikasi nominal.</p>
+  <a class="button button-ghost" href="/orders/{{.Order.ID}}/payment" style="margin-top:8px">Buka Invoice Pembeli ↗</a>
+</div>
+{{end}}
 <form method="post" action="/admin/orders/{{.Order.ID}}/confirm-payment" data-confirm="Konfirmasi pembayaran {{.Order.OrderNumber}} sebesar {{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}?">
   <input type="hidden" name="_csrf" value="{{$.CSRF}}">
   <button class="button button-primary full-width" type="submit">Konfirmasi Pembayaran (Manual/QRIS) ✓</button>
