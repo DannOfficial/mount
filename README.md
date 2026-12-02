@@ -4,6 +4,8 @@ Platform digital marketplace berbasis Golang, Gin, SQLite3 CGO, dan frontend HTM
 
 ## Status implementasi
 
+> **Penting — hosting:** aplikasi ini adalah server Go long-running dengan worker, SQLite, dan sesi bot. Deployment Vercel serverless bukan target produksi yang didukung: filesystem instance tidak persisten dan proses/background worker tidak dijamin hidup. Gunakan Docker Compose pada VPS/container host dengan volume persisten. Lihat [panduan deployment](docs/deployment.md). File `.env` tidak boleh di-commit.
+
 - Backend, database persisten, migrasi, autentikasi email/password, Google OAuth, SMTP, dashboard pelanggan/admin, katalog, checkout, supplier adapter, pembayaran, webhook, worker, SSE, broadcast, marquee, backup/restore, dan audit sudah diimplementasikan.
 - **Pemrosesan pesanan dua mode** (per produk): otomatis via supplier, atau manual oleh admin dengan alur review → setujui → proses → selesai, timeline pesanan, dan notifikasi bot WhatsApp + Telegram (tombol aksi admin). Lihat [docs/ORDER_FULFILLMENT.md](docs/ORDER_FULFILLMENT.md).
 - **Cloudflare dua lapis**: Turnstile (aplikasi, aktif) + Managed Challenge edge (konfigurasi pemilik domain, lihat [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)). Aplikasi tidak meniru halaman Cloudflare.
