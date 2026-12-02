@@ -3,7 +3,6 @@ package mountapi
 import (
 	"context"
 	"log"
-	mountstore "mountstore"
 	"mountstore/internal/config"
 	"mountstore/internal/database"
 	"mountstore/internal/email"
@@ -48,7 +47,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 func boot() {
 	applyServerlessDefaults()
-	cfg, err := config.Load(mountstore.EmbeddedEnv)
+	cfg, err := config.Load()
 	if err != nil {
 		bootErr = err
 		return
