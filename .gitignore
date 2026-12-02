@@ -6,6 +6,9 @@
 # Rahasia & konfigurasi lokal
 .env
 .env.*
+# Pengecualian: template contoh (tanpa rahasia) harus masuk repo agar
+# //go:embed all:.env.example tetap bisa build.
+!.env.example
 
 # Database operasional & runtime (berisi data user — jangan masuk git)
 storage/
