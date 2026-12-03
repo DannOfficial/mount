@@ -3,11 +3,13 @@ package mountapi
 import (
 	"context"
 	"log"
+	"mountstore"
 	"mountstore/internal/config"
 	"mountstore/internal/database"
 	"mountstore/internal/email"
 	"mountstore/internal/handler"
 	"mountstore/internal/repository"
+	"mountstore/internal/security"
 	"mountstore/internal/seed"
 	"mountstore/internal/service"
 	"mountstore/internal/supplier"
@@ -47,8 +49,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 }
 func boot() {
 	applyServerlessDefaults()
-	cfg, err := config.Load()
+	cfg, err := config.Load(mountstore.EmbeddedEnv)
 	if err != nil {
+		bootErr = err
+		return
+	}
+	if err := security.ConfigureVault(cfg.AppSecret); err != nil {
 		bootErr = err
 		return
 	}

@@ -90,3 +90,55 @@ Perintah admin (hanya nomor/chat ID terdaftar sebagai owner/admin):
 
 Setiap aksi dari bot divalidasi ulang oleh state machine server — payload
 tombol Telegram tidak pernah dipercaya begitu saja.
+
+## Alur bukti penyelesaian Joki Rank (wajib)
+
+Pesanan produk Joki Rank TIDAK dapat diselesaikan sebelum bukti hasil
+(screenshot) diterima:
+
+```
+admin menekan "Tandai Selesai" (panel / bot WA / bot TG)
+  → server menolak: ErrEvidenceRequired (status TIDAK berubah)
+  → sesi unggah dibuat: telegram_upload_sessions (tahan restart bot,
+    berlaku 24 jam, satu sesi aktif per pesanan)
+  → admin mengirim bukti:
+      • bot Telegram: kirim foto/dokumen gambar ke chat bot
+        (bila ada beberapa sesi aktif, bot meminta memilih pesanan;
+         foto di-staging di telegram_staged_photos sampai dipilih)
+      • panel admin: formulir unggah di detail pesanan
+  → bukti tersimpan (order_evidence; dedup file_id Telegram) + timeline
+    event evidence_uploaded
+  → pesanan OTOMATIS diselesaikan + pelanggan dinotifikasi
+    (event customer_evidence_delivered — sekali saja, idempotent)
+  → pelanggan melihat galeri bukti di halaman pesanannya
+    (route terautentikasi /orders/evidence/:id — hanya pemilik)
+```
+
+Pengecualian resmi: tombol **Selesaikan Tanpa Bukti (Pengecualian)** meminta
+alasan wajib dan mencatat event `completion_exception` + audit log.
+
+Perintah admin bot Telegram terkait:
+
+| Perintah | Fungsi |
+| --- | --- |
+| `/bukti` | daftar permintaan bukti aktif milik admin |
+| `/batal` | batalkan semua sesi unggah aktif |
+
+## Keamanan kredensial akun pelanggan
+
+- Produk joki dapat meminta password akun HANYA melalui field ber-flag
+  `sensitive:true` dengan nama dari allowlist (`account_password`,
+  `login_password`).
+- Nilai field sensitif disegel **AES-256-GCM** (format `enc:v1:...`) saat
+  pesanan dibuat; kunci diturunkan dari APP_SECRET (di luar database).
+- Kredensial TIDAK PERNAH dikirim lewat notifikasi bot (WhatsApp/Telegram),
+  tidak ditampilkan di daftar admin, tidak masuk ekspor CSV, dan bermask
+  di halaman pelanggan.
+- Admin dapat membuka nilai asli lewat tombol **Lihat** (endpoint
+  `/admin/orders/:id/credentials`, RBAC admin + CSRF) — setiap reveal
+  tercatat di `audit_logs` dan timeline.
+- Setelah pesanan selesai + masa retensi (setting
+  `joki_credential_retention_days`, default 7 hari), worker menghapus
+  kredensial tersegel secara otomatis (event `credentials_purged`).
+- Setting `joki_evidence_required` (default aktif) dapat mematikan gerbang
+  bukti bila owner menghendaki.

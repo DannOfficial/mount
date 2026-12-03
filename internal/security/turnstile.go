@@ -12,11 +12,11 @@ import (
 )
 
 type turnstileResponse struct {
-	Success    bool     `json:"success"`
-	Hostname   string   `json:"hostname"`
-	Action     string   `json:"action"`
-	ChallengeTS string  `json:"challenge_ts"`
-	ErrorCodes []string `json:"error-codes"`
+	Success     bool     `json:"success"`
+	Hostname    string   `json:"hostname"`
+	Action      string   `json:"action"`
+	ChallengeTS string   `json:"challenge_ts"`
+	ErrorCodes  []string `json:"error-codes"`
 }
 
 // TurnstileVerifyURL endpoint siteverify — var agar dapat di-mock pada test.

@@ -94,10 +94,23 @@ func (s *CommerceService) StartOrderProcessing(orderID, actorID string) (orderWo
 }
 
 // CompleteOrder menyelesaikan pesanan manual + info pengiriman opsional.
+// Pesanan joki MENOLAK penyelesaikan sebelum bukti hasil diunggah —
+// kesalahan ErrEvidenceRequired dikembalikan dan status tidak berubah;
+// selesaikan bukti lewat AttachOrderEvidence (otomatis menyelesaikan) atau
+// CompleteOrderException (pengecualian beralasan + audit).
 func (s *CommerceService) CompleteOrder(orderID, actorID, deliveryInfo string) (orderWorkflowResult, error) {
 	deliveryInfo = strings.TrimSpace(deliveryInfo)
 	if len(deliveryInfo) > 2000 {
 		deliveryInfo = deliveryInfo[:2000]
+	}
+	order, err := s.repo.FindOrder(orderID, "")
+	if err != nil {
+		return orderWorkflowResult{}, err
+	}
+	if s.orderNeedsEvidence(order) {
+		if count, cerr := s.repo.CountOrderEvidence(orderID); cerr == nil && count == 0 {
+			return orderWorkflowResult{Order: order, Message: "Bukti penyelesaian belum diunggah."}, domain.ErrEvidenceRequired
+		}
 	}
 	changed, order, err := s.repo.CompleteOrderWithDelivery(orderID, actorID, deliveryInfo)
 	if err != nil {
@@ -116,6 +129,7 @@ func (s *CommerceService) CompleteOrder(orderID, actorID, deliveryInfo string) (
 		msg += " Detail: " + deliveryInfo
 	}
 	s.afterOrderTransition(res, msg, "")
+	s.DeliverEvidenceToCustomer(orderID)
 	return res, nil
 }
 

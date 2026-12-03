@@ -58,7 +58,9 @@ func filteredOrders(db *gorm.DB, filter OrderFilter) *gorm.DB {
 		query = query.Joins("LEFT JOIN products ON products.id = orders.product_id")
 	}
 	if filter.JokiOnly {
-		query = query.Where("LOWER(COALESCE(products.brand_slug, '')) LIKE ?", "joki%")
+		// Pesanan joki: nama produk mengandung "joki", konfigurasi joki
+		// aktif, atau brand khusus joki.
+		query = query.Where(`(LOWER(COALESCE(products.name, '')) LIKE '%joki%' OR COALESCE(products.joki_config, '') != '' OR LOWER(COALESCE(products.brand_slug, '')) LIKE 'joki%')`)
 	}
 	return query
 }

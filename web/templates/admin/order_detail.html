@@ -67,11 +67,32 @@
 
 <h2>Data pelanggan</h2>
 {{if .DataFields}}
-<div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th></tr></thead><tbody>{{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono">{{.Value}}</td></tr>{{end}}</tbody></table></div>
-<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--muted)">Lihat JSON mentah</summary><pre class="data-view">{{.Order.CustomerData}}</pre></details>
-{{else}}<pre class="data-view">{{.Order.CustomerData}}</pre>{{end}}
+<div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th><th></th></tr></thead><tbody>{{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono" {{if .Sensitive}}data-cred="1"{{end}}>{{.Value}}</td><td>{{if .Sensitive}}<button type="button" class="text-button reveal-cred" data-order="{{$.Order.ID}}">Lihat</button>{{end}}</td></tr>{{end}}</tbody></table></div>
+<p class="microcopy" style="margin-top:8px">Kredensial akun tersimpan terenkripsi (AES-256-GCM). Setiap penampilan nilai asli tercatat di audit log.</p>
+{{else}}<pre class="data-view">(tidak ada data pelanggan)</pre>{{end}}
 </section>
 </div>
+
+{{if .IsJoki}}
+<section class="glass-card content-card" id="evidence">
+  <div class="card-heading"><h2>Bukti penyelesaian</h2><small>Pesanan joki wajib menyertakan bukti hasil sebelum ditandai selesai</small></div>
+  {{if .Evidence}}
+  <div class="evidence-gallery">
+    {{range .Evidence}}<a href="/admin/orders/evidence/{{.ID}}" target="_blank" rel="noopener"><img src="/admin/orders/evidence/{{.ID}}" alt="Bukti {{.CreatedAt | datetime}}" loading="lazy"></a>{{end}}
+  </div>
+  <p class="microcopy">{{len .Evidence}} berkas tersimpan. Pesanan dapat diselesaikan setelah bukti tersedia.</p>
+  {{else}}
+  <p class="microcopy">Belum ada bukti. Tombol <strong>Tandai Selesai</strong> akan meminta bukti (bot Telegram mengirimi admin permintaan unggah, atau unggah langsung di bawah).</p>
+  {{end}}
+  {{if .EvidenceSessionActive}}<p class="alert alert-info">Sesi unggah Telegram aktif — admin dapat mengirim foto hasil langsung ke bot.</p>{{end}}
+  <form method="post" action="/admin/orders/{{.Order.ID}}/evidence" enctype="multipart/form-data" class="admin-action-form">
+    <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+    <input type="file" name="evidence" accept="image/jpeg,image/png,image/webp" required>
+    <input type="text" name="caption" placeholder="Keterangan bukti (opsional)" maxlength="480">
+    <button class="button button-ghost" type="submit">Unggah Bukti</button>
+  </form>
+</section>
+{{end}}
 
 <section class="glass-card content-card">
   <div class="card-heading"><h2>Aksi pesanan</h2><small>Semua aksi tercatat di audit log</small></div>
@@ -96,6 +117,13 @@
       <input type="text" name="reason" placeholder="Alasan pembatalan (wajib)" required maxlength="400">
       <button class="button button-ghost danger-text" type="submit" {{if or (eq $st "completed") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Batalkan Pesanan</button>
     </form>
+    {{if .IsJoki}}
+    <form method="post" action="/admin/orders/{{.Order.ID}}/complete-exception" class="admin-action-form" data-confirm="Selesaikan TANPA bukti? Pengecualian akan tercatat di audit log.">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <input type="text" name="reason" placeholder="Alasan pengecualian tanpa bukti (wajib)" required maxlength="400">
+      <button class="button button-ghost danger-text" type="submit" {{if or (eq $st "completed") (eq $st "rejected") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Selesaikan Tanpa Bukti (Pengecualian)</button>
+    </form>
+    {{end}}
     {{if eq .Order.PaymentStatus "paid"}}
     <form method="post" action="/admin/orders/{{.Order.ID}}/refund-review" data-confirm="Mulai tinjauan pengembalian dana untuk {{.Order.OrderNumber}}?">
       <input type="hidden" name="_csrf" value="{{$.CSRF}}">

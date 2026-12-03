@@ -1,6 +1,15 @@
 package domain
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// NewID menghasilkan identifier UUID untuk entitas baru.
+func NewID() string {
+	return uuid.NewString()
+}
 
 type AuditLog struct {
 	ID        string    `gorm:"primaryKey;size:36" json:"id"`

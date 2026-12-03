@@ -6,7 +6,9 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=1 go build -trimpath -ldflags="-s -w" -o /out/mount-store ./cmd/server
+# Tag mount_noembed: image Docker tidak menyematkan .env (runtime compose
+# menyuntikkan env_file) — .env dikecualikan .dockerignore.
+RUN CGO_ENABLED=1 go build -tags mount_noembed -trimpath -ldflags="-s -w" -o /out/mount-store ./cmd/server
 
 FROM alpine:3.21
 

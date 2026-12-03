@@ -3,12 +3,14 @@ package telegram
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
+	"mountstore/internal/domain"
 )
 
 func jsonUnmarshal(raw string, target interface{}) error {
@@ -371,6 +373,10 @@ func (m *Manager) runOrderAction(ctx context.Context, b *bot.Bot, chatID int64, 
 		reply, err = m.bridge.CancelOrder(ref, "dibatalkan dari bot Telegram")
 	case "selesaikan":
 		reply, err = m.bridge.CompleteOrder(ref, "")
+		if errors.Is(err, domain.ErrEvidenceRequired) {
+			m.requestCompletionEvidence(ctx, b, chatID, ref)
+			return
+		}
 	case "approve":
 		reply, err = m.bridge.ApproveOrder(ref)
 	case "tolak":

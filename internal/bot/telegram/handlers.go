@@ -47,8 +47,15 @@ func registerHandlers(app *bot.Bot, m *Manager) {
 	app.RegisterHandler(bot.HandlerTypeMessageText, "/broadcast", bot.MatchTypePrefix, m.onBroadcast)
 	app.RegisterHandler(bot.HandlerTypeMessageText, "/tgadmin", bot.MatchTypePrefix, m.onTGAdmin)
 	app.RegisterHandler(bot.HandlerTypeMessageText, "/poll", bot.MatchTypePrefix, m.onPoll)
+	app.RegisterHandler(bot.HandlerTypeMessageText, "/bukti", bot.MatchTypePrefix, m.onEvidenceStatus)
+	app.RegisterHandler(bot.HandlerTypeMessageText, "/batal", bot.MatchTypeExact, m.onEvidenceCancel)
+
+	// ---- Bukti penyelesaian: foto/dokumen dari admin (pasang SEBELUM
+	// onAnyText agar pesan foto tidak ditelan handler teks) ----
+	registerEvidenceHandlers(app, m)
 
 	// ---- Callback query: semua tombol inline diawali "tg:" ----
+	app.RegisterHandler(bot.HandlerTypeCallbackQueryData, "tg:ev:", bot.MatchTypePrefix, m.onEvidenceCallback)
 	app.RegisterHandler(bot.HandlerTypeCallbackQueryData, "tg:", bot.MatchTypePrefix, m.onCallback)
 
 	// ---- Inline query: bagikan produk dari kotak chat mana pun ----
@@ -664,14 +671,14 @@ func jokiDetails(customerData string) string {
 		return ""
 	}
 	labels := map[string]string{
-		"id": "Data Akun", "other_id": "Password", "more_id": "Login Via",
+		"id": "Data Akun", "more_id": "Login Via",
 		"user_id": "User ID", "zone_id": "Zone ID", "phone": "No. HP",
 		"whatsapp": "WhatsApp", "wa": "WhatsApp", "guest_email": "Email",
 		"guest_phone": "No. HP",
 	}
 	var sb strings.Builder
 	sb.WriteString("\n<b>DATA JOKI:</b>\n")
-	for _, key := range []string{"id", "other_id", "more_id", "user_id", "zone_id", "phone", "whatsapp", "wa", "guest_email", "guest_phone"} {
+	for _, key := range []string{"id", "more_id", "user_id", "zone_id", "phone", "whatsapp", "wa", "guest_email", "guest_phone"} {
 		if value := strings.TrimSpace(data[key]); value != "" {
 			label := labels[key]
 			if label == "" {
@@ -679,6 +686,11 @@ func jokiDetails(customerData string) string {
 			}
 			fmt.Fprintf(&sb, "- %s: <code>%s</code>\n", escapeHTML(label), escapeHTML(truncateString(value, 60)))
 		}
+	}
+	// Kredensial akun (password) TIDAK PERNAH dikirim lewat chat —
+	// hanya dapat dilihat admin lewat panel aman (endpoint reveal + audit).
+	if strings.TrimSpace(data["other_id"]) != "" || strings.TrimSpace(data["account_password"]) != "" || strings.TrimSpace(data["login_password"]) != "" {
+		sb.WriteString("- Password: <i>tersimpan terenkripsi — buka lewat panel admin</i>\n")
 	}
 	return sb.String()
 }

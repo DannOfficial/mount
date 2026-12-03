@@ -358,6 +358,9 @@ type OrderActions struct {
 	Approve  func(orderRef string) (string, error)
 	Reject   func(orderRef, reason string) (string, error)
 	Start    func(orderRef string) (string, error)
+	// AttachEvidence menyimpan bukti penyelesaian (bytes berkas dari bot)
+	// dan otomatis menyelesaikan pesanan bila bukti sudah memadai.
+	AttachEvidence func(orderRef, fileID string, data []byte, mimeType, caption, actor string) (string, error)
 }
 
 var orderActions atomic.Pointer[OrderActions]

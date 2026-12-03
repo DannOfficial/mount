@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"encoding/json"
 	"gorm.io/gorm"
+	"strings"
 	"time"
 )
 
@@ -41,6 +43,7 @@ type Product struct {
 	Featured        bool           `gorm:"not null;default:false" json:"featured"`
 	Popular         bool           `gorm:"not null;default:false" json:"popular"`
 	RequiredFields  string         `gorm:"type:text;default:'[]'" json:"required_fields"`
+	JokiConfig      string         `gorm:"type:text;default:''" json:"joki_config,omitempty"`
 	BrandSlug       string         `gorm:"column:brand_slug;size:120;index" json:"brand_slug"`
 	GroupName       string         `gorm:"column:group_name;size:120" json:"group_name"`
 	CreatedAt       time.Time      `json:"created_at"`
@@ -50,6 +53,31 @@ type Product struct {
 
 func (p Product) HasSupplier(id string) bool {
 	return p.SupplierID != nil && *p.SupplierID == id
+}
+
+// JokiConfigFields: konfigurasi khusus produk Joki Rank.
+type JokiConfigFields struct {
+	Game            string `json:"game,omitempty"`
+	CurrentRank     string `json:"current_rank,omitempty"`
+	TargetRank      string `json:"target_rank,omitempty"`
+	CurrentTier     string `json:"current_tier,omitempty"`
+	TargetTier      string `json:"target_tier,omitempty"`
+	Server          string `json:"server,omitempty"`
+	EtaText         string `json:"eta_text,omitempty"`
+	RequiresAccount bool   `json:"requires_account,omitempty"`
+	RequiresZone    bool   `json:"requires_zone,omitempty"`
+	Instructions    string `json:"instructions,omitempty"`
+	SecurityNote    string `json:"security_note,omitempty"`
+}
+
+// ParseJokiConfig menguraikan JSON joki_config produk (kosong = bukan joki).
+func (p Product) ParseJokiConfig() JokiConfigFields {
+	var cfg JokiConfigFields
+	if strings.TrimSpace(p.JokiConfig) == "" {
+		return cfg
+	}
+	_ = json.Unmarshal([]byte(p.JokiConfig), &cfg)
+	return cfg
 }
 
 type Supplier struct {

@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 const (
 	OrderPendingPayment = "pending_payment"
@@ -25,6 +28,11 @@ const (
 	FulfillmentAuto   = "auto"
 	FulfillmentManual = "manual"
 )
+
+// ErrEvidenceRequired: pesanan joki menolak penyelesaian sebelum bukti hasil
+// (screenshot) diterima. Didefinisikan di domain agar bridge/bot dapat
+// mengimpornya tanpa siklus import.
+var ErrEvidenceRequired = errors.New("bukti penyelesaian (screenshot hasil) wajib diunggah sebelum pesanan ditandai selesai")
 
 // TerminalOrderStatus melaporkan apakah status pesanan sudah final.
 func TerminalOrderStatus(status string) bool {
@@ -81,6 +89,58 @@ type OrderEvent struct {
 }
 
 func (OrderEvent) TableName() string { return "order_events" }
+
+// OrderEvidence adalah satu berkas bukti penyelesaian pesanan (mis. screenshot
+// hasil joki). Hanya pemilik pesanan dan admin yang boleh mengaksesnya.
+type OrderEvidence struct {
+	ID         string    `gorm:"primaryKey;size:36" json:"id"`
+	OrderID    string    `gorm:"index:idx_order_evidence_order;size:36;not null" json:"order_id"`
+	UploadedBy string    `gorm:"size:120" json:"uploaded_by"`
+	Source     string    `gorm:"size:16;not null;default:admin" json:"source"`
+	FilePath   string    `gorm:"size:500;not null" json:"-"`
+	FileID     *string   `gorm:"size:256;uniqueIndex:idx_order_evidence_file_id" json:"-"`
+	MimeType   string    `gorm:"size:64;not null;default:image/jpeg" json:"mime_type"`
+	SizeBytes  int64     `gorm:"not null;default:0" json:"size_bytes"`
+	Caption    string    `gorm:"size:500" json:"caption"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (OrderEvidence) TableName() string { return "order_evidence" }
+
+// Status sesi unggah Telegram.
+const (
+	UploadAwaiting  = "awaiting_completion_evidence"
+	UploadCompleted = "completed"
+	UploadCancelled = "cancelled"
+	UploadExpired   = "expired"
+)
+
+// TelegramUploadSession: permintaan bukti penyelesaian ke admin via Telegram.
+// Persisten di database sehingga restart bot tidak kehilangan sesi menunggu.
+type TelegramUploadSession struct {
+	ID          string     `gorm:"primaryKey;size:36" json:"id"`
+	OrderID     string     `gorm:"index:idx_tg_upload_order;size:36;not null" json:"order_id"`
+	AdminChatID int64      `gorm:"index:idx_tg_upload_admin;not null" json:"admin_chat_id"`
+	State       string     `gorm:"size:40;not null;default:awaiting_completion_evidence" json:"state"`
+	CreatedAt   time.Time  `json:"created_at"`
+	ExpiresAt   time.Time  `json:"expires_at"`
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	CancelledAt *time.Time `json:"cancelled_at,omitempty"`
+}
+
+func (TelegramUploadSession) TableName() string { return "telegram_upload_sessions" }
+
+// TelegramStagedPhoto: foto sementara saat admin punya beberapa sesi unggah
+// aktif dan harus memilih pesanan tujuan.
+type TelegramStagedPhoto struct {
+	ID         string    `gorm:"primaryKey;size:36" json:"id"`
+	ChatID     int64     `gorm:"index:idx_tg_staged_chat;not null" json:"chat_id"`
+	FileID     string    `gorm:"size:256;not null" json:"file_id"`
+	IsDocument bool      `gorm:"not null;default:false" json:"is_document"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+func (TelegramStagedPhoto) TableName() string { return "telegram_staged_photos" }
 
 type Payment struct {
 	ID               string     `gorm:"primaryKey;size:36" json:"id"`

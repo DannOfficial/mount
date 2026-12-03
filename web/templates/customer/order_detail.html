@@ -28,6 +28,15 @@
 </ul>
 {{end}}
 </section>
+{{if .Evidence}}
+<section class="glass-card content-card" id="bukti">
+  <h2>Bukti penyelesaian</h2>
+  <p class="microcopy">Hasil pengerjaan pesananmu ({{len .Evidence}} berkas). Berkas hanya dapat dilihat olehmu.</p>
+  <div class="evidence-gallery">
+    {{range .Evidence}}<a href="/orders/evidence/{{.ID}}" target="_blank" rel="noopener"><img src="/orders/evidence/{{.ID}}" alt="Bukti penyelesaian" loading="lazy"></a>{{end}}
+  </div>
+</section>
+{{end}}
 </div>
 <div class="detail-grid">
 <section class="glass-card content-card"><h2>Data tujuan</h2><pre class="data-view">{{.Order.CustomerData}}</pre></section>

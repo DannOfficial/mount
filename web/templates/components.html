@@ -93,6 +93,22 @@
       {{if .Description}}
       <p style="font-size:12px;color:var(--wt-muted);margin:4px 0 0;line-height:1.6">{{.Description}}</p>
       {{end}}
+      {{if $.JokiInfo}}
+      <div class="wt-joki-info" style="margin-top:10px;padding:10px 12px;border:1px solid var(--wt-border,#2a3245);border-radius:10px;font-size:12px;line-height:1.7">
+        <strong>{{.name}} — Layanan Joki Rank</strong>
+        {{if $.JokiInfo.Game}}<span> · Game: {{$.JokiInfo.Game}}</span>{{end}}
+        {{if $.JokiInfo.CurrentRank}}<span> · {{$.JokiInfo.CurrentRank}}{{if $.JokiInfo.CurrentTier}} {{$.JokiInfo.CurrentTier}}{{end}} → {{$.JokiInfo.TargetRank}}{{if $.JokiInfo.TargetTier}} {{$.JokiInfo.TargetTier}}{{end}}</span>{{end}}
+        {{if $.JokiInfo.Server}}<span> · Server: {{$.JokiInfo.Server}}</span>{{end}}
+        {{if $.JokiInfo.EtaText}}<span> · Estimasi: {{$.JokiInfo.EtaText}}</span>{{end}}
+        {{if $.JokiInfo.Instructions}}<p style="margin:6px 0 0">{{$.JokiInfo.Instructions}}</p>{{end}}
+      </div>
+      {{end}}
+      {{if $.HasSensitiveFields}}
+      <div class="wt-security-note" style="margin-top:10px;padding:10px 12px;border:1px solid rgba(255,171,64,.35);border-radius:10px;font-size:12px;line-height:1.7;background:rgba(255,171,64,.06)">
+        <strong>Keamanan akun kamu</strong><br>
+        Pastikan akun game kamu dapat diakses dengan aman sebelum mengirim pesanan. Layanan ini meminta akses akun; pengaturan verifikasi tambahan dapat memengaruhi proses layanan. Jangan pernah membagikan kredensial di luar proses pesanan resmi MOUNT STORE. Password disimpan terenkripsi dan hanya dilihat tim berwenangan. Aktifkan kembali pengaturan keamanan akunmu (mis. verifikasi dua langkah) segera setelah layanan selesai.
+      </div>
+      {{end}}
       {{if .CheckerType}}
       <button type="button" class="wt-btn wt-btn-outline" id="checkoutChecker" style="width:100%;margin-top:12px">⌕ Cek Data Akun{{if $.RegionLabel}} ({{$.RegionLabel}}){{end}}</button>
       <div class="wt-nickname" id="checkerInline" hidden style="margin-top:12px"></div>
