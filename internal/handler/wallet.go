@@ -157,20 +157,44 @@ func referralCode() string {
 	return strings.ToUpper(uuid.NewString()[:8])
 }
 func (h *Handler) adminVouchers(c *gin.Context) {
-	vouchers, _ := h.repo.ListVouchers()
+	all, _ := h.repo.ListVouchers()
 	var edit *domain.Voucher
 	if id := c.Query("edit"); id != "" {
-		for _, voucher := range vouchers {
+		for _, voucher := range all {
 			if voucher.ID == id {
 				edit = &voucher
 				break
 			}
 		}
 	}
-	h.render(c, "admin/vouchers.html", pageData{
-		"Title": "Voucher Diskon", "PageClass": "admin-page", "Vouchers": vouchers, "Edit": edit,
-		"Error": c.Query("error"), "Success": successMessage(c.Query("success")),
-	})
+	page := pageNumber(c.Query("page"), 1)
+	search := strings.ToLower(strings.TrimSpace(c.Query("q")))
+	filtered := make([]domain.Voucher, 0, len(all))
+	for _, voucher := range all {
+		if search != "" && !strings.Contains(strings.ToLower(voucher.Code), search) && !strings.Contains(strings.ToLower(voucher.Note), search) {
+			continue
+		}
+		filtered = append(filtered, voucher)
+	}
+	perPage := 20
+	start := (page - 1) * perPage
+	if start > len(filtered) {
+		start = len(filtered)
+	}
+	end := start + perPage
+	if end > len(filtered) {
+		end = len(filtered)
+	}
+	data := paginate(c, pageData{"Page": page}, page, int64(len(filtered)), perPage)
+	data["Title"] = "Voucher Diskon"
+	data["PageClass"] = "admin-page"
+	data["Vouchers"] = filtered[start:end]
+	data["TotalVouchers"] = len(filtered)
+	data["Search"] = search
+	data["Edit"] = edit
+	data["Error"] = c.Query("error")
+	data["Success"] = successMessage(c.Query("success"))
+	h.render(c, "admin/vouchers.html", data)
 }
 func (h *Handler) adminVoucherSave(c *gin.Context) {
 	admin := middleware.CurrentUser(c)

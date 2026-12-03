@@ -146,10 +146,35 @@ func (h *Handler) register(c *gin.Context) {
 		h.render(c, "auth/register.html", data(err.Error()))
 		return
 	}
+	// Verifikasi email wajib: akun baru BELUM terverifikasi tidak mendapat
+	// sesi — alur wajib: register → email verifikasi → verifikasi → login.
+	if !user.EmailVerified && h.settings.Bool("email_verification_required", true) {
+		h.redirect(c, "/verify-email?pending=1")
+		return
+	}
 	if !h.startSession(c, user.ID) {
 		return
 	}
 	h.redirect(c, input.Next)
+}
+
+// verifyEmailPendingPage: halaman "cek email kamu" + form kirim ulang.
+func (h *Handler) verifyEmailPendingPage(c *gin.Context) {
+	h.render(c, "auth/verify_pending.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "Resent": c.Query("resent") == "1"})
+}
+
+// resendVerification: kirim ulang email verifikasi.
+// Rate limit di level route (authRateLimit); respons selalu generik agar
+// tidak membocorkan keberadaan akun (anti email enumeration).
+func (h *Handler) resendVerification(c *gin.Context) {
+	email := strings.TrimSpace(c.PostForm("email"))
+	if email != "" {
+		if err := h.auth.IssueEmailVerificationByEmail(email); err != nil {
+			// Log aman tanpa token/secret; pesan ke pengguna tetap generik.
+			log.Printf("resend verification untuk %s: %v", email, err)
+		}
+	}
+	h.redirect(c, "/verify-email?pending=1&resent=1")
 }
 func (h *Handler) startSession(c *gin.Context, userID string) bool {
 	token, csrf, expires, err := h.auth.CreateSession(userID, middleware.ClientIP(c), c.Request.UserAgent())
@@ -202,6 +227,10 @@ func (h *Handler) reset(c *gin.Context) {
 	h.redirect(c, "/login?reset=1")
 }
 func (h *Handler) verifyEmail(c *gin.Context) {
+	if c.Query("pending") == "1" {
+		h.render(c, "auth/verify_pending.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "Resent": c.Query("resent") == "1"})
+		return
+	}
 	token := c.Query("token")
 	if err := h.auth.VerifyEmail(token); err != nil {
 		h.render(c, "auth/verify.html", pageData{"Title": "Verifikasi email", "PageClass": "auth-page", "VerifyFailed": true, "Message": err.Error()})

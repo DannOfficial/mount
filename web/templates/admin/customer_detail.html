@@ -1,8 +1,8 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">DETAIL AKUN</span><h1>{{.Customer.Name}}</h1><p>{{.Customer.Email}} · {{if .Customer.Phone}}{{.Customer.Phone}}{{else}}Telepon belum diisi{{end}}</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="role-badge {{.Customer.Role}}">{{.Customer.Role}}</span>{{template "badge" .Customer.Status}}</div></section>
+<section class="dashboard-heading"><div><span class="eyebrow">DETAIL AKUN</span><h1>{{.Customer.Name}}</h1><p>{{.Customer.Email}} · {{if .Customer.Phone}}{{.Customer.Phone}}{{else}}Telepon belum diisi{{end}}</p></div><div class="heading-badges"><span class="role-badge {{.Customer.Role}}">{{.Customer.Role}}</span>{{template "badge" .Customer.Status}}</div></section>
 
 <div class="customer-cards">
-  <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}" style="grid-column:1/-1">
+  <form class="glass-card form-card span-full" method="post" action="/admin/customers/{{.Customer.ID}}">
     <input type="hidden" name="_csrf" value="{{.CSRF}}">
     <h2>Data akun</h2>
     <p class="microcopy">Edit langsung nama, email, dan nomor telepon pelanggan. Perubahan langsung tersimpan ke database.</p>
@@ -30,13 +30,16 @@
     <p class="microcopy">Peran reseller otomatis memberi potongan harga {{.ResellerDiscountPercent}}% di semua produk. Peran admin memberi akses penuh ke seluruh panel admin.</p>
     <button class="button button-primary">Simpan Peran</button>
   </form>
-  <form class="glass-card form-card" method="post" action="/admin/customers/{{.Customer.ID}}">
-    <input type="hidden" name="_csrf" value="{{.CSRF}}">
-    <h2>Status akun</h2>
-    <label>Status<select name="status"><option value="active" {{if eq .Customer.Status "active"}}selected{{end}}>Aktif</option><option value="suspended" {{if eq .Customer.Status "suspended"}}selected{{end}}>Ditangguhkan</option></select></label>
-    <p class="microcopy">Penangguhan langsung mencabut seluruh sesi pengguna.</p>
-    <button class="button button-primary">Simpan Status</button>
-  </form>
+  <section class="glass-card form-card">
+    <h2>Status &amp; verifikasi</h2>
+    <dl class="definition-list">
+      <div><dt>Status akun</dt><dd>{{template "badge" .Customer.Status}}</dd></div>
+      <div><dt>Email terverifikasi</dt><dd>{{if .Customer.EmailVerified}}<span class="badge success">terverifikasi</span>{{else}}<span class="badge muted">belum verifikasi</span>{{end}}</dd></div>
+      <div><dt>Metode login</dt><dd>{{if .Customer.GoogleID}}Google + password{{else}}Email &amp; password{{end}}</dd></div>
+      <div><dt>Terdaftar</dt><dd>{{datetime .Customer.CreatedAt}}</dd></div>
+    </dl>
+    <p class="microcopy">Status akun diubah lewat form &ldquo;Data akun&rdquo; di atas — penangguhan langsung mencabut seluruh sesi pengguna.</p>
+  </section>
 </div>
 
 <div class="customer-cards">
@@ -79,16 +82,16 @@
 <div class="customer-cards">
   <section class="glass-card content-card">
     <h2>Sesi aktif</h2>
-    {{range .Sessions}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}}</small></div>{{else}}<p>Tidak ada sesi aktif.</p>{{end}}
+    {{range .Sessions}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}}</small></div>{{else}}<div class="empty-state"><strong>Tidak ada sesi aktif</strong><span>Sesi muncul saat pengguna sedang login.</span></div>{{end}}
   </section>
   <section class="glass-card content-card">
     <h2>Riwayat login</h2>
-    {{range .History}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}} · {{if .Success}}Berhasil{{else}}Gagal{{end}}</small></div>{{else}}<p>Belum ada riwayat login.</p>{{end}}
+    {{range .History}}<div class="session-row"><strong>{{datetime .CreatedAt}}</strong><small>{{.IPAddress}} · {{if .Success}}Berhasil{{else}}Gagal{{end}}</small></div>{{else}}<div class="empty-state"><strong>Belum ada riwayat login</strong><span>Riwayat login tercatat otomatis setiap pengguna masuk.</span></div>{{end}}
   </section>
 </div>
 <section class="glass-card table-card">
   <div class="card-heading"><h2>Pesanan pelanggan</h2><strong>{{.OrderTotal}} transaksi</strong></div>
-  <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Total</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td>{{money .Total}}</td><td>{{template "badge" .PaymentStatus}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div>{{template "pagination" .}}
+  <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Total</th><th>Pembayaran</th><th>Status</th></tr></thead><tbody>{{range .Orders}}<tr><td data-label="Nomor"><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td data-label="Total">{{money .Total}}</td><td data-label="Pembayaran">{{template "badge" .PaymentStatus}}</td><td data-label="Status">{{template "badge" .Status}}</td></tr>{{else}}<tr><td colspan="4"><div class="empty-state"><strong>Belum ada transaksi</strong><span>Pelanggan ini belum melakukan pesanan.</span></div></td></tr>{{end}}</tbody></table></div>{{template "pagination" .}}
 </section>
 {{end}}
 {{template "base" .}}

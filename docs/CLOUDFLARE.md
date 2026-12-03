@@ -77,3 +77,36 @@ terpisah).
 - [ ] Managed Challenge edge: **menunggu konfigurasi pemilik** di dashboard
   Cloudflare sesuai langkah di atas. Aplikasi TIDAK dapat mengaktifkannya
   sendiri.
+
+
+## Investigasi parameter `?cf=...` (referensi tikwm.com)
+
+Pertanyaan: apakah parameter `?cf=...` pada URL challenge (mis. `https://tikwm.com/?cf=...`)
+dihasilkan oleh Cloudflare?
+
+**Kesimpulan investigasi (basis: perilaku resmi Cloudflare Turnstile/Managed Challenge):**
+
+1. Halaman **Managed Challenge** Cloudflare bekerja sebagai interstitial di edge:
+   browser menerima halaman challenge pada URL yang SAMA dengan yang diminta;
+   token internal (`__cf_chl_tk`, `__cf_chl_rt_tk`) diselipkan sebagai *hidden form
+   fields* pada POST internal challenge, **bukan** sebagai query string `?cf=...`
+   yang terlihat. Cookie hasilnya adalah `cf_clearance` (JWT terverifikasi edge).
+2. Dengan demikian, `?cf=...` pada tikwm.com **bukan parameter standar Cloudflare**.
+   Pola paling mungkin: parameter milik aplikasi/situs itu sendiri — mis. redirect
+   internal setelah challenge selesai (cache-buster/penanda "baru lolos challenge")
+   atau flag routing aplikasi. Cloudflare tidak mendokumentasikan `?cf=` sebagai
+   bagian dari Managed Challenge, dan tidak ada switch konfigurasi yang
+   menghasilkan query string tersebut.
+3. Karena itu MOUNT STORE **tidak** meniru/meng-hardcode `/?cf=...`. Menambahkan
+   parameter palsu tidak menambah keamanan apa pun dan melanggar prinsip
+   "verification dilakukan oleh Cloudflare, bukan frontend".
+
+**Padanan legitim yang diimplementasikan di aplikasi ini:**
+
+- Gate aplikasi `GET /cf?next=<uri>` (Turnstile asli, server-side verify) —
+  URL challenge internal memakai `next=...`, bukan `cf=...`, karena itulah yang
+  dibutuhkan arsitektur kita (redirect kembali ke halaman asal setelah lolos).
+- Deteksi cookie `cf_clearance`: pengunjung yang sudah lolos **Managed Challenge
+  edge asli** langsung dilewati tanpa challenge kedua (anti challenge loop).
+- Managed Challenge edge untuk seluruh domain/endpoint sensitif tetap
+  dikonfigurasi pemilik domain di dashboard Cloudflare (lihat checklist di atas).

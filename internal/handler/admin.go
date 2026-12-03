@@ -37,11 +37,14 @@ func (h *Handler) adminOverview(c *gin.Context) {
 		completion = int(overview.Completed * 100 / overview.Orders)
 	}
 	dailyJSON, _ := json.Marshal(daily)
+	statusJSON, _ := json.Marshal(statuses)
+	topProductsJSON, _ := json.Marshal(topProducts)
+	topCategoriesJSON, _ := json.Marshal(topCategories)
 	h.render(c, "admin/overview.html", pageData{
 		"Title": "Ringkasan Operasional", "PageClass": "admin-page", "Overview": overview,
 		"RecentOrders": h.orderViews(orders), "Jobs": jobs, "Health": health, "DatabaseSize": size,
 		"ChartDaily":    string(dailyJSON),
-		"ChartStatuses": statuses, "ChartTopProducts": topProducts, "ChartTopCategories": topCategories,
+		"ChartStatuses": string(statusJSON), "ChartTopProducts": string(topProductsJSON), "ChartTopCategories": string(topCategoriesJSON),
 		"AOV": aov, "CompletionRate": completion,
 	})
 }
@@ -127,19 +130,24 @@ func (h *Handler) adminProductDelete(c *gin.Context) {
 }
 func (h *Handler) adminCategories(c *gin.Context) {
 	categories, _ := h.repo.ListCategories(false)
+	counts, _ := h.repo.CategoryProductCounts()
 	var edit *domain.Category
 	if id := c.Query("edit"); id != "" {
 		if found, err := h.repo.FindCategory(id); err == nil {
 			edit = found
 		}
 	}
-	h.render(c, "admin/categories.html", pageData{"Title": "Kategori", "PageClass": "admin-page", "Categories": categories, "Edit": edit, "Success": successMessage(c.Query("success")), "Error": c.Query("error")})
+	h.render(c, "admin/categories.html", pageData{
+		"Title": "Kategori", "PageClass": "admin-page", "Categories": categories, "Edit": edit,
+		"ProductCounts": counts, "Success": successMessage(c.Query("success")), "Error": c.Query("error"),
+	})
 }
 func (h *Handler) adminCategorySave(c *gin.Context) {
 	user := middleware.CurrentUser(c)
 	category, err := h.admin.SaveCategory(c.PostForm("id"), service.CategoryInput{
 		Name: c.PostForm("name"), Description: c.PostForm("description"), Icon: c.PostForm("icon"),
 		SortOrder: formInt(c, "sort_order", 0), Active: formBool(c, "active"),
+		ParentID: c.PostForm("parent_id"),
 	})
 	if err != nil {
 		h.redirect(c, "/admin/categories?error="+url.QueryEscape(err.Error()))
@@ -506,7 +514,16 @@ func (h *Handler) adminCustomerRole(c *gin.Context) {
 }
 func (h *Handler) adminSettings(c *gin.Context) {
 	settings, _ := h.settings.All()
-	h.render(c, "admin/settings.html", pageData{"Title": "Pengaturan", "PageClass": "admin-page", "AdminSettings": settings, "QuickButtons": h.quickButtonsRows(), "NavbarLinks": h.navbarLinksRows(), "NavbarIcons": navbarIconOptions(), "FaviconURL": h.settings.String("favicon_url", ""), "OGImageURL": h.settings.String("og_image_url", ""), "Success": successMessage(c.Query("success")), "Error": c.Query("error")})
+	banners, _ := h.repo.ListBanners()
+	bannerRows := make([]map[string]string, 0, len(banners))
+	for _, banner := range banners {
+		thumb := banner.ImageURL
+		bannerRows = append(bannerRows, map[string]string{
+			"id": banner.ID, "title": banner.Title, "thumb": thumb,
+			"status": map[bool]string{true: "aktif", false: "nonaktif"}[banner.Active],
+		})
+	}
+	h.render(c, "admin/settings.html", pageData{"Title": "Pengaturan", "PageClass": "admin-page", "AdminSettings": settings, "QuickButtons": h.quickButtonsRows(), "NavbarLinks": h.navbarLinksRows(), "NavbarIcons": navbarIconOptions(), "FaviconURL": h.settings.String("favicon_url", ""), "OGImageURL": h.settings.String("og_image_url", ""), "PopupConfig": h.settings.LoginPopupConfig(), "PopupBanners": bannerRows, "SMTPEnabled": h.smtpConfigured(), "EmailVerificationRequired": h.settings.Bool("email_verification_required", true), "Success": successMessage(c.Query("success")), "Error": c.Query("error")})
 }
 func (h *Handler) quickButtonsRows() []map[string]string {
 	rows := make([]map[string]string, 5)

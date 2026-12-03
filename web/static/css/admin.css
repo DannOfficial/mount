@@ -54,3 +54,21 @@
   .admin-page .dashboard-heading{margin:14px 12px 12px}
   .admin-page .dashboard-heading h1{font-size:19px}
 }
+
+/* ===== Shared components — final canonical layer (alerts, checkbox, panels) ===== */
+.admin-page .alert{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;border-radius:14px;padding:13px 15px;font-size:13px;line-height:1.55;margin-bottom:16px;overflow-wrap:anywhere}
+.admin-page .alert-info{background:rgba(83,144,255,.09);border:1px solid rgba(83,144,255,.3);color:#a9c8ff}
+.admin-page .badge-warning,.admin-page .badge.warning{background:rgba(246,199,96,.14);color:var(--warning);border:1px solid rgba(246,199,96,.3)}
+.admin-page .checkbox-label,.admin-page .checkbox-row label,.admin-page .check-row{align-items:flex-start;gap:11px;line-height:1.5}
+.admin-page .checkbox-label input[type=checkbox],.admin-page .checkbox-row input[type=checkbox],.admin-page .check-row input[type=checkbox],.admin-page .checkbox-label input[type=radio],.admin-page .checkbox-row input[type=radio],.admin-page .check-row input[type=radio]{margin-top:2px}
+.admin-page .checkbox-label input[type=checkbox]:focus-visible{outline:2px solid rgba(101,164,255,.6);outline-offset:2px}
+.studio-toolbar{margin-top:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.studio-toolbar .form-hint{align-self:center}
+.studio-span2{grid-column:span 2}
+.studio-full{width:100%}
+.admin-dashboard{display:flex;flex-direction:column}
+.admin-page .modal-card{border-radius:18px;padding:22px;max-width:520px;width:calc(100% - 32px)}
+.admin-page .modal-backdrop{z-index:90}
+@media (max-width:640px){.admin-page .modal-card{padding:16px;max-height:86vh;overflow-y:auto}}
+.admin-page .heading-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.admin-page .span-full{grid-column:1/-1}

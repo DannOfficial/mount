@@ -175,6 +175,8 @@ var knownSettingKeys = map[string]string{
 	"telegram_admin_ids":             "general",
 	"joki_evidence_required":         "general",
 	"joki_credential_retention_days": "general",
+	// Popup/dialog promosi website: JSON config, gambar direferensikan dari banner (Banner Studio).
+	"login_popup_config": "website",
 	// Gateway pembayaran tambahan (disetel dari panel admin, bukan .env)
 	"casaku_license_key":        "payment",
 	"casaku_webhook_secret":     "payment",

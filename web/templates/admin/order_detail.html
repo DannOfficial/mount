@@ -5,12 +5,12 @@
 
 {{if .IsManual}}
 <section class="glass-card content-card">
-  <div class="card-heading"><h2>Pesanan Manual</h2><span class="badge badge-warning">DIPROSES ADMIN</span></div>
+  <div class="card-heading"><h2>Pesanan Manual</h2><span class="badge warning">DIPROSES ADMIN</span></div>
   <p class="microcopy">Pesanan ini dikerjakan manual oleh admin — tidak dikirim ke supplier. Alur: review → setujui → proses → selesai. Verifikasi pembayaran tetap terpisah (tombol di panel Pembayaran).</p>
   <div class="admin-action-grid">
     <form method="post" action="/admin/orders/{{.Order.ID}}/approve"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="button button-primary" type="submit" {{if or (eq $st "approved") (eq $st "processing") (eq $st "completed") (eq $st "rejected") (eq $st "cancelled")}}disabled{{end}}>Setujui Pesanan ✓</button></form>
     <form method="post" action="/admin/orders/{{.Order.ID}}/start" data-confirm="Mulai pengerjaan pesanan {{.Order.OrderNumber}}?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="button button-ghost" type="submit" {{if or (eq $st "processing") (eq $st "completed") (eq $st "rejected") (eq $st "cancelled") (eq $st "failed")}}disabled{{end}}>Mulai Proses ⚙</button></form>
-    {{if or (ne $st "completed") (ne $st "cancelled")}}
+    {{if and (ne $st "completed") (ne $st "cancelled")}}
     <form method="post" action="/admin/orders/{{.Order.ID}}/reject" class="admin-action-form" data-confirm="Tolak pesanan {{.Order.OrderNumber}}?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="text" name="reason" placeholder="Alasan penolakan (wajib)" required maxlength="400"><button class="button button-ghost danger-text" type="submit" {{if or (eq $st "rejected") (eq $st "completed") (eq $st "cancelled")}}disabled{{end}}>Tolak ✕</button></form>
     {{end}}
   </div>
@@ -54,8 +54,8 @@
   <img src="/orders/{{.Order.ID}}/qr.png" alt="QRIS QR {{.Order.OrderNumber}}" class="qris-image" width="260" height="260" loading="eager">
   <p class="wt-qr-amount">{{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}</p>
   <p class="wt-qr-merchant">{{if .Payment.ChannelName}}{{.Payment.ChannelName}}{{else if .QRISMerchant}}{{.QRISMerchant}}{{else}}QRIS MOUNT STORE{{end}} · QRIS</p>
-  <p style="font-size:11px;color:var(--muted);margin:6px 0 0">QR dibuat dari invoice pesanan (string QRIS default bila gateway tidak aktif). Tunjukkan ke pembeli untuk verifikasi nominal.</p>
-  <a class="button button-ghost" href="/orders/{{.Order.ID}}/payment" style="margin-top:8px">Buka Invoice Pembeli ↗</a>
+  <p class="microcopy">QR dibuat dari invoice pesanan (string QRIS default bila gateway tidak aktif). Tunjukkan ke pembeli untuk verifikasi nominal.</p>
+  <div class="button-row"><a class="button button-ghost" href="/orders/{{.Order.ID}}/payment">Buka Invoice Pembeli ↗</a></div>
 </div>
 {{end}}
 <form method="post" action="/admin/orders/{{.Order.ID}}/confirm-payment" data-confirm="Konfirmasi pembayaran {{.Order.OrderNumber}} sebesar {{if .Payment}}{{money .Payment.Amount}}{{else}}{{money .Order.Total}}{{end}}?">
@@ -68,7 +68,7 @@
 <h2>Data pelanggan</h2>
 {{if .DataFields}}
 <div class="responsive-table"><table><thead><tr><th>Field</th><th>Data</th><th></th></tr></thead><tbody>{{range .DataFields}}<tr><td><strong>{{.Label}}</strong></td><td class="mono" {{if .Sensitive}}data-cred="1"{{end}}>{{.Value}}</td><td>{{if .Sensitive}}<button type="button" class="text-button reveal-cred" data-order="{{$.Order.ID}}">Lihat</button>{{end}}</td></tr>{{end}}</tbody></table></div>
-<p class="microcopy" style="margin-top:8px">Kredensial akun tersimpan terenkripsi (AES-256-GCM). Setiap penampilan nilai asli tercatat di audit log.</p>
+<p class="microcopy">Kredensial akun tersimpan terenkripsi (AES-256-GCM). Setiap penampilan nilai asli tercatat di audit log.</p>
 {{else}}<pre class="data-view">(tidak ada data pelanggan)</pre>{{end}}
 </section>
 </div>

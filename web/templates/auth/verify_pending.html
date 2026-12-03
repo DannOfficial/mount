@@ -1,0 +1,15 @@
+{{define "content"}}
+<section class="auth-card">
+  <span class="eyebrow">VERIFIKASI EMAIL</span>
+  <h1>Cek email kamu</h1>
+  {{if .Resent}}<div class="alert alert-success">Email verifikasi baru telah dikirim. Tautan berlaku 24 jam.</div>{{else}}<div class="alert alert-info">Satu langkah lagi: buka email yang baru saja kami kirim dan klik tombol <strong>Verifikasi Email</strong> untuk mengaktifkan akunmu.</div>{{end}}
+  <p class="microcopy">Belum menerima email? Periksa folder spam/promosi, lalu kirim ulang. Tautan verifikasi berlaku 24 jam dan hanya bisa dipakai sekali.</p>
+  <form method="post" action="/verify-email/resend" class="auth-form">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <label>Alamat email<input type="email" name="email" required placeholder="nama@email.com" autocomplete="email"></label>
+    <button class="button button-primary full-width" type="submit">Kirim Ulang Email Verifikasi</button>
+  </form>
+  <p class="microcopy">Sudah terverifikasi? <a href="/login">Masuk ke akun</a>.</p>
+</section>
+{{end}}
+{{template "base" .}}

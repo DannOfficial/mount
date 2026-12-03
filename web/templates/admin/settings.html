@@ -5,12 +5,14 @@
   <a href="#section-toko">Toko</a>
   <a href="#section-tema">Tema</a>
   <a href="#section-navbar">Navbar</a>
+  <a href="#section-popup">Popup / Dialog</a>
   <a href="#section-logo">Logo</a>
   <a href="#section-kontak">Kontak CS</a>
   <a href="#section-reseller">Reseller</a>
   <a href="#section-maintenance">Keamanan</a>
   <a href="#section-bisnis">Bisnis</a>
   <a href="#section-akun">Akun &amp; Login</a>
+  <a href="#section-joki">Joki Rank</a>
 </nav>
 
 <form class="glass-card settings-form settings-anchor" id="section-toko" method="post" action="/admin/settings">
@@ -126,6 +128,70 @@
 </form>
 </div>
 
+<form class="glass-card settings-form settings-anchor" id="section-popup" method="post" action="/admin/settings/popup">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Website Dialog / Popup promosi</h2>
+  <p class="microcopy">Dialog promosi yang tampil untuk pelanggan setelah login / masuk dashboard. Gambar dipilih dari banner yang sudah diunggah di <a href="/admin/banners">Banner Studio / Banner Promo</a> — tidak perlu unggah ulang. Perubahan tersimpan di database dan langsung berlaku di storefront.</p>
+  <div class="form-grid">
+    <label class="checkbox-label"><input type="checkbox" name="popup_enabled" value="true" {{if .PopupConfig.Enabled}}checked{{end}}><span class="checkbox-text">Aktifkan popup<small>Popup hanya tampil bila aktif dan dalam jadwal tayang.</small></span></label>
+    <label><span>Frekuensi tayang</span><select name="popup_frequency">
+      <option value="session" {{if eq .PopupConfig.Frequency "session"}}selected{{end}}>Sekali per sesi</option>
+      <option value="daily" {{if eq .PopupConfig.Frequency "daily"}}selected{{end}}>Sekali per hari</option>
+      <option value="campaign" {{if eq .PopupConfig.Frequency "campaign"}}selected{{end}}>Sekali per campaign</option>
+      <option value="always" {{if eq .PopupConfig.Frequency "always"}}selected{{end}}>Setiap kunjungan</option>
+      <option value="never" {{if eq .PopupConfig.Frequency "never"}}selected{{end}}>Jangan tampil otomatis</option>
+    </select></label>
+  </div>
+  <label><span>Judul popup</span><input name="popup_title" value="{{.PopupConfig.Title}}" maxlength="160" placeholder="Promo spesial untuk kamu!"></label>
+  <label><span>Deskripsi</span><textarea name="popup_description" rows="2" maxlength="600" placeholder="Nikmati diskon khusus member baru…">{{.PopupConfig.Description}}</textarea></label>
+  <label><span>Gambar banner (dari Banner Studio)</span><select name="popup_banner_id">
+    <option value="">— Tanpa gambar —</option>
+    {{range .PopupBanners}}<option value="{{.id}}" {{if eq $.PopupConfig.BannerID .id}}selected{{end}}>{{if .title}}{{.title}}{{else}}(tanpa judul){{end}} · {{.status}}</option>{{end}}
+  </select></label>
+  {{if .PopupConfig.BannerID}}<p class="microcopy">Banner terpilih: {{.PopupConfig.BannerID}} — bila banner dihapus/dinonaktifkan di Banner Studio, popup otomatis tampil tanpa gambar.</p>{{end}}
+  <div class="form-grid">
+    <label><span>Teks tombol (opsional)</span><input name="popup_button_text" value="{{.PopupConfig.ButtonText}}" maxlength="60" placeholder="Oke, Mengerti"></label>
+    <label><span>URL tombol (opsional)</span><input name="popup_button_url" value="{{.PopupConfig.ButtonURL}}" maxlength="500" placeholder="https://... atau /products"></label>
+  </div>
+  <div class="form-grid">
+    <label><span>Warna latar</span><input type="color" name="popup_background_color" value="{{.PopupConfig.BackgroundColor}}"></label>
+    <label><span>Warna teks</span><input type="color" name="popup_text_color" value="{{.PopupConfig.TextColor}}"></label>
+  </div>
+  <div class="form-grid">
+    <label><span>Tata letak</span><select name="popup_layout"><option value="card" {{if eq .PopupConfig.Layout "card"}}selected{{end}}>Kartu (teks + gambar)</option><option value="banner" {{if eq .PopupConfig.Layout "banner"}}selected{{end}}>Banner penuh</option></select></label>
+    <label><span>Posisi gambar</span><select name="popup_image_position"><option value="top" {{if eq .PopupConfig.ImagePosition "top"}}selected{{end}}>Atas</option><option value="bottom" {{if eq .PopupConfig.ImagePosition "bottom"}}selected{{end}}>Bawah</option></select></label>
+  </div>
+  <div class="form-grid">
+    <label><span>Lebar popup (px, 320-680)</span><input type="number" name="popup_width" value="{{.PopupConfig.Width}}" min="320" max="680" inputmode="numeric"></label>
+    <label><span>Prioritas tayang (0-100)</span><input type="number" name="popup_priority" value="{{.PopupConfig.Priority}}" min="0" max="100" inputmode="numeric"></label>
+  </div>
+  <div class="form-grid">
+    <label><span>Mulai tayang (WIB, opsional)</span><input type="datetime-local" name="popup_starts_at" value="{{if .PopupConfig.StartsAt}}{{.PopupConfig.StartsAt}}{{end}}"></label>
+    <label><span>Selesai tayang (WIB, opsional)</span><input type="datetime-local" name="popup_ends_at" value="{{if .PopupConfig.EndsAt}}{{.PopupConfig.EndsAt}}{{end}}"></label>
+  </div>
+  <div class="form-grid">
+    <label><span>Audiens</span><select name="popup_audience">
+      <option value="logged_in" {{if eq .PopupConfig.Audience "logged_in"}}selected{{end}}>Pelanggan yang sudah login</option>
+      <option value="guest" {{if eq .PopupConfig.Audience "guest"}}selected{{end}}>Hanya pengunjung (belum login)</option>
+      <option value="all" {{if eq .PopupConfig.Audience "all"}}selected{{end}}>Semua pengunjung</option>
+    </select></label>
+  </div>
+  <div class="form-grid">
+    <label class="checkbox-label"><input type="checkbox" name="popup_show_mobile" value="true" {{if .PopupConfig.ShowOnMobile}}checked{{end}}><span class="checkbox-text">Tampil di mobile</span></label>
+    <label class="checkbox-label"><input type="checkbox" name="popup_show_desktop" value="true" {{if .PopupConfig.ShowOnDesktop}}checked{{end}}><span class="checkbox-text">Tampil di desktop</span></label>
+  </div>
+  <label class="checkbox-label"><input type="checkbox" name="popup_show_close" value="true" {{if .PopupConfig.ShowCloseButton}}checked{{end}}><span class="checkbox-text">Tampilkan tombol tutup (✕)<small>Popup tanpa tombol tutup hanya bisa ditutup lewat tombol aksi/area luar.</small></span></label>
+  <div class="button-row">
+    <button class="button button-primary">Simpan Popup</button>
+  </div>
+</form>
+<form class="glass-card settings-form" method="post" action="/admin/settings/popup/reset-campaign">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Reset campaign popup</h2>
+  <p class="microcopy">Campaign ID saat ini: <code>{{if .PopupConfig.CampaignID}}{{.PopupConfig.CampaignID}}{{else}}(belum ada){{end}}</code>. Menekan tombol ini membuat campaign baru — semua pelanggan yang sudah menutup popup lama akan melihat popup lagi sekali. Gunakan saat memulai promosi baru dengan konten berbeda.</p>
+  <button class="button button-ghost">Buat Campaign Baru</button>
+</form>
+
 <form class="glass-card settings-form settings-anchor" id="section-kontak" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Layanan Pelanggan (CS)</h2>
@@ -175,6 +241,18 @@
   <button class="button button-primary">Simpan Keamanan</button>
 </form>
 
+<form class="glass-card settings-form settings-anchor" id="section-joki" method="post" action="/admin/settings">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <h2>Joki Rank — keamanan &amp; bukti</h2>
+  <p class="microcopy">Kebijakan pesanan joki rank: kewajiban bukti penyelesaian sebelum pesanan ditandai selesai, dan masa simpan kredensial akun game (terenkripsi) setelah pesanan selesai.</p>
+  <div class="form-grid">
+    <label><span>Wajib bukti penyelesaian</span><select name="joki_evidence_required"><option value="true" {{if eq (settingValue (index .Settings "joki_evidence_required")) "true"}}selected{{end}}>Wajib (disarankan)</option><option value="false" {{if eq (settingValue (index .Settings "joki_evidence_required")) "false"}}selected{{end}}>Opsional</option></select></label>
+    <label><span>Masa simpan kredensial (hari)</span><input type="number" name="joki_credential_retention_days" value="{{settingValue (index .Settings "joki_credential_retention_days")}}" min="1" max="90" inputmode="numeric"></label>
+  </div>
+  <p class="microcopy">Setelah pesanan joki selesai melewati masa simpan, password akun game dihapus otomatis dari database oleh worker (penghapusan terjadwal). Kredensial selalu tersimpan terenkripsi AES-256-GCM dan penampilannya tercatat di audit log.</p>
+  <button class="button button-primary">Simpan Pengaturan Joki</button>
+</form>
+
 <form class="glass-card settings-form settings-anchor" id="section-bisnis" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Aturan bisnis &amp; transaksi</h2>
@@ -197,6 +275,7 @@
 <form class="glass-card settings-form settings-anchor" id="section-akun" method="post" action="/admin/settings">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
   <h2>Akun &amp; login</h2>
+  {{if and .EmailVerificationRequired (not .SMTPEnabled)}}<div class="alert alert-warning">Verifikasi email wajib aktif, tetapi SMTP belum dikonfigurasi — email verifikasi TIDAK akan terkirim dan pendaftar baru tidak bisa login. Isi <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM_EMAIL</code> di <code>.env</code> lalu restart server. Status pengiriman dapat dipantau di <a href="/admin/email-deliveries">Log Email</a>.</div>{{end}}
   <p class="microcopy">Atur pendaftaran, verifikasi email, dan kebijakan sesi login untuk semua pelanggan.</p>
   <div class="form-grid">
     <label><span>Pendaftaran akun baru</span><select name="registration_enabled"><option value="true" {{if eq (settingValue (index .Settings "registration_enabled")) "true"}}selected{{end}}>Dibuka</option><option value="false" {{if eq (settingValue (index .Settings "registration_enabled")) "false"}}selected{{end}}>Ditutup</option></select></label>

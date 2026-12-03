@@ -289,7 +289,7 @@
     <div class="modal-actions"><button class="button button-primary full-width" id="accountClose" type="button">Tutup</button></div>
   </div>
 </div>
-<script src="/static/js/checkout.js" defer></script>
+<script src="/static/js/checkout.js?v=20261203" defer></script>
 {{end}}{{end}}
 
 {{define "wtBrandCard"}}
@@ -303,4 +303,22 @@
     <div class="wt-brand-meta"><span>{{.Items}} produk</span>{{if .MinPrice}}<span class="wt-brand-price">{{money .MinPrice}}</span>{{end}}</div>
   </div>
 </a>
+{{end}}
+
+{{define "loginPopup"}}
+{{with .LoginPopup}}
+<div class="popup-backdrop" id="loginPopupBackdrop" hidden data-campaign="{{.CampaignID}}" data-frequency="{{.Frequency}}">
+  <div class="popup-card popup-layout-{{.Layout}} popup-image-{{.ImagePosition}}" role="dialog" aria-modal="true" aria-labelledby="loginPopupTitle" style="max-width:{{.Width}}px;--popup-bg:{{.BackgroundColor}};--popup-text:{{.TextColor}}">
+    {{if .ShowCloseButton}}<button type="button" class="popup-close" id="loginPopupClose" aria-label="Tutup popup">&times;</button>{{end}}
+    {{if and .HasImage (eq .ImagePosition "top")}}<img class="popup-image" src="{{safeImageURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Promo MOUNT STORE{{end}}">{{end}}
+    <div class="popup-body">
+      {{if .Title}}<h2 id="loginPopupTitle">{{.Title}}</h2>{{end}}
+      {{if .Description}}<p class="popup-desc">{{.Description}}</p>{{end}}
+      {{if and .HasImage (eq .ImagePosition "bottom")}}<img class="popup-image" src="{{safeImageURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Promo MOUNT STORE{{end}}">{{end}}
+      {{if and .ButtonText .ButtonURL}}<a class="button button-primary popup-cta" href="{{.ButtonURL}}" {{if not (hasPrefix .ButtonURL "/")}}target="_blank" rel="noopener noreferrer"{{end}}>{{.ButtonText}}</a>{{end}}
+    </div>
+  </div>
+</div>
+<script src="/static/js/popup.js?v=20261203" defer></script>
+{{end}}
 {{end}}

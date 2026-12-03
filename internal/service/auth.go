@@ -417,3 +417,26 @@ func (s *AuthService) recordLogin(userID, email string, success bool, ip, userAg
 		IPAddress: ip, UserAgent: userAgent, Reason: reason, CreatedAt: time.Now().UTC(),
 	})
 }
+
+// IssueEmailVerificationByEmail membuat dan mengirim ulang token verifikasi
+// email untuk alamat tertentu. Token disimpan sebagai hash SHA-256; token
+// lama yang belum terpakai diinvalidasi. Akun tidak ditemukan / sudah
+// terverifikasi -> error (handler tetap membalas generik).
+func (s *AuthService) IssueEmailVerificationByEmail(email string) error {
+	normalized, _ := security.NormalizeEmail(email)
+	if normalized == "" {
+		return fmt.Errorf("email kosong")
+	}
+	user, err := s.repo.FindUserByEmail(normalized)
+	if err != nil || user == nil {
+		return fmt.Errorf("akun tidak ditemukan")
+	}
+	if user.EmailVerified {
+		return fmt.Errorf("email sudah terverifikasi")
+	}
+	_ = s.repo.InvalidateEmailVerifications(user.ID)
+	if _, err := s.IssueEmailVerification(user); err != nil {
+		return err
+	}
+	return nil
+}

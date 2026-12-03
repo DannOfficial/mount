@@ -129,10 +129,10 @@ func main() {
 					if errors.Is(err, domain.ErrEvidenceRequired) {
 						return "", err
 					}
-					if _, jerr := commerce.CompleteJokiOrder(orderRef); jerr != nil {
-						return "", err
-					}
-					return "Pesanan ditandai selesai.", nil
+					// Tanpa fallback: kegagalan transisi status (pesanan belum
+					// disetujui/dibayar, dsb.) dilaporkan apa adanya ke admin,
+					// bukan dipaksa selesai lewat jalur langsung ke database.
+					return "", err
 				}
 				return res.Message, nil
 			},

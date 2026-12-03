@@ -78,6 +78,19 @@
     {{else}}
       <nav class="main-nav" aria-label="Navigasi utama">
         {{if and .User (eq .User.Role "admin")}}<a href="/admin" class="nav-link-icon">Control Center</a>{{end}}
+        {{$cats := .Categories}}
+        {{if $cats}}{{$parents := parentCategories $cats}}
+        {{if $parents}}
+        <div class="nav-dropdown" id="navCategories">
+          <button type="button" class="nav-link-icon nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">{{navIcon "tag"}}Kategori<span class="nav-caret" aria-hidden="true">▾</span></button>
+          <div class="nav-dropdown-menu" role="menu" hidden>
+            <a href="/products" role="menuitem">Semua Produk</a>
+            {{range $parents}}{{$pid := .ID}}<a href="/products?category={{.ID}}" role="menuitem" class="nav-dropdown-parent">{{.Name}}</a>
+              {{range $cats}}{{if eq .ParentID $pid}}<a href="/products?category={{.ID}}" role="menuitem" class="nav-dropdown-child">{{.Name}}</a>{{end}}{{end}}
+            {{end}}
+          </div>
+        </div>
+        {{end}}{{end}}
         {{if .NavbarLinks}}{{range .NavbarLinks}}<a href="{{safeURL .link}}" class="nav-link-icon">{{if .icon}}{{navIcon .icon}}{{end}}{{.label}}</a>{{end}}{{else}}
         <a href="/faq" class="nav-link-icon">{{navIcon "help"}}Bantuan</a>
         <a href="/contact" class="nav-link-icon">{{navIcon "contact"}}Kontak</a>{{end}}
@@ -105,9 +118,12 @@
     <a href="/admin/vouchers">Voucher</a>
     <a href="/admin/wallet">Saldo</a>
     <a href="/admin/broadcasts">Broadcast</a>
+    <a href="/admin/banners">Banner Promo</a>
+    <a href="/admin/marquees">Running Text</a>
     <a href="/admin/bot">Bot Integrasi</a>
     <a href="/admin/banner-studio">Banner Studio</a>
     <a href="/admin/email-templates">Email</a>
+    <a href="/admin/email-deliveries">Log Email</a>
     <a href="/admin/settings">Pengaturan</a>
     <a href="/admin/database">Database</a>
     <a href="/admin/logs">Log</a>
@@ -148,6 +164,11 @@
       <a href="/admin/logs"><span class="drawer-ico">☷</span>Log &amp; Audit</a>
       <p class="drawer-label">Toko</p>
       <a href="/"><span class="drawer-ico">⌂</span>Lihat Toko</a>
+      {{$dcats := .Categories}}{{$dparents := parentCategories $dcats}}
+      {{if $dparents}}<p class="drawer-label">Kategori</p>
+      {{range $dparents}}{{$dpid := .ID}}<a href="/products?category={{.ID}}"><span class="drawer-ico">▤</span>{{.Name}}</a>
+      {{range $dcats}}{{if eq .ParentID $dpid}}<a href="/products?category={{.ID}}" class="drawer-subitem">↳ {{.Name}}</a>{{end}}{{end}}
+      {{end}}{{end}}
     </nav>
     {{else}}
     <nav class="drawer-nav">
@@ -254,6 +275,7 @@
     <a href="{{if .User}}/dashboard{{else}}/login{{end}}" data-nav="akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm0 10c4.4 0 8 2.4 8 5.4V21H4v-2.6c0-3 3.6-5.4 8-5.4Z"/></svg><span>Akun</span></a>
   </nav>
   {{end}}
+  {{if .LoginPopup}}{{template "loginPopup" .}}{{end}}
   {{if .TurnstileRequired}}<script src="/static/js/turnstile.js?v=20261207" defer></script>{{end}}
   {{if eq .PageClass "admin-page"}}<script src="/static/js/admin-mobile.js?v=20261207" defer></script><script src="/static/js/charts.js?v=20261207" defer></script><script src="/static/js/admin-orders.js?v=20261207" defer></script>{{end}}
   <script src="/static/js/marquee-core.js?v=20261207" defer></script>

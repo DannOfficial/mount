@@ -434,6 +434,11 @@ func (s *CommerceService) Checkout(ctx context.Context, user *domain.User, input
 		return nil, nil, fmt.Errorf("nominal pesanan di luar batas yang diizinkan")
 	}
 	customerData, err := validatedCustomerFields(product.RequiredFields, input.CustomerData)
+	if err == nil && isJokiProduct(product) {
+		if verr := validateJokiCheckoutFields(customerData); verr != nil {
+			return nil, nil, verr
+		}
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -703,6 +708,9 @@ func validatedCustomerFields(raw string, values map[string]string) (map[string]s
 		}
 		if value != "" {
 			if field.Sensitive {
+				if len(value) < 6 {
+					return nil, fmt.Errorf("%s minimal 6 karakter", labelOrName(field.Label, field.Name))
+				}
 				filtered[field.Name] = security.SealCredentials(value)
 			} else {
 				filtered[field.Name] = value
@@ -1690,8 +1698,15 @@ func (s *CommerceService) completeWalletTopup(order *domain.Order) error {
 	return nil
 }
 func isJokiProduct(product *domain.Product) bool {
+	// Definisi harus sinkron dengan service.IsJokiProduct (order_evidence.go):
+	// produk dengan joki_config ATAU penanda "joki" pada identitas produk.
 	if product == nil {
 		return false
+	}
+	if strings.TrimSpace(product.JokiConfig) != "" {
+		if cfg := product.ParseJokiConfig(); cfg.Game != "" || cfg.TargetRank != "" {
+			return true
+		}
 	}
 	haystack := strings.ToLower(product.Brand + " " + product.BrandSlug + " " + product.Name)
 	return strings.Contains(haystack, "joki")
@@ -1755,9 +1770,6 @@ func (s *CommerceService) notifyJokiAdmins(order *domain.Order, product *domain.
 	for _, adminID := range adminIDs {
 		_ = s.notify.Notify(adminID, "joki_order", "Pesanan Joki Baru", message)
 	}
-}
-func (s *CommerceService) CompleteJokiOrder(orderID string) (bool, error) {
-	return s.repo.MarkOrderCompleted(orderID, "manual-joki", "joki")
 }
 func (s *CommerceService) completeResellerPlan(order *domain.Order) error {
 	days := s.settings.Int("reseller_plan_days", 30)
@@ -1997,4 +2009,39 @@ func orderInitialStatus(product *domain.Product) string {
 		return domain.OrderPendingReview
 	}
 	return domain.OrderPendingPayment
+}
+
+// labelOrName helper kecil untuk pesan validasi.
+func labelOrName(label, name string) string {
+	if strings.TrimSpace(label) != "" {
+		return label
+	}
+	return name
+}
+
+// validateJokiCheckoutFields: validasi server-side khusus produk joki rank.
+// ID game harus numerik (3-15 digit), zone/server ID numerik bila diisi.
+// Password sudah lolos cek panjang minimum di validatedCustomerFields.
+func validateJokiCheckoutFields(data map[string]string) error {
+	if v := strings.TrimSpace(data["user_id"]); v != "" && !jokiNumericID(v) {
+		return fmt.Errorf("Game ID harus berupa angka (3-15 digit)")
+	}
+	for _, key := range []string{"zone_id", "server_id"} {
+		if v := strings.TrimSpace(data[key]); v != "" && !jokiNumericID(v) {
+			return fmt.Errorf("Zone/Server ID harus berupa angka (2-12 digit)")
+		}
+	}
+	return nil
+}
+
+func jokiNumericID(value string) bool {
+	if len(value) < 2 || len(value) > 15 {
+		return false
+	}
+	for _, ch := range value {
+		if ch < '0' || ch > '9' {
+			return false
+		}
+	}
+	return true
 }

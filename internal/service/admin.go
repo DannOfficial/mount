@@ -182,17 +182,33 @@ type CategoryInput struct {
 	Icon        string `json:"icon"`
 	SortOrder   int    `json:"sort_order"`
 	Active      bool   `json:"active"`
+	ParentID    string `json:"parent_id"`
 }
 
 func (s *AdminService) SaveCategory(id string, input CategoryInput) (*domain.Category, error) {
 	if strings.TrimSpace(input.Name) == "" {
 		return nil, fmt.Errorf("nama kategori wajib diisi")
 	}
+	parentID := strings.TrimSpace(input.ParentID)
+	if id != "" && parentID == id {
+		return nil, fmt.Errorf("kategori tidak bisa menjadi induk dirinya sendiri")
+	}
+	if parentID != "" {
+		parent, err := s.repo.FindCategory(parentID)
+		if err != nil {
+			return nil, fmt.Errorf("kategori induk tidak ditemukan")
+		}
+		if parent.ParentID != "" {
+			return nil, fmt.Errorf("sub-kategori hanya satu tingkat — pilih kategori induk, bukan sub-kategori")
+		}
+	}
 	now := time.Now().UTC()
-	category := &domain.Category{ID: id, Name: strings.TrimSpace(input.Name), Slug: slugify(input.Name), Description: input.Description, Icon: input.Icon, SortOrder: input.SortOrder, Active: input.Active, UpdatedAt: now}
+	category := &domain.Category{ID: id, ParentID: parentID, Name: strings.TrimSpace(input.Name), Slug: slugify(input.Name), Description: input.Description, Icon: input.Icon, SortOrder: input.SortOrder, Active: input.Active, UpdatedAt: now}
 	if id == "" {
 		category.ID = uuid.NewString()
 		category.CreatedAt = now
+	} else if existing, err := s.repo.FindCategory(id); err == nil {
+		category.CreatedAt = existing.CreatedAt
 	}
 	return category, s.repo.SaveCategory(category)
 }

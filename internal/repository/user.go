@@ -187,3 +187,11 @@ func (r *Repository) FirstAdmin() *domain.User {
 	}
 	return &user
 }
+
+// InvalidateEmailVerifications menandai semua token verifikasi aktif milik
+// user sebagai terpakai (dipakai saat kirim ulang token baru).
+func (r *Repository) InvalidateEmailVerifications(userID string) error {
+	return r.DB.Model(&domain.EmailVerification{}).
+		Where("user_id = ? AND used_at IS NULL", userID).
+		Update("used_at", time.Now().UTC()).Error
+}

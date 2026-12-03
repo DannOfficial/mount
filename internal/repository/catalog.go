@@ -9,6 +9,7 @@ import (
 )
 
 var ErrCategoryInUse = errors.New("kategori masih memiliki produk")
+var ErrCategoryHasChildren = errors.New("kategori masih memiliki sub-kategori")
 
 type ProductView struct {
 	domain.Product
@@ -45,6 +46,27 @@ func (r *Repository) FindCategoryBySlug(slug string) (*domain.Category, error) {
 func (r *Repository) SaveCategory(category *domain.Category) error {
 	return r.DB.Save(category).Error
 }
+
+// CategoryProductCounts menghitung jumlah produk aktif per kategori untuk panel admin.
+func (r *Repository) CategoryProductCounts() (map[string]int64, error) {
+	type row struct {
+		CategoryID string
+		Total      int64
+	}
+	var rows []row
+	if err := r.DB.Model(&domain.Product{}).
+		Select("category_id, COUNT(*) as total").
+		Where("status = ?", "active").
+		Group("category_id").
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int64, len(rows))
+	for _, item := range rows {
+		counts[item.CategoryID] = item.Total
+	}
+	return counts, nil
+}
 func (r *Repository) DeleteCategory(id string) error {
 	return r.DB.Transaction(func(tx *gorm.DB) error {
 		var category domain.Category
@@ -57,6 +79,15 @@ func (r *Repository) DeleteCategory(id string) error {
 		}
 		if count > 0 {
 			return ErrCategoryInUse
+		}
+		// Kategori induk dengan sub-kategori tidak boleh dihapus langsung —
+		// hapus/pindahkan sub-kategorinya terlebih dahulu.
+		var children int64
+		if err := tx.Model(&domain.Category{}).Where("parent_id = ?", id).Count(&children).Error; err != nil {
+			return err
+		}
+		if children > 0 {
+			return ErrCategoryHasChildren
 		}
 		return tx.Delete(&category).Error
 	})

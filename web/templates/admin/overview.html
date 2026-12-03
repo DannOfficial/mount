@@ -31,14 +31,14 @@
 </section>
 
 <script type="application/json" id="chartDailyData">{{.ChartDaily}}</script>
-<script type="application/json" id="chartStatusData">{{range .ChartStatuses}}{"label":"{{.Label}}","value":{{.Value}}},{{end}}</script>
-<script type="application/json" id="chartTopProductsData">{{range .ChartTopProducts}}{"label":"{{.Label}}","value":{{.Value}},"revenue":{{.Revenue}}},{{end}}</script>
-<script type="application/json" id="chartTopCategoriesData">{{range .ChartTopCategories}}{"label":"{{.Label}}","value":{{.Value}},"revenue":{{.Revenue}}},{{end}}</script>
+<script type="application/json" id="chartStatusData">{{.ChartStatuses}}</script>
+<script type="application/json" id="chartTopProductsData">{{.ChartTopProducts}}</script>
+<script type="application/json" id="chartTopCategoriesData">{{.ChartTopCategories}}</script>
 
 <div class="dashboard-grid">
   <section class="glass-card table-card">
     <div class="card-heading"><h2>Pesanan terbaru</h2><a href="/admin/orders">Semua pesanan →</a></div>
-    <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .RecentOrders}}<tr><td><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td>{{.UserID}}</td><td>{{money .Total}}</td><td>{{template "badge" .Status}}</td></tr>{{end}}</tbody></table></div>
+    <div class="responsive-table"><table><thead><tr><th>Nomor</th><th>Pelanggan</th><th>Total</th><th>Status</th></tr></thead><tbody>{{range .RecentOrders}}<tr><td data-label="Nomor"><a href="/admin/orders/{{.ID}}">{{.OrderNumber}}</a></td><td data-label="Pelanggan">{{if .UserName}}{{.UserName}}{{else}}<span class="muted-text">Tamu</span>{{end}}</td><td data-label="Total" class="num">{{money .Total}}</td><td data-label="Status">{{template "badge" .Status}}</td></tr>{{else}}<tr><td colspan="4"><div class="empty-state"><strong>Belum ada pesanan</strong><span>Pesanan yang masuk akan tampil di sini secara realtime.</span></div></td></tr>{{end}}</tbody></table></div>
   </section>
   <aside class="glass-card content-card"><h2>Kesehatan sistem</h2><p>Database: <strong>{{.DatabaseSize}} bytes</strong></p>{{range .Health}}<div class="health-row"><span>{{.Component}}</span>{{template "badge" .Status}}<small>{{.LatencyMS}} ms</small></div>{{else}}<p>Belum ada health log.</p>{{end}}<h2>Background jobs</h2>{{range .Jobs}}<div class="health-row"><span>{{.Type}}</span>{{template "badge" .Status}}<small>{{.Attempts}}/{{.MaxAttempts}}</small></div>{{else}}<p>Belum ada job.</p>{{end}}</aside>
 </div>

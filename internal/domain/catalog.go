@@ -9,6 +9,7 @@ import (
 
 type Category struct {
 	ID          string         `gorm:"primaryKey;size:36" json:"id"`
+	ParentID    string         `gorm:"index;size:36;not null;default:''" json:"parent_id"`
 	Name        string         `gorm:"size:100;not null" json:"name"`
 	Slug        string         `gorm:"uniqueIndex;size:120;not null" json:"slug"`
 	Description string         `gorm:"size:500" json:"description"`
@@ -19,6 +20,10 @@ type Category struct {
 	UpdatedAt   time.Time      `json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
 }
+
+// IsChild melaporkan apakah kategori ini adalah sub-kategori dari parent lain.
+func (c Category) IsChild() bool { return c.ParentID != "" }
+
 type Product struct {
 	ID              string         `gorm:"primaryKey;size:36" json:"id"`
 	Code            string         `gorm:"uniqueIndex;size:80;not null" json:"code"`

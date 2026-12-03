@@ -324,7 +324,14 @@ func (s *CommerceService) PurgeExpiredJokiCredentials() (int, error) {
 		}
 		changed := false
 		for key, value := range raw {
+			lower := strings.ToLower(key)
+			passwordish := strings.Contains(lower, "password") || sensitiveFieldAllowlist[lower]
 			if security.IsSealedCredential(value) {
+				raw[key] = "(dihapus otomatis — masa retensi habis)"
+				changed = true
+			} else if passwordish && strings.TrimSpace(value) != "" && !strings.Contains(value, "dihapus otomatis") {
+				// Nilai plaintext warisan (sebelum fitur seal) juga wajib
+				// dihapus — tidak boleh tersisa di database tanpa batas waktu.
 				raw[key] = "(dihapus otomatis — masa retensi habis)"
 				changed = true
 			}

@@ -106,11 +106,20 @@ func New(cfg *config.Config, repo *repository.Repository, auth *service.AuthServ
 		},
 		"status":      statusLabel,
 		"statusClass": statusClass,
-		"lower":       strings.ToLower,
-		"title":       strings.Title,
-		"add":         func(a, b int) int { return a + b },
-		"sub":         func(a, b int) int { return a - b },
-		"mul":         func(a, b int64) int64 { return a * b },
+		"parentCategories": func(categories []domain.Category) []domain.Category {
+			parents := make([]domain.Category, 0, len(categories))
+			for _, category := range categories {
+				if category.ParentID == "" {
+					parents = append(parents, category)
+				}
+			}
+			return parents
+		},
+		"lower": strings.ToLower,
+		"title": strings.Title,
+		"add":   func(a, b int) int { return a + b },
+		"sub":   func(a, b int) int { return a - b },
+		"mul":   func(a, b int64) int64 { return a * b },
 		"safeURL": func(value string) template.URL {
 			if validHTTPURL(value) && value != "" || validInternalURL(value) {
 				return template.URL(value)
@@ -346,6 +355,8 @@ func (h *Handler) Router() *gin.Engine {
 	router.GET("/reset-password", h.resetPage)
 	router.POST("/reset-password", authRateLimit.Middleware(h.httpError), h.reset)
 	router.GET("/verify-email", h.verifyEmail)
+	router.GET("/verify-email/pending", h.verifyEmailPendingPage)
+	router.POST("/verify-email/resend", authRateLimit.Middleware(h.httpError), h.resendVerification)
 	router.GET("/auth/google", h.googleLogin)
 	router.GET("/auth/google/callback", h.googleCallback)
 	router.GET("/api/v1/bootstrap", h.bootstrap)
@@ -426,6 +437,8 @@ func (h *Handler) Router() *gin.Engine {
 		adminGroup.GET("/settings", h.adminSettings)
 		adminGroup.POST("/settings", h.adminSettingsSave)
 		adminGroup.POST("/settings/quickbuttons", h.adminQuickButtonsSave)
+		adminGroup.POST("/settings/popup", h.adminSettingsPopupSave)
+		adminGroup.POST("/settings/popup/reset-campaign", h.adminSettingsPopupResetCampaign)
 		adminGroup.GET("/marquees", h.adminMarquees)
 		adminGroup.POST("/marquees", h.adminMarqueeSave)
 		adminGroup.POST("/marquees/:id", h.adminMarqueeSave)
@@ -797,6 +810,12 @@ func (h *Handler) render(c *gin.Context, name string, data pageData) {
 	data["AppURL"] = h.cfg.AppURL
 	data["CanonicalPath"] = c.Request.URL.Path
 	data["MaintenanceMode"] = h.settings.Bool("maintenance_mode", false)
+	// Popup promosi website: hanya untuk halaman non-admin yang lolos jadwal,
+	// audiens, dan perangkat (keputusan tayang server-side; frekuensi/dismiss
+	// ditangani popup.js di sisi klien).
+	if popup := h.popupViewFor(c, pageClassValue(data)); popup != nil {
+		data["LoginPopup"] = popup
+	}
 	if _, exists := data["NavbarLinks"]; !exists {
 		data["NavbarLinks"] = h.navbarLinkViews()
 	}
@@ -951,7 +970,7 @@ func statusClass(status string) string {
 	switch status {
 	case "completed", "paid", "succeeded", "success", "active", "connected", "sent", "delivered":
 		return "success"
-	case "failed", "error", "suspended", "cancelled", "canceled":
+	case "failed", "error", "suspended", "cancelled", "canceled", "rejected":
 		return "danger"
 	case "pending", "pending_payment", "pending_review", "processing", "scheduled", "sending", "unknown":
 		return "warning"

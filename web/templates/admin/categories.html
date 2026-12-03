@@ -1,8 +1,40 @@
 {{define "content"}}
-<section class="dashboard-heading"><div><span class="eyebrow">STRUKTUR KATALOG</span><h1>Kategori</h1></div></section>
+<section class="dashboard-heading"><div><span class="eyebrow">STRUKTUR KATALOG</span><h1>Kategori</h1><p>Kelola kategori produk dan sub-kategori — perubahan langsung tampil di navigasi toko.</p></div></section>
 <div class="dashboard-grid">
-  <section class="glass-card table-card"><div class="responsive-table"><table><thead><tr><th>Nama</th><th>Slug</th><th>Urutan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>{{range .Categories}}<tr><td>{{.Name}}</td><td>{{.Slug}}</td><td>{{.SortOrder}}</td><td>{{if .Active}}{{template "badge" "active"}}{{else}}{{template "badge" "inactive"}}{{end}}</td><td><div class="button-row"><a class="button button-ghost" href="/admin/categories?edit={{.ID}}">Edit</a><form method="post" action="/admin/categories/{{.ID}}/delete"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input name="confirmation" placeholder="Ketik HAPUS" pattern="HAPUS" required aria-label="Konfirmasi hapus kategori"><button class="button button-danger">Hapus</button></form></div></td></tr>{{end}}</tbody></table></div></section>
-  <form class="glass-card form-card" method="post" action="/admin/categories"><input type="hidden" name="_csrf" value="{{.CSRF}}"><h2>{{if .Edit}}Edit kategori{{else}}Tambah kategori{{end}}</h2><label>ID (opsional untuk edit)<input name="id" value="{{if .Edit}}{{.Edit.ID}}{{end}}" placeholder="ID kategori"></label><label>Nama<input name="name" value="{{if .Edit}}{{.Edit.Name}}{{end}}" required></label><label>Deskripsi<textarea name="description" rows="3">{{if .Edit}}{{.Edit.Description}}{{end}}</textarea></label><label>Ikon<input name="icon" value="{{if .Edit}}{{.Edit.Icon}}{{end}}" placeholder="Nama ikon"></label><label>Urutan<input type="number" name="sort_order" value="{{if .Edit}}{{.Edit.SortOrder}}{{else}}0{{end}}"></label><label class="checkbox-label"><input type="checkbox" name="active" {{if .Edit}}{{if .Edit.Active}}checked{{end}}{{else}}checked{{end}}> Aktif</label><button class="button button-primary">Simpan Kategori</button></form>
+  <section class="glass-card table-card">
+    <div class="card-heading"><h2>Daftar kategori</h2><strong>{{len .Categories}} kategori</strong></div>
+    <div class="responsive-table"><table>
+      <thead><tr><th>Nama</th><th>Induk</th><th>Produk</th><th>Urutan</th><th>Status</th><th>Aksi</th></tr></thead>
+      <tbody>
+      {{$parents := .}}
+      {{range .Categories}}<tr>
+        <td data-label="Nama"><strong>{{.Name}}</strong><small>/{{.Slug}}</small></td>
+        <td data-label="Induk">{{if .ParentID}}{{$name := .ParentID}}{{range $parents.Categories}}{{if eq .ID $name}}{{.Name}}{{end}}{{end}}{{else}}<span class="muted-text">—</span>{{end}}</td>
+        <td data-label="Produk" class="num">{{index $parents.ProductCounts .ID}}</td>
+        <td data-label="Urutan" class="num">{{.SortOrder}}</td>
+        <td data-label="Status">{{if .Active}}{{template "badge" "active"}}{{else}}{{template "badge" "inactive"}}{{end}}</td>
+        <td data-label="Aksi" class="actions"><span class="card-actions tight"><a class="text-button" href="/admin/categories?edit={{.ID}}">Edit</a><form method="post" action="/admin/categories/{{.ID}}/delete" class="quick-form"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="text" name="confirmation" pattern="HAPUS" placeholder="HAPUS" required aria-label="Ketik HAPUS untuk konfirmasi"><button class="text-button danger-text">Hapus</button></form></span></td>
+      </tr>{{else}}<tr><td colspan="6"><div class="empty-state"><div class="empty-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg></div><strong>Belum ada kategori</strong><span>Buat kategori pertama lewat form di samping agar produk bisa dikelompokkan di navigasi toko.</span></div></td></tr>{{end}}
+      </tbody>
+    </table></div>
+  </section>
+  <form class="glass-card form-card" method="post" action="/admin/categories">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <h2>{{if .Edit}}Edit kategori: {{.Edit.Name}}{{else}}Tambah kategori{{end}}</h2>
+    <label>Nama kategori<span class="req-indicator" aria-hidden="true">*</span><input name="name" value="{{if .Edit}}{{.Edit.Name}}{{end}}" required maxlength="100" placeholder="Contoh: Top Up Game"></label>
+    <label>Deskripsi<textarea name="description" rows="3" maxlength="500" placeholder="Keterangan singkat kategori">{{if .Edit}}{{.Edit.Description}}{{end}}</textarea></label>
+    <label>Kategori induk (opsional)<select name="parent_id"><option value="">— Kategori utama —</option>{{range .Categories}}{{if and (not .ParentID) (or (not $.Edit) (ne $.Edit.ID .ID))}}<option value="{{.ID}}" {{if and $.Edit (eq $.Edit.ParentID .ID)}}selected{{end}}>{{.Name}}</option>{{end}}{{end}}</select></label>
+    <div class="form-grid">
+      <label>Ikon<input name="icon" value="{{if .Edit}}{{.Edit.Icon}}{{end}}" maxlength="80" placeholder="Nama ikon"></label>
+      <label>Urutan<input type="number" name="sort_order" value="{{if .Edit}}{{.Edit.SortOrder}}{{else}}0{{end}}" inputmode="numeric"></label>
+    </div>
+    <label class="checkbox-label"><input type="checkbox" name="active" {{if .Edit}}{{if .Edit.Active}}checked{{end}}{{else}}checked{{end}}><span class="checkbox-text">Aktif<small>Kategori nonaktif disembunyikan dari navigasi toko.</small></span></label>
+    <div class="button-row">
+      <button class="button button-primary">Simpan Kategori</button>
+      {{if .Edit}}<a class="button button-ghost" href="/admin/categories">Batal</a>{{end}}
+    </div>
+    {{if .Edit}}<input type="hidden" name="id" value="{{.Edit.ID}}">{{end}}
+  </form>
 </div>
 {{end}}
 {{template "base" .}}

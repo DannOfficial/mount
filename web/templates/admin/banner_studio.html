@@ -10,12 +10,12 @@
       <button type="button" data-w="1080" data-h="1920">Story 1080x1920</button>
     </div>
     <canvas id="bannerCanvas" width="1200" height="630" aria-label="Pratinjau banner"></canvas>
-    <div class="button-row" style="margin-top:14px">
+    <div class="button-row studio-toolbar">
       <button class="button button-ghost" type="button" id="studioDownload">Unduh PNG</button>
       <button class="button button-ghost" type="button" id="studioRandomize">Acak Variasi</button>
-      <span class="form-hint" id="studioMeta" style="align-self:center">1200 x 630 px · hasil ekspor identik dengan pratinjau</span>
+      <span class="form-hint" id="studioMeta">1200 x 630 px · hasil ekspor identik dengan pratinjau</span>
     </div>
-    <p class="form-hint" style="margin-top:8px">Share OG 1200x630 adalah ukuran ideal pratinjau share WhatsApp/X/Discord — setelah diunggah di Banner Promo, klik <strong>Set OG Image</strong> untuk memakainya sebagai gambar share toko.</p>
+    <p class="form-hint">Share OG 1200x630 adalah ukuran ideal pratinjau share WhatsApp/X/Discord — setelah diunggah di Banner Promo, klik <strong>Set OG Image</strong> untuk memakainya sebagai gambar share toko.</p>
   </section>
 
   <aside class="banner-studio-side">
@@ -68,7 +68,7 @@
             <option value="python">Python</option>
             <option value="rust">Rust</option>
           </select></div>
-          <div class="studio-field" style="grid-column:span 2"><span>&nbsp;</span><button class="button button-primary" type="button" id="scriptRun" style="width:100%">Jalankan Skrip</button></div>
+          <div class="studio-field studio-span2"><span>&nbsp;</span><button class="button button-primary studio-full" type="button" id="scriptRun">Jalankan Skrip</button></div>
         </div>
         <div class="studio-field"><span>Kode — kembalikan objek konfigurasi lengkap</span>
         <textarea class="studio-code" id="scriptCode" spellcheck="false"></textarea>
@@ -90,13 +90,13 @@
             </select></div>
             <div class="studio-field"><span>Urutan</span><input type="number" name="placement" value="0" min="0" max="99"></div>
           </div>
-          <button class="button button-primary" type="submit" style="width:100%">Simpan &amp; Tayangkan Banner</button>
+          <button class="button button-primary studio-full" type="submit">Simpan &amp; Tayangkan Banner</button>
           <p class="microcopy">Banner disimpan sebagai PNG asli dari canvas — piksel identik dengan pratinjau, langsung tayang di slider beranda.</p>
         </form>
       </div>
     </div>
   </aside>
 </div>
-<script src="/static/js/banner-studio.js" defer></script>
+<script src="/static/js/banner-studio.js?v=20261203" defer></script>
 {{end}}
 {{template "base" .}}
