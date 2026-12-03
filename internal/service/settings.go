@@ -169,6 +169,12 @@ var knownSettingKeys = map[string]string{
 	"turnstile_secret_key":    "security",
 	"turnstile_expected_host": "security",
 	"bot_runtime_enabled":     "general",
+	// Bot Telegram (Control Center): status on/off + tujuan notifikasi.
+	"telegram_enabled":               "general",
+	"telegram_owner_id":              "general",
+	"telegram_admin_ids":             "general",
+	"joki_evidence_required":         "general",
+	"joki_credential_retention_days": "general",
 	// Gateway pembayaran tambahan (disetel dari panel admin, bukan .env)
 	"casaku_license_key":        "payment",
 	"casaku_webhook_secret":     "payment",
