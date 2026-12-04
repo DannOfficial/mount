@@ -72,3 +72,8 @@
 @media (max-width:640px){.admin-page .modal-card{padding:16px;max-height:86vh;overflow-y:auto}}
 .admin-page .heading-badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .admin-page .span-full{grid-column:1/-1}
+/* Banner Studio & daftar banner: chip status aktif + panel kelola */
+.admin-page .badge-active{background:rgba(64,190,120,.14);color:#7ee2a8;border:1px solid rgba(64,190,120,.32)}
+.studio-manage{margin-top:18px}
+.studio-banner-row .card-actions{margin-top:6px}
+.studio-banner-row img{max-height:64px;width:auto;border-radius:8px;border:1px solid var(--line)}

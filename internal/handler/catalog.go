@@ -288,6 +288,18 @@ func (h *Handler) home(c *gin.Context) {
 		featured, _, _ = h.repo.ListBrandCards("", "", false, false, 12, 0)
 	}
 	banners, _ := h.repo.ActiveBanners("home")
+	// Mode pratinjau admin: tampilkan satu banner tertentu apa pun statusnya
+	// (aktif/jadwal) agar bisa diperiksa di konteks beranda sebelum tayang.
+	previewID := strings.TrimSpace(c.Query("preview_banner"))
+	previewMode := false
+	if previewID != "" {
+		if user := middleware.CurrentUser(c); user != nil && user.Role == domain.RoleAdmin {
+			if banner, err := h.repo.FindBanner(previewID); err == nil {
+				banners = []domain.Banner{*banner}
+				previewMode = true
+			}
+		}
+	}
 	stats := struct {
 		Products int64
 		Orders   int64
@@ -324,6 +336,7 @@ func (h *Handler) home(c *gin.Context) {
 		"Featured":      featured,
 		"Popular":       popular,
 		"Banners":       banners,
+		"PreviewMode":   previewMode,
 		"CategoryTiles": tiles,
 		"Stats":         stats,
 		"AllBrands":     allBrands,

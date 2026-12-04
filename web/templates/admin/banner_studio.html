@@ -95,8 +95,26 @@
         </form>
       </div>
     </div>
+
+    <div class="glass-card content-card studio-manage">
+      <div class="card-heading"><h2>Banner yang ada</h2><small>{{len .Banners}} banner · satu sumber data dengan Banner Promo</small></div>
+      {{range .Banners}}
+      <article class="banner-row studio-banner-row">
+        <img src="{{safeImageURL .ImageURL}}" alt="{{if .Title}}{{.Title}}{{else}}Banner{{end}}" loading="lazy">
+        <div><strong>{{if .Title}}{{.Title}}{{else}}(tanpa judul){{end}}</strong><small>urutan {{.Placement}} · <span class="badge {{if .Active}}badge-active{{else}}badge-info{{end}}">{{if .Active}}aktif{{else}}nonaktif{{end}}</span></small></div>
+        <div class="card-actions">
+          <button class="text-button" type="button" data-studio-load="{{safeImageURL .ImageURL}}" title="Muat gambar ini ke kanvas sebagai latar untuk diedit ulang">Muat ke kanvas</button>
+          <a href="/?preview_banner={{.ID}}" class="text-button" target="_blank" rel="noopener">Pratinjau</a>
+          <a href="/admin/banners?edit={{.ID}}" class="text-button">Edit</a>
+          <form method="post" action="/admin/banners/{{.ID}}/toggle"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="text-button" type="submit">{{if .Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button></form>
+          <form method="post" action="/admin/banners/{{.ID}}/move"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="direction" value="up"><button class="text-button" type="submit" title="Geser ke atas">&#8593;</button></form>
+          <form method="post" action="/admin/banners/{{.ID}}/move"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="direction" value="down"><button class="text-button" type="submit" title="Geser ke bawah">&#8595;</button></form>
+        </div>
+      </article>
+      {{else}}<p>Belum ada banner tersimpan. Rancang di atas lalu simpan — banner akan muncul di sini dan di daftar <a href="/admin/banners">Banner Promo</a>.</p>{{end}}
+    </div>
   </aside>
 </div>
-<script src="/static/js/banner-studio.js?v=20261203" defer></script>
+<script src="/static/js/banner-studio.js?v=20261204" defer></script>
 {{end}}
 {{template "base" .}}

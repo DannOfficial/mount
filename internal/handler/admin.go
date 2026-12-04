@@ -1095,6 +1095,34 @@ func (h *Handler) adminBannerDelete(c *gin.Context) {
 	h.admin.Audit(admin.ID, "banner.delete", "banner", c.Param("id"), "", middleware.ClientIP(c))
 	h.redirect(c, "/admin/banners?success=1")
 }
+
+// adminBannerToggle mengaktifkan/menonaktifkan banner langsung dari daftar.
+func (h *Handler) adminBannerToggle(c *gin.Context) {
+	admin := middleware.CurrentUser(c)
+	banner, err := h.admin.ToggleBanner(c.Param("id"))
+	if err != nil {
+		h.redirect(c, "/admin/banners?error="+url.QueryEscape(err.Error()))
+		return
+	}
+	state := "nonaktif"
+	if banner.Active {
+		state = "aktif"
+	}
+	h.admin.Audit(admin.ID, "banner.toggle", "banner", banner.ID, "status="+state, middleware.ClientIP(c))
+	h.redirect(c, "/admin/banners?success=1")
+}
+
+// adminBannerMove menggeser urutan tayang banner satu langkah (up/down).
+func (h *Handler) adminBannerMove(c *gin.Context) {
+	admin := middleware.CurrentUser(c)
+	direction := strings.TrimSpace(c.PostForm("direction"))
+	if err := h.admin.MoveBanner(c.Param("id"), direction); err != nil {
+		h.redirect(c, "/admin/banners?error="+url.QueryEscape(err.Error()))
+		return
+	}
+	h.admin.Audit(admin.ID, "banner.move", "banner", c.Param("id"), "direction="+direction, middleware.ClientIP(c))
+	h.redirect(c, "/admin/banners?success=1")
+}
 func validHTTPSURL(value string) bool {
 	parsed, err := url.Parse(value)
 	if err != nil {

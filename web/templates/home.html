@@ -1,5 +1,6 @@
 {{define "content"}}
 <div class="wt-container wt-page" style="padding-top:24px">
+  {{if .PreviewMode}}<div class="alert alert-info" role="status"><strong>Mode pratinjau admin</strong> — banner ini ditampilkan paksa untuk pemeriksaan, apa pun status aktif/jadwalnya. <a href="/admin/banners">Kelola banner</a></div>{{end}}
   {{if .Banners}}
   <section class="wt-hero" aria-label="Promo berjalan">
     <div class="wt-hero-track" id="wtHeroTrack">

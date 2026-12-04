@@ -841,7 +841,65 @@ func validHTTPURL(value string) bool {
 	return parsed.Scheme == "http" || parsed.Scheme == "https"
 }
 
-// buildJokiRequiredFields menyusun konfigurasi field checkout untuk produk
+// ToggleBanner mengubah status aktif/nonaktif sebuah banner dan mengembalikan
+// salinan terbaru setelah disimpan.
+func (s *AdminService) ToggleBanner(id string) (*domain.Banner, error) {
+	banner, err := s.repo.FindBanner(id)
+	if err != nil {
+		return nil, err
+	}
+	banner.Active = !banner.Active
+	banner.UpdatedAt = time.Now().UTC()
+	return banner, s.repo.SaveBanner(banner)
+}
+
+// MoveBanner menggeser urutan tayang banner satu langkah ke atas atau bawah.
+// Urutan mengikuti tampilan daftar (placement ASC, created_at DESC); setelah
+// geser, placement dinormalisasi ulang (0..n-1) agar deterministik dan bebas
+// nilai kembar.
+func (s *AdminService) MoveBanner(id string, direction string) error {
+	if direction != "up" && direction != "down" {
+		return fmt.Errorf("arah geser tidak valid")
+	}
+	banners, err := s.repo.ListBanners()
+	if err != nil {
+		return err
+	}
+	idx := -1
+	for i := range banners {
+		if banners[i].ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return fmt.Errorf("banner tidak ditemukan")
+	}
+	j := idx - 1
+	if direction == "down" {
+		j = idx + 1
+	}
+	if j < 0 || j >= len(banners) {
+		return fmt.Errorf("banner sudah berada di ujung urutan")
+	}
+	reordered := make([]domain.Banner, len(banners))
+	copy(reordered, banners)
+	reordered[idx], reordered[j] = reordered[j], reordered[idx]
+	now := time.Now().UTC()
+	for i := range reordered {
+		if reordered[i].Placement == i && reordered[i].UpdatedAt.Equal(banners[i].UpdatedAt) {
+			continue
+		}
+		changed := reordered[i]
+		changed.Placement = i
+		changed.UpdatedAt = now
+		if err := s.repo.SaveBanner(&changed); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Joki Rank: User ID (+ Zone ID bila game memakai server/zone), metode login +
 // password tersegel (hanya bila layanan memang butuh akses akun), dan catatan.
 func buildJokiRequiredFields(joki domain.JokiConfigFields) string {

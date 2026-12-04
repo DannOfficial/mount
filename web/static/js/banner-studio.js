@@ -20,6 +20,7 @@
   };
   let config = deepClone(DEFAULT_CONFIG);
   let logoCache = { url: '', img: null };
+  let bgImageCache = { url: '', img: null };
   function deepClone(value) {
     return JSON.parse(JSON.stringify(value));
   }
@@ -40,6 +41,18 @@
   }
   function drawBackground() {
     const { width, height } = config;
+    if (config.image && bgImageCache.url === config.image && bgImageCache.img && bgImageCache.img.complete && bgImageCache.img.naturalWidth > 0) {
+      // Latar dari banner yang dimuat ("Muat ke kanvas"): gambar cover-fit,
+      // tanpa gradien/dekorasi — teks overlay tetap digambar di atasnya.
+      const img = bgImageCache.img;
+      const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.fillStyle = '#0b1226';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, (width - dw) / 2, (height - dh) / 2, dw, dh);
+      return;
+    }
     const rad = ((config.background.angle || 0) * Math.PI) / 180;
     const cx = width / 2;
     const cy = height / 2;
@@ -929,6 +942,33 @@ const harga = "Mulai Rp1.500";
     } catch (err) {
       setConsole(`Error ${lang.toUpperCase()}: ${err.message}`, 'err');
     }
+  });
+  // "Muat ke kanvas": muat gambar banner yang sudah ada sebagai latar kanvas
+  // (cover-fit) supaya bisa diedit ulang — teks overlay tetap dikendalikan
+  // panel Desain Visual, lalu hasilnya bisa diekspor/di-save ulang.
+  async function studioLoadImage(url) {
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('gambar tidak dapat dimuat'));
+        el.src = url;
+      });
+      bgImageCache = { url, img };
+      config.image = url;
+      const meta = $('studioMeta');
+      if (meta) meta.textContent = `${img.naturalWidth} x ${img.naturalHeight} px dimuat sebagai latar · ubah teks di panel Desain Visual`;
+      render();
+    } catch (err) {
+      const meta = $('studioMeta');
+      if (meta) meta.textContent = 'Gagal memuat gambar: ' + err.message;
+    }
+  }
+  document.querySelectorAll('[data-studio-load]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const url = btn.getAttribute('data-studio-load');
+      if (url) studioLoadImage(url);
+    });
   });
   bindControls();
   syncControls();

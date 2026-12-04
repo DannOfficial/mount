@@ -329,6 +329,11 @@ func (h *Handler) Router() *gin.Engine {
 	router.GET("/", h.home)
 	router.GET("/products", h.catalog)
 	router.GET("/products/:slug", h.productDetail)
+	router.GET("/categories", func(c *gin.Context) {
+		// Index kategori tidak punya halaman sendiri; arahkan ke katalog
+		// agar tautan lama/bookmark tidak menemui 404.
+		c.Redirect(http.StatusFound, "/products")
+	})
 	router.GET("/categories/:slug", h.category)
 	router.GET("/contact", h.contact)
 	router.POST("/contact", h.contact)
@@ -448,6 +453,8 @@ func (h *Handler) Router() *gin.Engine {
 		adminGroup.POST("/banner-studio/save", h.adminBannerStudioSave)
 		adminGroup.POST("/banners", h.adminBannerSave)
 		adminGroup.POST("/banners/:id", h.adminBannerSave)
+		adminGroup.POST("/banners/:id/toggle", h.adminBannerToggle)
+		adminGroup.POST("/banners/:id/move", h.adminBannerMove)
 		adminGroup.POST("/banners/:id/delete", h.adminBannerDelete)
 		adminGroup.GET("/payments", h.adminPayments)
 		adminGroup.POST("/payments", h.adminPaymentSave)

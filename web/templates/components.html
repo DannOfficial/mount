@@ -95,7 +95,7 @@
       {{end}}
       {{if $.JokiInfo}}
       <div class="wt-joki-info" style="margin-top:10px;padding:10px 12px;border:1px solid var(--wt-border,#2a3245);border-radius:10px;font-size:12px;line-height:1.7">
-        <strong>{{.name}} — Layanan Joki Rank</strong>
+        <strong>{{.Brand}} — Layanan Joki Rank</strong>
         {{if $.JokiInfo.Game}}<span> · Game: {{$.JokiInfo.Game}}</span>{{end}}
         {{if $.JokiInfo.CurrentRank}}<span> · {{$.JokiInfo.CurrentRank}}{{if $.JokiInfo.CurrentTier}} {{$.JokiInfo.CurrentTier}}{{end}} → {{$.JokiInfo.TargetRank}}{{if $.JokiInfo.TargetTier}} {{$.JokiInfo.TargetTier}}{{end}}</span>{{end}}
         {{if $.JokiInfo.Server}}<span> · Server: {{$.JokiInfo.Server}}</span>{{end}}

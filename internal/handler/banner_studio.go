@@ -12,9 +12,11 @@ import (
 )
 
 func (h *Handler) adminBannerStudio(c *gin.Context) {
+	banners, _ := h.repo.ListBanners()
 	h.render(c, "admin/banner_studio.html", pageData{
 		"Title":     "Banner Studio",
 		"PageClass": "admin-page",
+		"Banners":   banners,
 		"Success":   successMessage(c.Query("success")),
 		"Error":     c.Query("error"),
 	})
