@@ -447,28 +447,3 @@
     window.setTimeout(() => { button.textContent = original; }, 1600);
   });
 })();
-
-/* Kategori dropdown di navbar (storefront) — toggle klik, tutup saat klik luar/Escape. */
-(function () {
-  "use strict";
-  var dropdown = document.getElementById("navCategories");
-  if (!dropdown) return;
-  var toggle = dropdown.querySelector(".nav-dropdown-toggle");
-  var menu = dropdown.querySelector(".nav-dropdown-menu");
-  if (!toggle || !menu) return;
-  function setOpen(open) {
-    dropdown.classList.toggle("is-open", open);
-    menu.hidden = !open;
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
-  }
-  toggle.addEventListener("click", function (event) {
-    event.stopPropagation();
-    setOpen(menu.hidden);
-  });
-  document.addEventListener("click", function (event) {
-    if (!dropdown.contains(event.target)) setOpen(false);
-  });
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") setOpen(false);
-  });
-})();

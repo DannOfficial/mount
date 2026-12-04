@@ -1718,6 +1718,7 @@ var jokiFieldLabels = map[string]string{
 	"more_id":     "Login Via",
 	"user_id":     "User ID",
 	"zone_id":     "Zone ID",
+	"another_id":  "Request Hero",
 	"guest_email": "Email",
 	"guest_phone": "No. HP",
 	"phone":       "No. HP",
@@ -1752,9 +1753,9 @@ func (s *CommerceService) notifyJokiAdmins(order *domain.Order, product *domain.
 	var data map[string]string
 	_ = json.Unmarshal([]byte(order.CustomerData), &data)
 	var parts []string
-	// Kredensial (other_id/password) TIDAK ikut notifikasi — hanya
+	// Kredensial (other_id/account_password) TIDAK ikut notifikasi — hanya
 	// tersedia lewat panel admin dengan reveal + audit log.
-	for _, key := range []string{"id", "more_id", "user_id", "zone_id", "phone", "whatsapp", "wa", "guest_email", "guest_phone"} {
+	for _, key := range []string{"id", "more_id", "user_id", "zone_id", "another_id", "phone", "whatsapp", "wa", "guest_email", "guest_phone"} {
 		if value := strings.TrimSpace(data[key]); value != "" {
 			label := jokiFieldLabels[key]
 			if label == "" {

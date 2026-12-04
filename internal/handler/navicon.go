@@ -3,7 +3,7 @@ package handler
 import "html/template"
 
 var navIconPaths = map[string]string{
-	"help":     `<path d="M12 2a7 7 0 0 0-7 7c0 2.9-1 4.4-2 5.5-.6.6-.2 1.5.7 1.5h16.6c.9 0 1.3-.9.7-1.5-1-1.1-2-2.6-2-5.5a7 7 0 0 0-7-7Z"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0"/>`,
+	"help":     `<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>`,
 	"contact":  `<path d="M4 5a2 2 0 0 1 2-2h2l2 4-2 1a12 12 0 0 0 6 6l1-2 4 2v2a2 2 0 0 1-2 2A16 16 0 0 1 4 5Z"/>`,
 	"home":     `<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3z"/>`,
 	"products": `<path d="M4 5h16l1.5 4H2.5L4 5Zm0 6h16v11H4z"/><path d="M9.5 11h5v5h-5z"/>`,

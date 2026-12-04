@@ -78,19 +78,6 @@
     {{else}}
       <nav class="main-nav" aria-label="Navigasi utama">
         {{if and .User (eq .User.Role "admin")}}<a href="/admin" class="nav-link-icon">Control Center</a>{{end}}
-        {{$cats := .Categories}}
-        {{if $cats}}{{$parents := parentCategories $cats}}
-        {{if $parents}}
-        <div class="nav-dropdown" id="navCategories">
-          <button type="button" class="nav-link-icon nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true">{{navIcon "tag"}}Kategori<span class="nav-caret" aria-hidden="true">▾</span></button>
-          <div class="nav-dropdown-menu" role="menu" hidden>
-            <a href="/products" role="menuitem">Semua Produk</a>
-            {{range $parents}}{{$pid := .ID}}<a href="/products?category={{.ID}}" role="menuitem" class="nav-dropdown-parent">{{.Name}}</a>
-              {{range $cats}}{{if eq .ParentID $pid}}<a href="/products?category={{.ID}}" role="menuitem" class="nav-dropdown-child">{{.Name}}</a>{{end}}{{end}}
-            {{end}}
-          </div>
-        </div>
-        {{end}}{{end}}
         {{if .NavbarLinks}}{{range .NavbarLinks}}<a href="{{safeURL .link}}" class="nav-link-icon">{{if .icon}}{{navIcon .icon}}{{end}}{{.label}}</a>{{end}}{{else}}
         <a href="/faq" class="nav-link-icon">{{navIcon "help"}}Bantuan</a>
         <a href="/contact" class="nav-link-icon">{{navIcon "contact"}}Kontak</a>{{end}}

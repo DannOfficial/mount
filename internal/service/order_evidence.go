@@ -290,7 +290,13 @@ func MaskCustomerDataForDisplay(customerData string) map[string]string {
 		return out
 	}
 	for key, value := range raw {
-		if security.IsSealedCredential(value) || sensitiveFieldAllowlist[strings.ToLower(key)] {
+		lower := strings.ToLower(key)
+		credential := security.IsSealedCredential(value) ||
+			sensitiveFieldAllowlist[lower] ||
+			// Nama field warisan (sebelum fitur seal) tetap diperlakukan
+			// rahasia: other_id/password pernah menyimpan plaintext.
+			lower == "other_id" || lower == "password"
+		if credential {
 			if strings.TrimSpace(value) != "" {
 				out[key] = security.CredentialPlaceholder
 			}
